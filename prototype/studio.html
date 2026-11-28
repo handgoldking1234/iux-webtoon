@@ -3891,7 +3891,7 @@ async function sbAct(act,b){
   case'sb-txt':saveFile(`${filePre()}_ep${pad(e.num,2)}_prompts.txt`,new Blob([sbAllText(e)],{type:'text/plain'}));break;
   case'sb-img':if(c&&c.sb)libOpen({cid:c.id,sb:true});break;
   case'sb-fit-toggle':if(c&&c.sb){sbMut(c,()=>{c.sb.fit=c.sb.fit==='contain'?'cover':'contain';});}break;
-  case'sb-zoom':if(c&&c.sb){sbMut(c,()=>{c.sb.scale=Math.max(.05,Math.min(20,Math.round(((c.sb.scale||1)*100+(+b.dataset.d||0))/5)*5/100));});}break;
+  case'sb-zoom':if(c&&c.sb){const ns=Math.round(((c.sb.scale||1)*100+(+b.dataset.d||0))/5)*5/100;pushHist();await sbScaleTop(c,ns);baseCache.delete(c.id);keepScroll(()=>{renderAll();});save();}break;
   case'sb-fit-reset':if(c&&c.sb){sbMut(c,()=>{c.sb.scale=1;c.sb.ix=0;c.sb.iy=0;});}break;
   case'sb-img-del':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.img=null;});}break;
   case'sb-bulk':libOpen({sbBulk:1});break;
@@ -3942,6 +3942,9 @@ function redo(){if(!fut.length)return;hist.push(snap());restore(fut.pop());}
 function mutate(fn){pushHist();fn();renderAll();save();}
 /* 화면이 위로 튀지 않게: 스크롤 자리를 기억했다가 다시 그린 뒤 되돌려요 */
 function keepScroll(fn){const L=[];const add=n=>{for(;n;n=n.parentElement)if(n.scrollTop)L.push([n,n.scrollTop]);};add($('#insp'));add($('#strip'));const se=document.scrollingElement;if(se&&se.scrollTop)L.push([se,se.scrollTop]);fn();const back=()=>L.forEach(([n,t])=>{if(n.isConnected&&Math.abs(n.scrollTop-t)>2)n.scrollTop=t;});back();/* 그림을 다시 불러오는 사이 높이가 줄었다 돌아오면 그때도 제자리로 */requestAnimationFrame(()=>{back();requestAnimationFrame(back);});/* 2초 동안 지켜보다가, 사람이 직접 스크롤하면 그만둬요 */let live=true;const stop=()=>{live=false;};['wheel','touchmove','keydown'].forEach(t=>window.addEventListener(t,stop,{once:true,passive:true,capture:true}));for(let ms=80;ms<=2000;ms+=80)setTimeout(()=>{if(live)back();},ms);}
+/* 확대 · 축소는 그림의 '위쪽'을 붙잡고 해요 — 가운데 기준으로 키우면 위에 있는 얼굴이 밀려 올라가 잘려 보여요.
+   그림 위쪽 자리가 그대로 있도록 상하 위치(iy)를 같이 맞춰요 */
+async function sbScaleTop(c,ns){const s=c.sb;ns=Math.max(.05,Math.min(20,ns));const old=s.scale||1;if(ns===old)return;try{const im=await loadImg(s.img),d=dims(c),nw=im.naturalWidth,nh=im.naturalHeight,r0=s.fit==='contain'?Math.min(d.W0/nw,d.H0/nh):Math.max(d.W0/nw,d.H0/nh);s.iy=Math.round(((s.iy||0)+nh*r0*(ns-old)/(2*d.H0))*1000)/1000;}catch(_){}s.scale=ns;}
 const sbMut=(c,fn)=>{baseCache.delete(c.id);keepScroll(()=>mutate(fn));};
 document.addEventListener('pointerdown',ev=>{if(window.__sbF&&!(ev.target.closest&&ev.target.closest('.sbbar .sbn')))window.__sbF=null;},true);
 /* 숫자칸을 누를 때는 그림 끌기 · 컷 고르기가 끼어들지 않게 */
@@ -3949,7 +3952,7 @@ document.addEventListener('pointerdown',ev=>{if(window.__sbF&&!(ev.target.closes
 /* 그림 위 도구 줄의 숫자칸(확대 · 좌우 · 상하) — 치는 대로 바로 반영해요 */
 document.addEventListener('input',ev=>{const t=ev.target;if(!(t&&t.dataset&&t.dataset.sb&&t.closest&&t.closest('.sbbar')))return;const c=cutById(activeCut);if(!c||!c.sb||t.value==='')return;const k=t.dataset.sb;
  if(!window.__sbF||window.__sbF.k!==k||Date.now()-window.__sbF.t>4000)pushHist();window.__sbF={k,t:Date.now()};
- c.sb[k]=(+t.value||0)/100;if(k==='scale')c.sb.scale=Math.max(.05,Math.min(20,c.sb.scale));/* 치는 동안에는 기다렸다가(0.35초) 한 번에 다시 그려요 — 칸이 다시 만들어지며 글자가 빠지지 않게 */clearTimeout(window.__sbS);window.__sbS=setTimeout(()=>{baseCache.delete(c.id);keepScroll(()=>{renderStrip();renderInspector();});save();},350);});
+ const nv=(+t.value||0)/100;if(k==='scale'){const tk=window.__sbZ=(window.__sbZ||0)+1;sbScaleTop(c,nv).then(()=>{if(tk!==window.__sbZ)return;});}else c.sb[k]=nv;/* 치는 동안에는 기다렸다가(0.35초) 한 번에 다시 그려요 — 칸이 다시 만들어지며 글자가 빠지지 않게 */clearTimeout(window.__sbS);window.__sbS=setTimeout(()=>{baseCache.delete(c.id);keepScroll(()=>{renderStrip();renderInspector();});save();},350);});
 
 /* ---------------- 저장(IndexedDB, 실패해도 동작) ---------------- */
 let db=null;
