@@ -97,6 +97,26 @@ function LibThumb({ k: key }: { k: string }) {
   useEffect(() => { let on = true; libSrc(key).then((u) => { if (on) setSrc(u); }).catch(() => {}); return () => { on = false; }; }, [key]);
   return src ? <img src={src} alt="" loading="lazy" draggable={false} /> : <i className={k('sk')} />;
 }
+/** 작품 고르기 — 누르면 목록이 열리고, 이름으로 찾을 수 있어요 */
+function WorkPick({ works, cur, setCur }: { works: { id: string; title: string }[]; cur: string; setCur: (id: string) => void }) {
+  const [open, setOpen] = useState(false), [q, setQ] = useState('');
+  const hit = works.filter((w) => !q.trim() || w.title.toLowerCase().includes(q.trim().toLowerCase()));
+  const pick = (id: string) => { setCur(id); setOpen(false); setQ(''); };
+  return (
+    <div className={k('field wpick')} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOpen(false); }}>
+      <span>작품</span>
+      <button type="button" className={k('wbtn')} aria-haspopup="listbox" aria-expanded={open} onClick={() => setOpen(!open)}><b>{works.find((w) => w.id === cur)?.title || '고르기'}</b><Ic n="right" /></button>
+      {open && (
+        <div className={k('wpop')}>
+          <input type="text" autoFocus placeholder={`작품 이름으로 찾기 · ${works.length - 1}개`} value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter' && hit[0]) pick(hit[0].id); if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } }} />
+          <ul role="listbox">{hit.map((w) => <li key={w.id}><button type="button" role="option" aria-selected={w.id === cur} className={w.id === cur ? k('on') : undefined} onClick={() => pick(w.id)}>{w.title}</button></li>)}
+            {!hit.length && <li className={k('muted')} style={{ padding: '10px 12px', fontSize: 13 }}>그런 이름의 작품이 없어요</li>}</ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** 라이브러리에서 고르기 — 편집기에서 만든 · 올린 그림을 작품별로 보고, 크게 · 작게 보면서 골라요 */
 function LibPick({ multi, onPick, onClose }: { multi: boolean; onPick: (files: File[]) => void; onClose: () => void }) {
   const [works, setWorks] = useState<{ id: string; title: string }[] | null>(null), [cur, setCur] = useState('');
@@ -120,7 +140,7 @@ function LibPick({ multi, onPick, onClose }: { multi: boolean; onPick: (files: F
   return (
     <Sheet title={multi ? '라이브러리에서 원고 그림 고르기' : '라이브러리에서 그림 고르기'} onClose={() => { if (!busy) onClose(); }} foot={<><small className={k('muted')}>{busy ? '그림 불러오는 중…' : multi ? (sel.length ? `${sel.length}장 골랐어요 · 누른 순서대로 놓여요` : '쓸 그림을 순서대로 눌러 주세요') : sel.length ? '골랐어요' : '쓸 그림을 눌러 주세요'}</small><button className={k('btn go')} disabled={busy || !sel.length} onClick={done}>{multi ? `${sel.length || ''}장 넣기` : '이 그림 쓰기'}</button></>}>
       <div className={k('libbar')}>
-        <label className={k('field')}><span>작품</span><select value={cur} onChange={(e) => { setCur(e.target.value); }}>{(works || []).map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}<option value="all">내 그림 전부</option></select></label>
+        <WorkPick works={[...(works || []), { id: 'all', title: '내 그림 전부' }]} cur={cur} setCur={setCur} />
         <label className={k('libzoom')} title="그림을 크게 · 작게 보기"><span>작게</span><input type="range" min={72} max={320} step={4} value={size} onChange={(e) => setSize(+e.target.value)} aria-label="그림 크기" /><span>크게</span></label>
       </div>
       {works && !works.length && cur === 'all' && keys && !keys.length ? <p className={k('muted')}>아직 계정에 저장된 그림이 없어요. 편집기(웹툰 만들기)에서 로그인한 채로 만든 그림이 여기 보여요.</p>
