@@ -89,9 +89,52 @@ async function sendEpisode(o: { files: File[]; thumb?: Blob | null; cover?: File
 const urlCache = new WeakMap<File, string>();
 const urlOf = (f: File) => { let u = urlCache.get(f); if (!u) { u = URL.createObjectURL(f); urlCache.set(f, u); } return u; };
 
+/** 내 계정의 그림 한 장 주소 (서명 주소 · 같은 그림은 한 번만 물어요) */
+const libUrl = new Map<string, Promise<string>>();
+const libSrc = (key: string) => { let p = libUrl.get(key); if (!p) { p = fetch('/api/assets/' + encodeURIComponent(key), { credentials: 'same-origin' }).then((r) => r.json()).then((j) => String(j.url || '')); libUrl.set(key, p); } return p; };
+function LibThumb({ k: key }: { k: string }) {
+  const [src, setSrc] = useState('');
+  useEffect(() => { let on = true; libSrc(key).then((u) => { if (on) setSrc(u); }).catch(() => {}); return () => { on = false; }; }, [key]);
+  return src ? <img src={src} alt="" loading="lazy" draggable={false} /> : <i className={k('sk')} />;
+}
+/** 라이브러리에서 고르기 — 편집기에서 만든 · 올린 그림을 작품별로 보고, 크게 · 작게 보면서 골라요 */
+function LibPick({ multi, onPick, onClose }: { multi: boolean; onPick: (files: File[]) => void; onClose: () => void }) {
+  const [works, setWorks] = useState<{ id: string; title: string }[] | null>(null), [cur, setCur] = useState('');
+  const [keys, setKeys] = useState<string[] | null>(null), [sel, setSel] = useState<string[]>([]), [size, setSize] = useState(132), [busy, setBusy] = useState(false);
+  useEffect(() => { call<{ projects: { id: string; title: string }[] }>('library', {}).then((j) => { const L = j?.projects || []; setWorks(L); setCur(L[0]?.id || 'all'); }); }, []);
+  useEffect(() => { if (!cur) return; let on = true; setKeys(null); call<{ keys: string[] }>('library', { project: cur }).then((j) => { if (on) setKeys(j?.keys || []); }); return () => { on = false; }; }, [cur]);
+  const tap = (key: string) => setSel((x) => (multi ? (x.includes(key) ? x.filter((y) => y !== key) : [...x, key]) : x[0] === key ? [] : [key]));
+  const done = async () => {
+    setBusy(true);
+    try {
+      const out: File[] = [];
+      for (const [i, key] of sel.entries()) {
+        const u = await libSrc(key), r = await fetch(u);
+        if (!r.ok) throw new Error('img');
+        const bl = await r.blob(), type = /^image\//.test(bl.type) ? bl.type : 'image/png';
+        out.push(new File([bl], `라이브러리-${String(i + 1).padStart(2, '0')}.${type.split('/')[1].replace('jpeg', 'jpg')}`, { type }));
+      }
+      onPick(out); onClose();
+    } catch { toast('그림을 불러오지 못했어요 · 잠시 뒤 다시 해 주세요'); } finally { setBusy(false); }
+  };
+  return (
+    <Sheet title={multi ? '라이브러리에서 원고 그림 고르기' : '라이브러리에서 그림 고르기'} onClose={() => { if (!busy) onClose(); }} foot={<><small className={k('muted')}>{busy ? '그림 불러오는 중…' : multi ? (sel.length ? `${sel.length}장 골랐어요 · 누른 순서대로 놓여요` : '쓸 그림을 순서대로 눌러 주세요') : sel.length ? '골랐어요' : '쓸 그림을 눌러 주세요'}</small><button className={k('btn go')} disabled={busy || !sel.length} onClick={done}>{multi ? `${sel.length || ''}장 넣기` : '이 그림 쓰기'}</button></>}>
+      <div className={k('libbar')}>
+        <label className={k('field')}><span>작품</span><select value={cur} onChange={(e) => { setCur(e.target.value); }}>{(works || []).map((w) => <option key={w.id} value={w.id}>{w.title}</option>)}<option value="all">내 그림 전부</option></select></label>
+        <label className={k('libzoom')} title="그림을 크게 · 작게 보기"><span>작게</span><input type="range" min={72} max={320} step={4} value={size} onChange={(e) => setSize(+e.target.value)} aria-label="그림 크기" /><span>크게</span></label>
+      </div>
+      {works && !works.length && cur === 'all' && keys && !keys.length ? <p className={k('muted')}>아직 계정에 저장된 그림이 없어요. 편집기(웹툰 만들기)에서 로그인한 채로 만든 그림이 여기 보여요.</p>
+        : !keys ? <p className={k('muted')}>그림을 찾는 중…</p>
+          : !keys.length ? <p className={k('muted')}>이 작품에는 저장된 그림이 없어요</p>
+            : <ul className={k('libgrid')} style={{ gridTemplateColumns: `repeat(auto-fill,minmax(${size}px,1fr))` }}>{keys.map((key) => { const n = sel.indexOf(key); return (
+              <li key={key}><button type="button" className={n >= 0 ? k('on') : undefined} aria-pressed={n >= 0} onClick={() => tap(key)}><LibThumb k={key} />{n >= 0 && <b>{multi ? n + 1 : '✓'}</b>}</button></li>); })}</ul>}
+    </Sheet>
+  );
+}
+
 /** 원고 그림 고르기 — 여러 장 · 작은 그림으로 보기 · 끌어서 순서 바꾸기 · 이어 보기 */
 function CutPick({ files, setFiles, busy, label }: { files: File[]; setFiles: (f: (x: File[]) => File[]) => void; busy: boolean; label: string }) {
-  const [drag, setDrag] = useState(-1), [over, setOver] = useState(-1), [view, setView] = useState(false);
+  const [drag, setDrag] = useState(-1), [over, setOver] = useState(-1), [view, setView] = useState(false), [lib, setLib] = useState(false);
   const add = (list: FileList | null) => {
     const L = Array.from(list || []).filter((x) => /^image\/(jpeg|png|webp|gif)$/.test(x.type)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
     if (list && L.length < list.length) toast('JPG · PNG · WEBP · GIF만 올릴 수 있어요');
@@ -101,6 +144,8 @@ function CutPick({ files, setFiles, busy, label }: { files: File[]; setFiles: (f
   return (
     <>
       <label className={k('odrop')}><Ic n="image" /><b>{files.length ? '그림 더 넣기' : label}</b><small>여러 장을 한꺼번에 골라도 돼요 · 파일 이름 순서로 놓이고, 위에서 아래로 이어 보여요</small><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ''; }} /></label>
+      <div className={k('oart')}><button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}>라이브러리에서 불러오기</button><small>편집기에서 만든 · 올린 그림을 작품별로 보고 골라요</small></div>
+      {lib && <LibPick multi onPick={(L) => setFiles((x) => [...x, ...L].slice(0, 120))} onClose={() => setLib(false)} />}
       {files.length > 0 && <>
         <div className={k('othd')}><b>{files.length}장</b><small>끌어서 순서를 바꿔요 · 화살표로도 옮겨져요</small><button type="button" className={k('btn')} onClick={() => setView(true)}>이어서 미리보기</button></div>
         <ol className={k('othumbs')}>{files.map((x, i) => (
@@ -125,6 +170,19 @@ function CutPick({ files, setFiles, busy, label }: { files: File[]; setFiles: (f
         document.querySelector('.rd') || document.body,
       )}
     </>
+  );
+}
+
+/** 그림 한 장 고르기 — 파일 또는 라이브러리 */
+function OnePick({ label, relabel, file, setFile, hint }: { label: string; relabel: string; file: File | null; setFile: (f: File | null) => void; hint: string }) {
+  const [lib, setLib] = useState(false);
+  return (
+    <div className={k('oart')}>
+      <label className={k('btn')}>{file ? relabel : label}<input type="file" accept="image/*" hidden onChange={(ev) => { setFile(ev.target.files?.[0] || null); ev.target.value = ''; }} /></label>
+      <button type="button" className={k('btn')} onClick={() => setLib(true)}>라이브러리</button>
+      <small>{file ? `${file.name} · 저장하면 들어가요` : hint}</small>
+      {lib && <LibPick multi={false} onPick={(L) => setFile(L[0] || null)} onClose={() => setLib(false)} />}
+    </div>
   );
 }
 
@@ -177,10 +235,7 @@ function EpEdit({ seriesId, e, nos, onClose }: { seriesId: string; e: E; nos: nu
         {later && <small style={{ marginLeft: 0 }}>예약한 시각이 되면 저절로 공개돼요 · 그때까지는 나만 볼 수 있어요</small>}
       </div>
       <h3>회차 썸네일</h3>
-      <div className={k('oart')}>
-        <label className={k('btn')}>{thumb ? '다른 그림 고르기' : '썸네일 다시 올리기'}<input type="file" accept="image/*" hidden onChange={(ev) => { setThumb(ev.target.files?.[0] || null); ev.target.value = ''; }} /></label>
-        <small>{thumb ? `${thumb.name} · 저장하면 바뀌어요` : '회차 목록에 보이는 작은 그림 (404×180) · 안 고르면 지금 것 그대로'}</small>
-      </div>
+      <OnePick label="썸네일 다시 올리기" relabel="다른 그림 고르기" file={thumb} setFile={setThumb} hint="회차 목록에 보이는 작은 그림 (404×180) · 안 고르면 지금 것 그대로" />
       <h3>원고 그림 다시 올리기</h3>
       <p className={k('muted')} style={{ fontSize: 13 }}>그림을 고르면 이 회차의 원고가 통째로 새 그림으로 바뀌어요. 조회수 · 별점 · 댓글은 그대로 남아요. 안 고르면 원고는 그대로예요.</p>
       <CutPick files={files} setFiles={setFiles} busy={!!busy} label="새 원고 그림 고르기" />
@@ -316,19 +371,13 @@ export function UploadEpisode({ fixed, list = [], label, cls = 'btn big', author
               <label className={k('field')}><span>이용 연령</span><select value={w.age} onChange={(e) => setW({ ...w, age: e.target.value })}><option value="">고르기</option>{AGES.map((a) => <option key={a[0]} value={a[0]}>{a[1]}{a[0] === 'all' ? '' : ' 이상'}</option>)}</select></label>
             </div>
             <label className={k('field')}><span>작품 소개 <small>{w.description.trim().length} / 300자 · 20자 이상</small></span><textarea maxLength={300} value={w.description} onChange={(e) => setW({ ...w, description: e.target.value })} /></label>
-            <div className={k('oart')}>
-              <label className={k('btn')}>{cover ? '대표 이미지 바꾸기' : '대표 이미지 고르기'}<input type="file" accept="image/*" hidden onChange={(e) => { setCover(e.target.files?.[0] || null); e.target.value = ''; }} /></label>
-              <small>{cover ? cover.name : '세로로 긴 그림이 좋아요 · 세로 · 정사각형으로 알아서 잘라 넣어요'}</small>
-            </div>
+            <OnePick label="대표 이미지 고르기" relabel="대표 이미지 바꾸기" file={cover} setFile={setCover} hint="세로로 긴 그림이 좋아요 · 세로 · 정사각형으로 알아서 잘라 넣어요" />
             <h3>1화</h3>
           </>}
           <CutPick files={files} setFiles={setFiles} busy={!!busy} label="원고 그림 고르기" />
           <label className={k('field')}><span>회차 제목</span><input type="text" maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="예) 붉은 등 아래" /></label>
           <label className={k('field')}><span>작가의 말 <small>{note.trim().length} / 500자 · 10자 이상</small></span><textarea maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} placeholder="회차 끝에 보여요 · 이번 화 이야기, 다음 화 예고" /></label>
-          <div className={k('oart')}>
-            <label className={k('btn')}>{thumb ? '썸네일 바꾸기' : '회차 썸네일 고르기'}<input type="file" accept="image/*" hidden onChange={(e) => { setThumb(e.target.files?.[0] || null); e.target.value = ''; }} /></label>
-            <small>{thumb ? thumb.name : '안 고르면 첫 그림의 윗부분으로 만들어요 (404×180)'}</small>
-          </div>
+          <OnePick label="회차 썸네일 고르기" relabel="썸네일 바꾸기" file={thumb} setFile={setThumb} hint="안 고르면 첫 그림의 윗부분으로 만들어요 (404×180)" />
           <div className={k('field')}><span>공개 시점</span>
             <div className={k('oseg')}><label><input type="radio" name="nWhen" checked={!later} onChange={() => setLater(false)} /> 지금 바로</label><label><input type="radio" name="nWhen" checked={later} onChange={() => setLater(true)} /> 예약</label></div>
             {later && <input type="datetime-local" value={at} onChange={(e) => setAt(e.target.value)} />}

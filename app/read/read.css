@@ -492,3 +492,12 @@ html:has(.rd){scroll-behavior:smooth}
 .rd[data-theme=light] .r-eline:hover .r-ep{background:#eeeeee}
 .rd .r-ogen{display:flex;flex-wrap:wrap;gap:6px}.rd .r-ogen button{border:1px solid var(--line);background:var(--surface);color:var(--ink-2);border-radius:999px;padding:6px 13px;font-size:13.5px;font-weight:600}
 .rd .r-ogen button:hover{border-color:var(--ink-2)}.rd .r-ogen button.r-on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+/* 라이브러리에서 고르기 */
+.rd .r-libbar{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}.rd .r-libbar .r-field{flex:1;min-width:180px}
+.rd .r-libzoom{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2);height:44px}.rd .r-libzoom input{width:140px;accent-color:var(--green)}
+.rd .r-libgrid{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.rd .r-libgrid button{position:relative;display:block;width:100%;aspect-ratio:3/4;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:var(--surface-2);cursor:pointer}
+.rd .r-libgrid button:hover{border-color:var(--ink-3)}.rd .r-libgrid button.r-on{border-color:var(--green)}
+.rd .r-libgrid img{width:100%;height:100%;object-fit:contain;display:block;background:#fff}.rd .r-libgrid .r-sk{position:absolute;inset:0;border-radius:0}
+.rd .r-libgrid b{position:absolute;right:6px;top:6px;min-width:26px;height:26px;padding:0 6px;border-radius:13px;background:var(--green);color:#000;font-size:13px;display:flex;align-items:center;justify-content:center}
+.rd .r-osheet:has(.r-libgrid),.rd .r-osheet:has(.r-libbar){width:min(860px,100%)}
