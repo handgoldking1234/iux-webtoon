@@ -719,8 +719,10 @@
         try { progSet(i / cuts.length * 0.5, (i + 1) + ' / ' + cuts.length + ' 컷 만드는 중'); } catch (_) {}
         if (c.kind === 'gif') { var g = blobs.get(c.blob); if (g) outs.push({ blob: g, w: W, h: Math.round((dims(c).H0 || W) * W / (dims(c).W0 || W)) }); return; }
         return renderCut(c, W, null, false).then(function (cv) {
-          var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
-          var x = o.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0);
+          // 컷 사이 간격 — 마지막 컷이 아니면 아래에 그만큼 빈 띠를 붙여요 (편집기 미리보기와 똑같이 보이게)
+          var gp = 0; try { if (i < cuts.length - 1) gp = Math.round(gapOf(c) * cv.width / 690); } catch (_) {}
+          var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height + gp;
+          var x = o.getContext('2d'); x.fillStyle = (S.settings && S.settings.mergeGapColor) || '#fff'; x.fillRect(0, 0, o.width, o.height); x.drawImage(cv, 0, 0);
           return new Promise(function (r) { o.toBlob(r, 'image/jpeg', 0.9); }).then(function (b) { if (b) outs.push({ blob: b, w: o.width, h: o.height }); });
         });
       });

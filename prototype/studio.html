@@ -165,9 +165,16 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .h-se{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #000;cursor:nwse-resize;touch-action:none}
 .hb:not(.sel) .h-se{display:none}
 .ht{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none}
-.ins{display:flex;justify-content:center;gap:8px;align-items:center;height:56px;opacity:0;transition:opacity .15s}
-.ins:hover,.ins:focus-within{opacity:1}
-@media (hover:none){.ins{opacity:.85}}
+.ins{position:relative;display:flex;justify-content:center;gap:8px;align-items:center;height:56px}
+.ins>.btn{opacity:0;transition:opacity .15s}
+.ins:hover>.btn,.ins:focus-within>.btn,.ins>.btn.gapchip{opacity:1}
+@media (hover:none){.ins>.btn{opacity:.85}}
+/* 컷 사이 간격 — 늘 보이는 작은 표시. 누르면 그 자리에서 고쳐요 */
+.ins>.btn.gapchip{border-style:dashed;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}.ins>.btn.gapchip.zero{color:var(--accent);border-color:var(--accent)}.ins>.btn.gapchip.own{border-style:solid;color:var(--text)}
+.gappop{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:10px;width:min(320px,92vw);font-size:13px}
+.gappop .gp{display:flex;gap:6px;flex-wrap:wrap}.gappop .gp button{flex:1;min-width:56px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 4px;font-weight:700;cursor:pointer}.gappop .gp button.on{background:var(--text);color:var(--panel);border-color:var(--text)}
+.gappop .gr{display:flex;align-items:center;gap:8px}.gappop .gr input[type=number]{width:84px}.gappop label{display:flex;align-items:center;gap:6px;cursor:pointer}.gappop .note{margin:0}
+body.reader .ins{display:none}
 .strip.list .cut{display:flex;align-items:center}
 .strip.list .cut-media{width:64px;flex:none;order:-1;max-height:96px;overflow:hidden;border-radius:4px;margin:6px 0 6px 6px}
 .strip.list .cut-bar{flex:1;padding-left:8px}
@@ -3898,7 +3905,7 @@ $('#sbBulkIn').addEventListener('change',ev=>{const fs=[...ev.target.files].filt
 /* 파일 이름 앞부분 — 접두어를 직접 정하지 않았으면 작품 제목을 따라가요 */
 function filePre(){const s=S.settings||{};let p=(s.prefix||'').trim();if(!p||(p==='hyeonsang'&&!s.prefixSet))p=(s.workTitle||'').trim();p=p.replace(/[\\/:*?"<>|#%]+/g,'').replace(/\s+/g,'_').replace(/^\.+/,'').slice(0,40);return p||'webtoon';}
 /* ---------------- 상태 ---------------- */
-const DEF={edLinkV:true,edLinkH:true,padLink:true,cropLink:true,prefix:'',pattern:'{prefix}_ep{ep}_c{n}',digits:2,fmt:'jpg',q:.92,width:690,gap:0,gifDelay:600,gifW:690,gifColors:256,gifDither:true,gifLoop:true,mergeH:0,mergeByCut:true,mergeGap:0,mergeGapColor:'#ffffff'};
+const DEF={edLinkV:true,edLinkH:true,padLink:true,cropLink:true,prefix:'',pattern:'{prefix}_ep{ep}_c{n}',digits:2,fmt:'jpg',q:.92,width:690,gap:200,gifDelay:600,gifW:690,gifColors:256,gifDither:true,gifLoop:true,mergeH:0,mergeByCut:true,mergeGap:200,mergeGapColor:'#ffffff'};
 let S={episodes:[],cur:null,settings:{...DEF}};
 const blobs=new Map(),imgs=new Map(),urls=new Map();
 let activeCut=null,activeItem=null,view='edit',tab='text';
@@ -4121,7 +4128,7 @@ function fname(e,i,c){if(specOf(c)&&specOf(c).grp!=='ms')return specFile(c);
 const cardEls=new Map(),sigs=new Map(),pending=new Set();
 let rafId=0;
 function makeCard(c){
- const el=document.createElement('div');el.className='cut';el.dataset.id=c.id;
+ const el=document.createElement('div');el.className='cut';el.dataset.id=c.id;if(c.gapB!=null)el.style.setProperty('--gap',(Math.max(0,c.gapB|0)/690*100)+'%');
  el.innerHTML=`<div class="cut-bar">
   <button class="btn icon ghost sm grip" aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">${ic('grip')}</button>
   <input type="checkbox" class="chk" aria-label="GIF용 선택" title="GIF·선택">
@@ -4143,7 +4150,19 @@ function makeCard(c){
   m.insertAdjacentHTML('beforeend','<i class="abh abh-n" data-abh="n" title="위쪽만 늘리기·줄이기 · Alt+끌기는 양쪽"></i><i class="abh abh-s" data-abh="s" title="아래쪽만 늘리기·줄이기 · Alt+끌기는 양쪽"></i><i class="abh abh-e" data-abh="e" title="가로 폭 조절"></i><i class="abh abh-se" data-abh="se" title="크기 조절"></i>');}
  return el;
 }
-function insZone(at){const d=document.createElement('div');d.className='ins';d.innerHTML=`<button class="btn sm" data-act="ins-img" data-at="${at}">${ic('plus',14)}이미지</button><button class="btn sm" data-act="ins-blank" data-at="${at}">${ic('plus',14)}빈 컷</button>`;return d;}
+/* 컷 사이 간격(690px 원고 기준) — 컷마다 따로 정한 값(gapB)이 있으면 그 값, 없으면 작품 기본값 */
+const gapOf=c=>c&&c.gapB!=null?Math.max(0,c.gapB|0):Math.max(0,S.settings.gap|0);
+function insZone(at){const d=document.createElement('div');d.className='ins';const e=ep(),up=e&&at>0&&at<e.cuts.length?e.cuts[at-1]:null,g=up?gapOf(up):0;
+ d.innerHTML=`<button class="btn sm" data-act="ins-img" data-at="${at}">${ic('plus',14)}이미지</button><button class="btn sm" data-act="ins-blank" data-at="${at}">${ic('plus',14)}빈 컷</button>`+(up?`<button class="btn sm gapchip${g?'':' zero'}${up.gapB!=null?' own':''}" data-act="gap-edit" data-at="${at}" title="위 컷과 아래 컷 사이 간격 · 눌러서 고쳐요 (미리보기 · 이어붙이기 · 연재에 똑같이 들어가요)">${g?`↕ 간격 ${g}`:'⇅ 붙임'}</button>`:'');return d;}
+function gapPop(btn){document.querySelectorAll('.gappop').forEach(x=>x.remove());const e=ep(),at=+btn.dataset.at,c=e.cuts[at-1];if(!c)return;const z=btn.closest('.ins'),p=document.createElement('div');p.className='gappop';
+ const draw=()=>{const g=gapOf(c);p.innerHTML=`<b>이 컷 사이 간격</b><div class="gp">${[[0,'붙이기'],[100,'100'],[200,'200'],[400,'400']].map(([v,l])=>`<button type="button" data-gv="${v}" class="${g===v?'on':''}">${l}</button>`).join('')}</div><div class="gr"><span>직접</span><input type="number" class="numin" min="0" max="2000" step="10" value="${g}" data-gn> px</div><label><input type="checkbox" data-gall> 이 화의 모든 컷 사이에 똑같이</label><p class="note">지금 작품 기본값은 ${Math.max(0,S.settings.gap|0)}px · 미리보기와 연재에 그대로 보여요</p>`;};
+ const set=v=>{v=Math.max(0,Math.min(2000,Math.round(+v)||0));const all=p.querySelector('[data-gall]').checked;
+  mutate(()=>{if(all){S.settings.gap=S.settings.mergeGap=v;e.cuts.forEach(x=>{delete x.gapB;});}else if(v===Math.max(0,S.settings.gap|0))delete c.gapB;else c.gapB=v;});
+  try{rdGapSync();}catch(_){}p.remove();renderStrip();toast(all?`모든 컷 사이를 ${v?v+'px로 띄웠어요':'붙였어요'}`:v?`이 사이를 ${v}px 띄웠어요`:'두 컷을 붙였어요');};
+ p.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-gv]');if(b)set(b.dataset.gv);});
+ p.addEventListener('change',ev=>{if(ev.target.matches('[data-gn]'))set(ev.target.value);});
+ p.addEventListener('keydown',ev=>{if(ev.key==='Escape')p.remove();});
+ draw();z.appendChild(p);setTimeout(()=>document.addEventListener('pointerdown',function f(ev){if(!p.contains(ev.target)){p.remove();document.removeEventListener('pointerdown',f,true);}},true),0);}
 function renderStrip(){
  const e=ep(),strip=$('#strip');const cuts=e?e.cuts:[];
  $('#emptyWrap').hidden=cuts.length>0;if(!cuts.length)renderEmpty();
@@ -6301,9 +6320,9 @@ async function zipEpisodes(all){
 }
 
 /* 이어붙이기 */
-function mergeRanges(hs,s,W){
+function mergeRanges(hs,s,W,gaps){
  const cap=Math.floor(16e6/W),maxH=s.mergeH>0?Math.min(s.mergeH,cap):cap,byCut=s.mergeH>0?s.mergeByCut:true;
- const ys=[];let y=0;hs.forEach((h,i)=>{ys.push(y);y+=h+(i<hs.length-1?s.mergeGap:0);});const T=y;let ranges=[];
+ const ys=[];let y=0;hs.forEach((h,i)=>{ys.push(y);y+=h+(i<hs.length-1?(gaps?gaps[i]:s.mergeGap):0);});const T=y;let ranges=[];
  if(byCut){let a=0;hs.forEach((h,i)=>{if(ys[i]+h-a>maxH&&i>0&&ys[i]>a){ranges.push([a,ys[i]]);a=ys[i];}});ranges.push([a,T]);
   const f=[];for(const[a2,b]of ranges)for(let s0=a2;s0<b;s0+=cap)f.push([s0,Math.min(b,s0+cap)]);ranges=f;}
  else for(let a=0;a<T;a+=maxH)ranges.push([a,Math.min(T,a+maxH)]);
@@ -6366,7 +6385,7 @@ function mergeInfo(){
 async function longOuts(src,onp){
  const s=S.settings,W=s.width||690;const parts=[];
  for(let i=0;i<src.length;i++){if(cancelFlag)return null;onp(i/src.length*.7,`${i+1}번 그리는 중`);parts.push(await renderCut(src[i],W,null,false));await sleep(0);}
- const{ys,ranges}=mergeRanges(parts.map(p=>p.height),s,W);const outs=[];
+ const{ys,ranges}=mergeRanges(parts.map(p=>p.height),s,W,src.every(c=>c&&c.id)?src.map(c=>c.gapB!=null?Math.round(Math.max(0,c.gapB|0)*W/690):s.mergeGap):null);const outs=[];
  for(let r=0;r<ranges.length;r++){
   if(cancelFlag)return null;
   const[a,b]=ranges[r];onp(.7+r/ranges.length*.3,`${r+1}/${ranges.length}장 만드는 중`);
@@ -6754,6 +6773,7 @@ document.addEventListener('click',async ev=>{
   case'add-img-above':libOpen({cuts:activeCut?Math.max(0,e.cuts.findIndex(x=>x.id===activeCut)):0});break;
   case'ins-img':libOpen({cuts:+b.dataset.at});break;
   case'add-blank':{const n=blankCut();const at=activeCut?e.cuts.findIndex(x=>x.id===activeCut)+1:e.cuts.length;mutate(()=>e.cuts.splice(at,0,n));setActive(n.id,null);break;}
+  case'gap-edit':{gapPop(b);break;}
   case'ins-blank':{const n=blankCut();mutate(()=>e.cuts.splice(+b.dataset.at,0,n));setActive(n.id,null);break;}
   case'sample':addSamples();break;
   case'start-img':startPath('img');libOpen({cuts:e?e.cuts.length:0});break;
