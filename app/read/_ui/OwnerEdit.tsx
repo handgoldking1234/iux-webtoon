@@ -164,7 +164,7 @@ function CutPick({ files, setFiles, busy, label }: { files: File[]; setFiles: (f
   return (
     <>
       <label className={k('odrop')}><Ic n="image" /><b>{files.length ? '그림 더 넣기' : label}</b><small>여러 장을 한꺼번에 골라도 돼요 · 파일 이름 순서로 놓이고, 위에서 아래로 이어 보여요</small><input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden disabled={busy} onChange={(e) => { add(e.target.files); e.target.value = ''; }} /></label>
-      <div className={k('oart')}><button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}>라이브러리에서 불러오기</button><small>편집기에서 만든 · 올린 그림을 작품별로 보고 골라요</small></div>
+      <div className={k('oart')}><button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}><Ic n="folder" />라이브러리에서 불러오기</button><small>편집기에서 만든 · 올린 그림을 작품별로 보고 골라요</small></div>
       {lib && <LibPick multi onPick={(L) => setFiles((x) => [...x, ...L].slice(0, 120))} onClose={() => setLib(false)} />}
       {files.length > 0 && <>
         <div className={k('othd')}><b>{files.length}장</b><small>끌어서 순서를 바꿔요 · 화살표로도 옮겨져요</small><button type="button" className={k('btn')} onClick={() => setView(true)}>이어서 미리보기</button></div>
@@ -198,8 +198,8 @@ function OnePick({ label, relabel, file, setFile, hint }: { label: string; relab
   const [lib, setLib] = useState(false);
   return (
     <div className={k('oart')}>
-      <label className={k('btn')}>{file ? relabel : label}<input type="file" accept="image/*" hidden onChange={(ev) => { setFile(ev.target.files?.[0] || null); ev.target.value = ''; }} /></label>
-      <button type="button" className={k('btn')} onClick={() => setLib(true)}>라이브러리</button>
+      <label className={k('btn')}><Ic n="upload" />{file ? relabel : label}<input type="file" accept="image/*" hidden onChange={(ev) => { setFile(ev.target.files?.[0] || null); ev.target.value = ''; }} /></label>
+      <button type="button" className={k('btn')} onClick={() => setLib(true)}><Ic n="folder" />라이브러리</button>
       <small>{file ? `${file.name} · 저장하면 들어가요` : hint}</small>
       {lib && <LibPick multi={false} onPick={(L) => setFile(L[0] || null)} onClose={() => setLib(false)} />}
     </div>
@@ -328,8 +328,8 @@ export function SeriesEdit({ s, eps }: { s: S; eps: E[] }) {
           <label className={k('field')}><span>작품 소개 <small>{f.description.trim().length} / 300자 · 20자 이상</small></span><textarea maxLength={300} value={f.description} onChange={(e) => set('description', e.target.value)} /></label>
           <h3>대표 이미지</h3>
           <div className={k('oart')}>
-            <label className={k('btn')} aria-disabled={busy}>{busy ? '올리는 중…' : 'PC 파일 올리기'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; reCover(x); }} /></label>
-            <button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}>라이브러리</button>
+            <label className={k('btn')} aria-disabled={busy}><Ic n="upload" />{busy ? '올리는 중…' : 'PC 파일 올리기'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; reCover(x); }} /></label>
+            <button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}><Ic n="folder" />라이브러리</button>
             {lib && <LibPick multi={false} onPick={(L) => { reCover(L[0]); }} onClose={() => setLib(false)} />}
             <small>세로로 긴 그림이 좋아요 · 세로(1080×1920)와 정사각형(1080×1080)으로 알아서 잘라 넣어요</small>
           </div>
@@ -381,7 +381,7 @@ export function UploadEpisode({ fixed, list = [], label, cls = 'btn big', author
   };
   return (
     <>
-      <button className={k(cls)} onClick={() => setOpen(true)}>{label}</button>
+      <button className={k(cls)} onClick={() => setOpen(true)}><Ic n="upload" />{label}</button>
       {open && (
         <Sheet title={isNew ? '새 작품 올리기' : `${no}화 올리기`} onClose={() => { if (!busy) setOpen(false); }} foot={<><small className={k('muted')}>{busy || (miss ? `남은 항목 · ${miss}` : '올릴 준비 끝')}</small><button className={k('btn go')} disabled={!!busy} style={miss ? { opacity: 0.55 } : undefined} onClick={go}>{later ? '예약하기' : '올리기'}</button></>}>
           <p className={k('muted')} style={{ fontSize: 13 }}>다른 곳에서 그린 원고를 그림 파일로 올려요 · JPG · PNG · WEBP · GIF · 최대 120장. 바로웹툰 편집기로 만들려면 <a href="/studio" style={{ textDecoration: 'underline' }}>웹툰 만들기</a>로 가세요.</p>

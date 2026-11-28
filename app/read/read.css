@@ -470,7 +470,7 @@ html:has(.rd){scroll-behavior:smooth}
 .rd .r-oview>div{width:min(690px,100%);margin:0 auto;cursor:default;background:#fff}.rd .r-oview img{display:block;width:100%;height:auto}
 .rd .r-oview .r-ox{position:fixed;right:14px;top:12px;color:#fff;background:rgba(255,255,255,.14)}
 /* ───────── 밝은 화면 · 어두운 화면 바꾸기 (오른쪽 아래 단추) */
-.rd .r-theme{position:fixed;right:max(16px,calc(50vw - 440px));bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:15;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.rd .r-theme{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:15;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);background:var(--surface);color:var(--ink);box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .rd .r-theme:hover{border-color:var(--ink-2)}.rd .r-theme .r-ico{width:20px;height:20px}
 .rd:has(.r-topbtn) .r-theme{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .rd[data-theme=light]{--bg:#ffffff;--surface:#f6f6f6;--surface-2:#eaeaea;--ink:#121212;--ink-2:#5a5a5a;--ink-3:#8c8c8c;--line:#e2e2e2;--green:#1db954;--green-soft:#e2f6ea;--red:#d93a40;--amber:#b97a00;--blue:#2f62c9;color-scheme:light}
@@ -515,3 +515,4 @@ html:has(.rd){scroll-behavior:smooth}
 /* 밝은 화면: 초록 단추의 글자 · 아이콘은 흰색 (초록은 조금 진하게 해서 잘 읽히게) */
 .rd[data-theme=light]{--green:#16a34a}
 .rd[data-theme=light] .r-btn.r-go,.rd[data-theme=light] .r-btn.r-play,.rd[data-theme=light] .r-card .r-pl,.rd[data-theme=light] .r-bd.r-new,.rd[data-theme=light] .r-libgrid b{color:#fff}
+.rd .r-osheet .r-btn .r-ico,.rd .r-pub .r-btn .r-ico{width:16px;height:16px}
