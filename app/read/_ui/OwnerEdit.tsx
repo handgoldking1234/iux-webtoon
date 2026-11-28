@@ -255,7 +255,7 @@ function EpEdit({ seriesId, e, nos, onClose }: { seriesId: string; e: E; nos: nu
         {later && <small style={{ marginLeft: 0 }}>예약한 시각이 되면 저절로 공개돼요 · 그때까지는 나만 볼 수 있어요</small>}
       </div>
       <h3>회차 썸네일</h3>
-      <OnePick label="썸네일 다시 올리기" relabel="다른 그림 고르기" file={thumb} setFile={setThumb} hint="회차 목록에 보이는 작은 그림 (404×180) · 안 고르면 지금 것 그대로" />
+      <OnePick label="PC 파일 올리기" relabel="다른 파일 고르기" file={thumb} setFile={setThumb} hint="회차 목록에 보이는 작은 그림 (404×180) · 안 고르면 지금 것 그대로" />
       <h3>원고 그림 다시 올리기</h3>
       <p className={k('muted')} style={{ fontSize: 13 }}>그림을 고르면 이 회차의 원고가 통째로 새 그림으로 바뀌어요. 조회수 · 별점 · 댓글은 그대로 남아요. 안 고르면 원고는 그대로예요.</p>
       <CutPick files={files} setFiles={setFiles} busy={!!busy} label="새 원고 그림 고르기" />
@@ -285,6 +285,7 @@ export function SeriesEdit({ s, eps }: { s: S; eps: E[] }) {
   const router = useRouter();
   const [open, setOpen] = useState<'' | 'edit' | 'del'>(''), [busy, setBusy] = useState(false);
   const [f, setF] = useState(s), [ep, setEp] = useState<E | null>(null);
+  const [lib, setLib] = useState(false);
   const set = (key: 'title' | 'authorName' | 'genre' | 'age' | 'description', v: string) => setF((x) => ({ ...x, [key]: v }));
   const okS = f.title.trim() && f.authorName.trim() && f.description.trim().length >= 20 && genresOf(f.genre).length > 0;
   const save = async (payload: unknown, done: string) => {
@@ -327,7 +328,9 @@ export function SeriesEdit({ s, eps }: { s: S; eps: E[] }) {
           <label className={k('field')}><span>작품 소개 <small>{f.description.trim().length} / 300자 · 20자 이상</small></span><textarea maxLength={300} value={f.description} onChange={(e) => set('description', e.target.value)} /></label>
           <h3>대표 이미지</h3>
           <div className={k('oart')}>
-            <label className={k('btn')} aria-disabled={busy}>{busy ? '올리는 중…' : '이미지 다시 올리기'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; reCover(x); }} /></label>
+            <label className={k('btn')} aria-disabled={busy}>{busy ? '올리는 중…' : 'PC 파일 올리기'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; reCover(x); }} /></label>
+            <button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}>라이브러리</button>
+            {lib && <LibPick multi={false} onPick={(L) => { reCover(L[0]); }} onClose={() => setLib(false)} />}
             <small>세로로 긴 그림이 좋아요 · 세로(1080×1920)와 정사각형(1080×1080)으로 알아서 잘라 넣어요</small>
           </div>
           <h3>공개 상태</h3>
