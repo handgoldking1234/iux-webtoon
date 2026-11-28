@@ -737,6 +737,10 @@ body.picking,body.picking *{cursor:crosshair!important}
 .cut.active .bkbtns,.cut:hover .bkbtns{opacity:1;pointer-events:auto}body.reader .bkbtns{display:none}
 .frbtn{position:relative;z-index:2;display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;white-space:nowrap;flex:none;border:0;border-radius:15px;background:rgba(17,17,17,.82);color:#fff;font-size:12px;font-weight:700;cursor:pointer;pointer-events:auto;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .frbtn:hover{background:#111}
+/* 고른 컷의 그림 도구 줄 — 그림 위쪽 가운데 */
+.sbbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;width:max-content;max-width:calc(100% - 16px);padding:4px;border-radius:19px;background:rgba(17,17,17,.86);box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:auto}
+.sbbar .frbtn{position:relative;height:30px;padding:0 10px;background:transparent;box-shadow:none;border-radius:15px}.sbbar .frbtn:hover{background:rgba(255,255,255,.16)}
+.sbbar .sbz{display:inline-flex;align-items:center;gap:0;margin:0 2px;border-left:1px solid rgba(255,255,255,.2);border-right:1px solid rgba(255,255,255,.2);padding:0 2px}.sbbar .sbz b{color:#fff;font-size:12px;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}.sbbar .sbz .frbtn{padding:0 7px}
 .iabtn{position:absolute!important;left:50%!important;top:auto!important;bottom:10px;transform:translateX(-50%)!important;z-index:5}
 .hb.sel,.hb.msel{touch-action:none}
 .hb.iaon{cursor:grab!important;border:2px solid #e91429!important}
@@ -3879,6 +3883,8 @@ async function sbAct(act,b){
   case'sb-copy-all':copyTx(sbAllText(e),'프롬프트를 모두 복사했어요');break;
   case'sb-txt':saveFile(`${filePre()}_ep${pad(e.num,2)}_prompts.txt`,new Blob([sbAllText(e)],{type:'text/plain'}));break;
   case'sb-img':if(c&&c.sb)libOpen({cid:c.id,sb:true});break;
+  case'sb-fit-toggle':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.fit=c.sb.fit==='contain'?'cover':'contain';});}break;
+  case'sb-zoom':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.scale=Math.max(.05,Math.min(20,Math.round(((c.sb.scale||1)*100+(+b.dataset.d||0))/5)*5/100));});}break;
   case'sb-fit-reset':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.scale=1;c.sb.ix=0;c.sb.iy=0;});}break;
   case'sb-img-del':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.img=null;});}break;
   case'sb-bulk':libOpen({sbBulk:1});break;
@@ -4268,11 +4274,14 @@ function iaTarget(c){if(!c)return null;const el=cardEls.get(c.id);if(!el)return 
 function iaBoxT(T){const im=T.key&&loadedImgs.get(T.key);if(!im)return null;const f=T.f,iw=im.naturalWidth,ih=im.naturalHeight;
  const s0=f.fit==='contain'?Math.min(T.BW/iw,T.BH/ih):Math.max(T.BW/iw,T.BH/ih),sc=s0*(f.scale||1),dw=iw*sc,dh=ih*sc;
  return{l:((T.BW-dw)/2+(f.ix||0)*T.BW)/T.BW*100,t:((T.BH-dh)/2+(f.iy||0)*T.BH)/T.BH*100,w:dw/T.BW*100,h:dh/T.BH*100};}
-function iaDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelectorAll('.iabtn,.iabox,.bkbtns').forEach(n=>n.remove());
+function iaDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelectorAll('.iabtn,.iabox,.bkbtns,.sbbar').forEach(n=>n.remove());
  if(view==='edit'&&c.kind==='blank'&&!c.sb&&!(c.items||[]).length){const ov=el.querySelector('.ov');if(ov)ov.insertAdjacentHTML('beforeend',`<div class="bkbtns"><button class="frbtn" data-act="blank-ly" data-cid="${c.id}">${ic('layout',13)}레이아웃 고르기</button><button class="frbtn" data-act="rep" data-id="${c.id}" title="이 빈 컷을 이미지 컷으로 바꿔요 · 파일을 끌어다 놓아도 돼요">${ic('imgplus',13)}이미지 넣기</button></div>`);}el.querySelectorAll('.iaon').forEach(n=>n.classList.remove('iaon'));
  const it=c.items.find(i=>i.id===activeItem);
  if(IA&&IA!=='sb'&&(!it||IA!==it.id))IA=null;if(IA==='sb'&&(activeItem||!c.sb||!c.sb.img))IA=null;
- if(c.sb&&c.sb.img&&!activeItem){const ov=el.querySelector('.ov');if(ov){ov.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA==='sb'?' on':''}" data-act="ia-sb">${IA==='sb'?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}}
+ if(c.sb&&c.sb.img&&!activeItem){const ov=el.querySelector('.ov');if(ov){
+   /* 고른 컷: 그림 위에 바로 쓰는 도구 줄 (오른쪽 「그림」 칸과 같은 일) — 크기 · 위치 / 바꾸기 / 보정 / 맞추기 / 확대 / 처음대로 / 빼기 */
+   if(c.id===activeCut&&IA!=='sb'&&view==='edit'){const s2=c.sb,z=Math.round((s2.scale||1)*100);ov.insertAdjacentHTML('beforeend',`<div class="sbbar" role="toolbar" aria-label="그림 도구"><button class="frbtn" data-act="ia-sb" title="마우스로 끌어서 크기 · 위치 맞추기">${ic('crop',13)}크기 · 위치</button><button class="frbtn" data-act="sb-img" title="다른 이미지로 바꾸기">${ic('imgplus',13)}바꾸기</button><button class="frbtn" data-act="rtab" data-t="adjust" title="보정 — 노출 · 대비 · 채도 · 색온도">${ic('sliders',13)}보정</button><button class="frbtn" data-act="sb-fit-toggle" title="맞추기 — 꽉 채우기 ↔ 전체 보이기">${s2.fit==='contain'?'전체 보이기':'꽉 채우기'}</button><span class="sbz"><button class="frbtn" data-act="sb-zoom" data-d="-10" aria-label="작게" title="10% 작게">${ic('minus',13)}</button><b>${z}%</b><button class="frbtn" data-act="sb-zoom" data-d="10" aria-label="크게" title="10% 크게">${ic('plus',13)}</button></span><button class="frbtn" data-act="sb-fit-reset" title="크기 · 위치를 처음대로">처음대로</button><button class="frbtn" data-act="sb-img-del" title="이 컷에서 그림 빼기" aria-label="그림 빼기">${ic('trash',13)}</button></div>`);}
+   else ov.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA==='sb'?' on':''}" data-act="ia-sb">${IA==='sb'?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}}
  else if(IA&&it&&it.frame&&!frameEmpty(it)){const hb=el.querySelector(`.ov .hb[data-item="${it.id}"]`);if(hb)hb.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA?' on':''}" data-act="ia-toggle">${IA?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}
  if(!IA)return;const T=iaTarget(c);if(!T||!T.host)return;T.host.classList.add('iaon');const b=iaBoxT(T);
  if(b)T.host.insertAdjacentHTML('beforeend',`<div class="iabox" style="left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%"><i class="iah" data-iah="se"></i><i class="iah" data-iah="nw"></i><i class="iah" data-iah="ne"></i><i class="iah" data-iah="sw"></i></div>`);
