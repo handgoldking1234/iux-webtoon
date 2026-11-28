@@ -170,9 +170,9 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .ins:hover>.btn,.ins:focus-within>.btn,.ins>.btn.gapchip{opacity:1}
 @media (hover:none){.ins>.btn{opacity:.85}}
 /* 컷 사이 간격 — 늘 보이는 작은 표시. 누르면 그 자리에서 고쳐요 */
-.ins>.btn.gapchip{border-style:dashed;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}.ins>.btn.gapchip.zero{color:var(--accent);border-color:var(--accent)}.ins>.btn.gapchip.own{border-style:solid;color:var(--text)}
+.ins>.btn.gapchip{border-style:dashed;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}.ins>.btn.gapchip.zero{color:var(--accent);border-color:var(--accent)}.ins>.btn.gapchip.own{border-style:solid;color:var(--ink)}
 .gappop{position:absolute;top:calc(100% - 6px);left:50%;transform:translateX(-50%);z-index:30;background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.18);padding:12px;display:flex;flex-direction:column;gap:10px;width:min(320px,92vw);font-size:13px}
-.gappop .gp{display:flex;gap:6px;flex-wrap:wrap}.gappop .gp button{flex:1;min-width:56px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 4px;font-weight:700;cursor:pointer}.gappop .gp button.on{background:var(--text);color:var(--panel);border-color:var(--text)}
+.gappop .gp{display:flex;gap:6px;flex-wrap:wrap}.gappop .gp button{flex:1;min-width:56px;border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:7px 4px;font-weight:700;cursor:pointer}.gappop .gp button{color:var(--ink)}.gappop .gp button:hover{border-color:var(--ink)}.gappop .gp button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 .gappop .gr{display:flex;align-items:center;gap:8px}.gappop .gr input[type=number]{width:84px}.gappop label{display:flex;align-items:center;gap:6px;cursor:pointer}.gappop .note{margin:0}
 body.reader .ins{display:none}
 .strip.list .cut{display:flex;align-items:center}
