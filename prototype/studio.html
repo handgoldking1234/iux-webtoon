@@ -4233,8 +4233,11 @@ function renderStrip(){
   else{const sig=JSON.stringify([c.blob,c.adj,c.items,c.h,c.color,c.w,c.kind,c.sb||0,c.kind==='blank'?(c.cw||S.settings.width):0,c.padT||0,c.padB||0,c.padColor||'',c.cw||0]);if(sigs.get(c.id)!==sig){sigs.set(c.id,sig);schedule(c.id);}}
  });
  for(const[id,el]of cardEls)if(!keep.has(id)){el.remove();cardEls.delete(id);sigs.delete(id);baseCache.delete(id);}
+ /* 컷을 다시 놓는 순간 원고 높이가 잠깐 0이 되어 스크롤이 맨 위로 튀어요 — 보던 자리를 기억했다가 되돌려요 */
+ const stg=$('#stage'),stp=stg?stg.scrollTop:0;
  strip.replaceChildren(...nodes);
  strip.classList.toggle('list',view==='list');lzApply();
+ if(stg&&stp&&Math.abs(stg.scrollTop-stp)>1)stg.scrollTop=stp;
  if(activeCut)renderOverlay(activeCut);
  // 미리보기 머리/꼬리
  if(e){$('#rHead').innerHTML=`${(S.settings.workTitle||'').trim()?`<small class="rhw">${esc(S.settings.workTitle.trim())}</small>`:''}<b>${esc(e.num)}화${e.title&&!/^\d+화$|^새 회차$|^콘티$/.test(e.title.trim())?` · ${esc(e.title)}`:''}</b><span>${cuts.length}컷</span>`;
@@ -4433,7 +4436,14 @@ function qpRender(){const it=qpItem();if(!QP.k||!it){qpClose();return;}const p=q
  p.innerHTML=`<div class="qph"><b>${ti}</b><button class="qpx" data-qpx aria-label="닫기">${ic('x',13)}</button></div><div class="qpb">${qpBody(it,QP.k)}</div>`;p.classList.toggle('wide',QP.k==='ai'||QP.k==='cai'||QP.k==='shape');p.hidden=false;if(keep!=null)$('#qaiTx').value=keep;qpPlace();}
 function qpPlace(){const p=$('#qpop');if(!p||p.hidden)return;
  if(QP.anchor==='icon'){const ic2=document.querySelector(`.hb.sel[data-item="${QP.id}"] .eai`);if(ic2){const r=ic2.getBoundingClientRect(),hb=ic2.closest('.hb').getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight;let x=r.right+8,y=r.top;if(x+pw>innerWidth-8)x=Math.max(8,hb.left-pw-8);if(y+ph>innerHeight-8)y=Math.max(8,innerHeight-ph-8);p.style.left=x+'px';p.style.top=y+'px';return;}}const bar=document.querySelector('.ibar.free,.ibar.cbar');if(!bar){qpClose();return;}const r=bar.getBoundingClientRect(),pw=p.offsetWidth,ph=p.offsetHeight;
- let x=Math.min(Math.max(8,r.left+r.width/2-pw/2),innerWidth-pw-8),y=bar.classList.contains('up')?r.top-ph-6:r.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,r.top-ph-6);if(y<8)y=Math.min(innerHeight-ph-8,r.bottom+6);p.style.left=x+'px';p.style.top=y+'px';}
+ /* 고치는 레이어(말풍선 등)를 가리지 않게 — 원고 옆 빈 자리가 있으면 컷 옆에, 없으면 레이어와 안 겹치는 쪽(위 · 아래)에 띄워요 */
+ const hbx=document.querySelector(`.hb.sel[data-item="${QP.id}"]`),ir=hbx?hbx.getBoundingClientRect():null,cut=bar.closest('.cut'),cr=cut?cut.getBoundingClientRect():null,sg=$('#stage'),sr=sg?sg.getBoundingClientRect():{left:0,right:innerWidth};
+ if(ir&&cr){const yy=Math.min(Math.max(8,ir.top),innerHeight-ph-8);
+  if(cr.right+10+pw<=Math.min(sr.right,innerWidth)-8){p.style.left=(cr.right+10)+'px';p.style.top=yy+'px';return;}
+  if(cr.left-10-pw>=Math.max(sr.left,0)+8){p.style.left=(cr.left-10-pw)+'px';p.style.top=yy+'px';return;}}
+ let x=Math.min(Math.max(8,r.left+r.width/2-pw/2),innerWidth-pw-8),y=bar.classList.contains('up')?r.top-ph-6:r.bottom+6;if(y+ph>innerHeight-8)y=Math.max(8,r.top-ph-6);if(y<8)y=Math.min(innerHeight-ph-8,r.bottom+6);
+ if(ir){const hit=(yy)=>yy<ir.bottom&&yy+ph>ir.top;if(hit(y)){const below=Math.max(r.bottom,ir.bottom)+6,above=Math.min(r.top,ir.top)-ph-6;if(below+ph<=innerHeight-8)y=below;else if(above>=8)y=above;}}
+ p.style.left=x+'px';p.style.top=y+'px';}
 function qpClose(){QP.k=null;const p=$('#qpop');if(p)p.hidden=true;document.querySelectorAll('.ibar [data-qp]').forEach(b=>b.setAttribute('aria-pressed','false'));}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-qp]');if(b){ev.stopPropagation();const k=b.dataset.qp;if(QP.k===k){qpClose();return;}QP.k=k;QP.id=activeItem;QP.cid=activeCut;QP.anchor=b.dataset.qpanchor||'bar';document.querySelectorAll('.ibar [data-qp]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));qpRender();if(k==='ai')setTimeout(()=>$('#qaiTx')&&$('#qaiTx').focus(),0);return;}
  if(ev.target.closest&&ev.target.closest('[data-qpx]')){qpClose();return;}
