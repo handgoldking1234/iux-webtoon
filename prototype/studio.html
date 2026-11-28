@@ -741,6 +741,10 @@ body.picking,body.picking *{cursor:crosshair!important}
 .sbbar{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:6;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:2px;width:max-content;max-width:calc(100% - 16px);padding:4px;border-radius:19px;background:rgba(17,17,17,.86);box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:auto}
 .sbbar .frbtn{position:relative;height:30px;padding:0 10px;background:transparent;box-shadow:none;border-radius:15px}.sbbar .frbtn:hover{background:rgba(255,255,255,.16)}
 @media (max-width:640px){.sbbar{top:8px;flex-wrap:nowrap;max-width:calc(100% - 8px);gap:0;padding:3px}.sbbar .frbtn .t{display:none}.sbbar .frbtn{padding:0 8px;height:32px}.sbbar .sbz b{min-width:36px;font-size:11.5px}.sbbar .sbz .frbtn{padding:0 5px}.sbbar [data-act=sb-fit-toggle]{font-size:11.5px;padding:0 6px}}
+.sbbar .sbn{display:inline-flex;align-items:center;gap:3px;color:#fff;font-size:11.5px;font-weight:700}.sbbar .sbn i{font-style:normal;opacity:.7}
+.sbbar .sbn input{width:46px;height:26px;border:1px solid rgba(255,255,255,.28);border-radius:7px;background:rgba(255,255,255,.1);color:#fff;font:inherit;text-align:center;padding:0 2px;-moz-appearance:textfield}.sbbar .sbn input::-webkit-outer-spin-button,.sbbar .sbn input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}.sbbar .sbn input:focus{outline:0;border-color:var(--accent);background:rgba(255,255,255,.2)}
+.sbbar .sbpos{display:inline-flex;align-items:center;gap:8px;padding:0 8px;border-right:1px solid rgba(255,255,255,.2)}
+@media (max-width:640px){.sbbar{flex-wrap:wrap!important;border-radius:14px!important}.sbbar .sbpos{border-right:0;flex-basis:100%;justify-content:center;padding:3px 0 2px;border-top:1px solid rgba(255,255,255,.2);margin-top:2px;order:9}.sbbar .sbn input{width:52px;height:30px;font-size:13px}}
 .sbbar .sbz{display:inline-flex;align-items:center;gap:0;margin:0 2px;border-left:1px solid rgba(255,255,255,.2);border-right:1px solid rgba(255,255,255,.2);padding:0 2px}.sbbar .sbz b{color:#fff;font-size:12px;min-width:42px;text-align:center;font-variant-numeric:tabular-nums}.sbbar .sbz .frbtn{padding:0 7px}
 .iabtn{position:absolute!important;left:50%!important;top:auto!important;bottom:10px;transform:translateX(-50%)!important;z-index:5}
 .hb.sel,.hb.msel{touch-action:none}
@@ -1345,6 +1349,7 @@ body.abdrag,body.abdrag *{user-select:none!important}
 .sbch input{flex:1;min-width:0;height:32px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font:inherit;font-size:13px;background:var(--panel);color:var(--ink)}
 .sbcb{display:flex;gap:8px;align-items:stretch}.sbcb textarea{flex:1;min-width:0}
 .sbcimg{position:relative;flex:none;width:58px;min-height:58px;border:1.5px dashed var(--line);border-radius:8px;background:var(--panel);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);cursor:pointer;padding:0;overflow:hidden}.sbcimg small{font-size:10.5px}.sbcimg:hover{border-color:var(--ink);color:var(--ink)}
+.sbcimg .sbcnow{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.62);color:#fff;font-size:10px;line-height:1.5;text-align:center;z-index:1}.scrow .scth{width:26px;height:34px;object-fit:cover;border-radius:4px;border:1px solid var(--line);flex:none}
 .sbcimg.on{border-style:solid}.sbcimg img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.sbcimg i{position:absolute;top:2px;right:2px;width:16px;height:16px;border-radius:50%;background:rgba(0,0,0,.65);color:#fff;display:flex;align-items:center;justify-content:center;z-index:1}
 .sbc.drop{border-color:var(--accent);background:#effaf3}
 .sbc textarea{width:100%;box-sizing:border-box;min-height:0;resize:vertical;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:var(--panel2)}
@@ -3049,6 +3054,8 @@ Answer JSON only: {"panels":[{"no":${start},"scene":"...","lines":["..."]}]}`,{c
  const q=txtAi();toast(`AI가 콘티 ${txt.split(/\n#|^#/).length-1||'여러'}컷을 썼어요${SM?'':' (예시)'} · 글 AI ${aiLeftLbl(q.left,'',false)}`);}
 /* 컷별로 쓰기 — 글 상자와 같은 원고를 장면 단위로 나눠 보여줘요 */
 let SBTAB='all',SBC={pre:'',list:[]},SBIMGI=-1;
+/* 콘티가 들어갈 컷에 이미 있는 그림 — 콘티 창에서도 같이 보여 줘요 (고른 컷 → i번째 컷, 이 회차 → 같은 S# 번호 컷) */
+function sbcExist(i,no){try{const e=ep();if(!e||e.kind==='cover')return null;const x=SBo.where==='sel'?selCuts()[i]:SBo.where==='here'?e.cuts.find(c=>c.sb&&c.sb.no===no):null;if(!x)return null;const k=(x.sb&&x.sb.img)||x.blob||null;return k&&blobs.has(k)?k:null;}catch(_){return null;}}
 function sbcSetImg(i,f){const c=SBC.list[i];if(!c||!f)return;const k='sb_'+uid();blobs.set(k,f);putBlob(k,f);c.img=k;sbCutsRender();}
 const SBHEAD=/^#\s*(\d+)(?:\s*[—–\-:.]\s*|\s+|$)(.*)$/;
 function sbSplit(txt){const out={pre:[],list:[]};let cur=null;
@@ -3061,7 +3068,7 @@ function sbcRenum(){const st=SBC.list.length?Math.max(1,Math.min(...SBC.list.map
 function sbCutsRender(){const box=$('#sbCuts'),N=SBC.list.length,ins=i=>`<div class="sbcins"><button class="btn sm" data-act="sbc-ins" data-i="${i}">${ic('plus',13)}여기에 컷 추가</button></div>`;
  box.innerHTML=SBC.list.map((c,i)=>(i?ins(i):'')+`<div class="sbc" data-i="${i}"><div class="sbch"><b>S#${c.no}</b><input data-sbc="scene" value="${esc(c.scene)}" placeholder="장면 — 예: 암실, 유리건판에 번호를 적는 사진사" aria-label="S#${c.no} 장면">
   <span class="sbca"><button class="btn icon ghost sm" data-act="sbc-up" data-i="${i}" ${i?'':'disabled'} aria-label="위로" title="위로">${ic('up',14)}</button><button class="btn icon ghost sm" data-act="sbc-down" data-i="${i}" ${i<N-1?'':'disabled'} aria-label="아래로" title="아래로">${ic('down',14)}</button><button class="btn icon ghost sm" data-act="sbc-dup" data-i="${i}" aria-label="복제" title="복제 — 바로 아래에">${ic('copy',14)}</button><button class="btn icon ghost sm" data-act="sbc-del" data-i="${i}" aria-label="삭제" title="삭제">${ic('trash',14)}</button></span></div>
-  <div class="sbcb"><button class="sbcimg${c.img?' on':''}" data-act="sbc-img" data-i="${i}" title="${c.img?'이미지 바꾸기 · 파일을 끌어다 놓아도 돼요':'이 컷 이미지 넣기 · 파일을 끌어다 놓아도 돼요'}" aria-label="S#${c.no} 이미지">${c.img?`<img src="${urlOf(c.img)||''}" alt=""><i data-act="sbc-img-x" data-i="${i}" title="이미지 빼기">${ic('x',11)}</i>`:ic('imgplus',16)+'<small>이미지</small>'}</button>
+  <div class="sbcb"><button class="sbcimg${c.img||sbcExist(i,c.no)?' on':''}" data-act="sbc-img" data-i="${i}" title="${c.img||sbcExist(i,c.no)?'이미지 바꾸기 · 파일을 끌어다 놓아도 돼요':'이 컷 이미지 넣기 · 파일을 끌어다 놓아도 돼요'}" aria-label="S#${c.no} 이미지">${c.img?`<img src="${urlOf(c.img)||''}" alt=""><i data-act="sbc-img-x" data-i="${i}" title="이미지 빼기">${ic('x',11)}</i>`:sbcExist(i,c.no)?`<img src="${urlOf(sbcExist(i,c.no))||''}" alt=""><small class="sbcnow">지금 그림</small>`:ic('imgplus',16)+'<small>이미지</small>'}</button>
   <textarea data-sbc="body" rows="${Math.max(2,c.body.split('\n').length)}" placeholder="사진사: …백일곱.&#10;(그림 속 글씨: 百七) · 비우면 그림만" aria-label="S#${c.no} 대사 · 메모">${esc(c.body)}</textarea></div></div>`).join('')+
   `<button class="btn sm sbcadd" data-act="sbc-add">${ic('plus',14)}맨 아래에 컷 추가</button>`;const nn=$('#sbcN');if(nn)nn.textContent=`${N}컷`;const ab=$('#sbcAddTop');if(ab&&!ab.querySelector('svg'))ab.innerHTML=ic('plus',15);}
 function sbTab(v){if(v===SBTAB)return;SBTAB=v;$$('#mSb [data-act=sb-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
@@ -3091,7 +3098,7 @@ function sbLyOut(ev){if(!ev.target.closest('#sbLyPop'))closeSbLy();}
 function sbSeg(){$$('#mSb [data-act=sb-ly]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===SBo.ly));const rr=$('#sbReroll');if(rr)rr.hidden=SBo.ly!=='random';const pk=$('#sbLyPick');if(pk)pk.innerHTML=SBo.ly==='pick'?`${lyMini(SBo.all)} ${esc(LAYOUTS[SBo.all][0])}`:'고르기';$$('#mSb [data-act=sb-ratio]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===SBo.ratio));$$('#mSb [data-act=sb-where]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===SBo.where));const e=ep();$('#sbHere').disabled=!e||e.kind==='cover';const sw=$('#sbSelW');if(sw)sw.hidden=!selCuts().length;$('#sbApply').textContent=SBo.where==='sel'?'고른 컷에 넣기':'콘티 만들기';if(typeof sbSummary==='function'&&$('#mSb')&&!$('#mSb').hidden)sbSummary();}
 function sbSummary(){
  const P=sbParse($('#sbTx').value);const by=new Map();P.rows.forEach(r=>by.set(r.n,(by.get(r.n)||0)+1));
- let h='';P.nums.slice(0,80).forEach(n=>{const li=sbLyOf(n);h+=`<div class="scrow"><b>${n}</b><button class="sblyb${SBo.per[n]!=null?' own':''}" data-act="sb-lyrow" data-n="${n}" title="${esc(LAYOUTS[li][0])} · 눌러서 이 컷만 바꾸기">${lyMini(li)}</button><span class="sn">${esc((P.scenes.get(n)||'(장면 없음)').slice(0,40))}</span><span class="sc">${by.get(n)?'대사 '+by.get(n):'그림만'}</span></div>`;});
+ let h='';P.nums.slice(0,80).forEach(n=>{const li=sbLyOf(n);h+=`<div class="scrow"><b>${n}</b><button class="sblyb${SBo.per[n]!=null?' own':''}" data-act="sb-lyrow" data-n="${n}" title="${esc(LAYOUTS[li][0])} · 눌러서 이 컷만 바꾸기">${lyMini(li)}</button>${(()=>{const i=P.nums.indexOf(n),o=(SBC.list||[]).find(x=>x.no===n&&x.img),k=(o&&o.img)||sbcExist(i,n);return k?`<img class="scth" src="${urlOf(k)||''}" alt="" title="${o?'넣을 그림':'이 컷에 지금 있는 그림'}">`:'';})()}<span class="sn">${esc((P.scenes.get(n)||'(장면 없음)').slice(0,40))}</span><span class="sc">${by.get(n)?'대사 '+by.get(n):'그림만'}</span></div>`;});
  $('#sbSum').innerHTML=h||'<p class="note">아직 읽은 장면이 없어요. <code>#1 — 장면</code> 형식으로 적어 주세요.</p>';
  const W=S.settings.width||690,R=SBR[SBo.ratio],ns=selCuts().length;$('#sbInfo').textContent=!P.nums.length?'':SBo.where==='sel'&&ns?`고른 ${ns}컷에 장면 ${Math.min(ns,P.nums.length)}개 · 대사 ${P.rows.length}개${P.nums.length>ns?` · 남는 ${P.nums.length-ns}장면은 새 컷으로`:''}`:`빈 박스 ${P.nums.length}컷 · 대사 ${P.rows.length}개 · 컷 크기 ${W}×${Math.round(W*R[1]/R[0])}px`;
  $('#sbApply').disabled=!P.nums.length;return P;
@@ -3871,7 +3878,7 @@ async function sbAct(act,b){
   case'sbc-dup':{const i=+b.dataset.i;SBC.list.splice(i+1,0,{...SBC.list[i]});sbcRenum();sbCutsRender();sbcSync();break;}
   case'sbc-ins':{const i=+b.dataset.i;SBC.list.splice(i,0,{no:0,scene:'',body:''});sbcRenum();sbCutsRender();sbcSync();$(`#sbCuts .sbc[data-i="${i}"] input`)?.focus();break;}
   case'sb-ratio':SBo.ratio=b.dataset.v;sbSeg();sbSummary();break;
-  case'sb-where':SBo.where=b.dataset.v;sbSeg();break;
+  case'sb-where':SBo.where=b.dataset.v;sbSeg();sbSummary();if(SBTAB==='cut')sbCutsRender();break;
   case'sb-ly':if(b.dataset.v==='pick'){sbLyOpen(b,'all');break;}SBo.ly=b.dataset.v;if(b.dataset.v==='random')SBo.rnd={};sbSeg();sbSummary();break;
   case'sb-reroll':SBo.rnd={};sbSummary();break;
   case'sb-lyrow':sbLyOpen(b,+b.dataset.n);break;
@@ -3884,9 +3891,9 @@ async function sbAct(act,b){
   case'sb-copy-all':copyTx(sbAllText(e),'프롬프트를 모두 복사했어요');break;
   case'sb-txt':saveFile(`${filePre()}_ep${pad(e.num,2)}_prompts.txt`,new Blob([sbAllText(e)],{type:'text/plain'}));break;
   case'sb-img':if(c&&c.sb)libOpen({cid:c.id,sb:true});break;
-  case'sb-fit-toggle':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.fit=c.sb.fit==='contain'?'cover':'contain';});}break;
-  case'sb-zoom':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.scale=Math.max(.05,Math.min(20,Math.round(((c.sb.scale||1)*100+(+b.dataset.d||0))/5)*5/100));});}break;
-  case'sb-fit-reset':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.scale=1;c.sb.ix=0;c.sb.iy=0;});}break;
+  case'sb-fit-toggle':if(c&&c.sb){sbMut(c,()=>{c.sb.fit=c.sb.fit==='contain'?'cover':'contain';});}break;
+  case'sb-zoom':if(c&&c.sb){sbMut(c,()=>{c.sb.scale=Math.max(.05,Math.min(20,Math.round(((c.sb.scale||1)*100+(+b.dataset.d||0))/5)*5/100));});}break;
+  case'sb-fit-reset':if(c&&c.sb){sbMut(c,()=>{c.sb.scale=1;c.sb.ix=0;c.sb.iy=0;});}break;
   case'sb-img-del':if(c&&c.sb){baseCache.delete(c.id);mutate(()=>{c.sb.img=null;});}break;
   case'sb-bulk':libOpen({sbBulk:1});break;
   case'sb-ai-gen':{const SEL=e.cuts.filter(x=>selected.has(x.id));
@@ -3934,6 +3941,16 @@ function restore(json){S.episodes=JSON.parse(json);if(!ep())S.cur=S.episodes[0]?
 function undo(){if(!hist.length)return;fut.push(snap());restore(hist.pop());toast('되돌렸어요');}
 function redo(){if(!fut.length)return;hist.push(snap());restore(fut.pop());}
 function mutate(fn){pushHist();fn();renderAll();save();}
+/* 화면이 위로 튀지 않게: 스크롤 자리를 기억했다가 다시 그린 뒤 되돌려요 */
+function keepScroll(fn){const L=[];const add=n=>{for(;n;n=n.parentElement)if(n.scrollTop)L.push([n,n.scrollTop]);};add($('#insp'));add($('#strip'));const se=document.scrollingElement;if(se&&se.scrollTop)L.push([se,se.scrollTop]);fn();const back=()=>L.forEach(([n,t])=>{if(n.isConnected&&Math.abs(n.scrollTop-t)>2)n.scrollTop=t;});back();/* 그림을 다시 불러오는 사이 높이가 줄었다 돌아오면 그때도 제자리로 */requestAnimationFrame(()=>{back();requestAnimationFrame(back);});[120,350].forEach(ms=>setTimeout(back,ms));}
+const sbMut=(c,fn)=>{baseCache.delete(c.id);keepScroll(()=>mutate(fn));};
+document.addEventListener('pointerdown',ev=>{if(window.__sbF&&!(ev.target.closest&&ev.target.closest('.sbbar .sbn')))window.__sbF=null;},true);
+/* 숫자칸을 누를 때는 그림 끌기 · 컷 고르기가 끼어들지 않게 */
+['pointerdown','mousedown','touchstart','dblclick'].forEach(t=>document.addEventListener(t,ev=>{const w=ev.target&&ev.target.closest&&ev.target.closest('.sbbar .sbn');if(!w)return;ev.stopPropagation();if(t==='pointerdown'){const n=w.querySelector('input');window.__sbF={k:n.dataset.sb,t:Date.now(),sel:1};setTimeout(()=>{if(n.isConnected&&document.activeElement!==n){n.focus({preventScroll:true});n.select();}},0);}},true));
+/* 그림 위 도구 줄의 숫자칸(확대 · 좌우 · 상하) — 치는 대로 바로 반영해요 */
+document.addEventListener('input',ev=>{const t=ev.target;if(!(t&&t.dataset&&t.dataset.sb&&t.closest&&t.closest('.sbbar')))return;const c=cutById(activeCut);if(!c||!c.sb||t.value==='')return;const k=t.dataset.sb;
+ if(!window.__sbF||window.__sbF.k!==k||Date.now()-window.__sbF.t>4000)pushHist();window.__sbF={k,t:Date.now()};
+ c.sb[k]=(+t.value||0)/100;if(k==='scale')c.sb.scale=Math.max(.05,Math.min(20,c.sb.scale));/* 치는 동안에는 기다렸다가(0.35초) 한 번에 다시 그려요 — 칸이 다시 만들어지며 글자가 빠지지 않게 */clearTimeout(window.__sbS);window.__sbS=setTimeout(()=>{baseCache.delete(c.id);keepScroll(()=>{renderStrip();renderInspector();});save();},350);});
 
 /* ---------------- 저장(IndexedDB, 실패해도 동작) ---------------- */
 let db=null;
@@ -4168,8 +4185,7 @@ function insZone(at){const d=document.createElement('div');d.className='ins';con
 function gapPop(btn){document.querySelectorAll('.gappop').forEach(x=>x.remove());const e=ep(),at=+btn.dataset.at,c=e.cuts[at-1];if(!c)return;const z=btn.closest('.ins'),p=document.createElement('div');p.className='gappop';
  const draw=()=>{const g=gapOf(c);p.innerHTML=`<b>이 컷 사이 간격</b><div class="gp">${[[0,'붙이기'],[100,'100'],[200,'200'],[400,'400']].map(([v,l])=>`<button type="button" data-gv="${v}" class="${g===v?'on':''}">${l}</button>`).join('')}</div><div class="gr"><span>직접</span><input type="number" class="numin" min="0" max="2000" step="10" value="${g}" data-gn> px</div><label><input type="checkbox" data-gall> 이 화의 모든 컷 사이에 똑같이</label><p class="note">지금 작품 기본값은 ${Math.max(0,S.settings.gap|0)}px · 미리보기와 연재에 그대로 보여요</p>`;};
  const set=v=>{v=Math.max(0,Math.min(2000,Math.round(+v)||0));const all=p.querySelector('[data-gall]').checked;
-  mutate(()=>{if(all){S.settings.gap=S.settings.mergeGap=v;e.cuts.forEach(x=>{delete x.gapB;});}else if(v===Math.max(0,S.settings.gap|0))delete c.gapB;else c.gapB=v;});
-  try{rdGapSync();}catch(_){}p.remove();renderStrip();toast(all?`모든 컷 사이를 ${v?v+'px로 띄웠어요':'붙였어요'}`:v?`이 사이를 ${v}px 띄웠어요`:'두 컷을 붙였어요');};
+  keepScroll(()=>{mutate(()=>{if(all){S.settings.gap=S.settings.mergeGap=v;e.cuts.forEach(x=>{delete x.gapB;});}else if(v===Math.max(0,S.settings.gap|0))delete c.gapB;else c.gapB=v;});try{rdGapSync();}catch(_){}p.remove();});toast(all?`모든 컷 사이를 ${v?v+'px로 띄웠어요':'붙였어요'}`:v?`이 사이를 ${v}px 띄웠어요`:'두 컷을 붙였어요');};
  p.addEventListener('click',ev=>{ev.stopPropagation();const b=ev.target.closest('[data-gv]');if(b)set(b.dataset.gv);});
  p.addEventListener('change',ev=>{if(ev.target.matches('[data-gn]'))set(ev.target.value);});
  p.addEventListener('keydown',ev=>{if(ev.key==='Escape')p.remove();});
@@ -4281,8 +4297,9 @@ function iaDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelector
  if(IA&&IA!=='sb'&&(!it||IA!==it.id))IA=null;if(IA==='sb'&&(activeItem||!c.sb||!c.sb.img))IA=null;
  if(c.sb&&c.sb.img&&!activeItem){const ov=el.querySelector('.ov');if(ov){
    /* 고른 컷: 그림 위에 바로 쓰는 도구 줄 (오른쪽 「그림」 칸과 같은 일) — 크기 · 위치 / 바꾸기 / 보정 / 맞추기 / 확대 / 처음대로 / 빼기 */
-   if(c.id===activeCut&&IA!=='sb'&&view==='edit'){const s2=c.sb,z=Math.round((s2.scale||1)*100);ov.insertAdjacentHTML('beforeend',`<div class="sbbar" role="toolbar" aria-label="그림 도구"><button class="frbtn" data-act="ia-sb" title="마우스로 끌어서 크기 · 위치 맞추기">${ic('crop',13)}<span class="t">크기 · 위치</span></button><button class="frbtn" data-act="sb-img" title="다른 이미지로 바꾸기">${ic('imgplus',13)}<span class="t">바꾸기</span></button><button class="frbtn" data-act="rtab" data-t="adjust" title="보정 — 노출 · 대비 · 채도 · 색온도">${ic('sliders',13)}<span class="t">보정</span></button><button class="frbtn" data-act="sb-fit-toggle" title="맞추기 — 꽉 채우기 ↔ 전체 보이기">${s2.fit==='contain'?'전체 보이기':'꽉 채우기'}</button><span class="sbz"><button class="frbtn" data-act="sb-zoom" data-d="-10" aria-label="작게" title="10% 작게">${ic('minus',13)}</button><b>${z}%</b><button class="frbtn" data-act="sb-zoom" data-d="10" aria-label="크게" title="10% 크게">${ic('plus',13)}</button></span><button class="frbtn" data-act="sb-fit-reset" title="크기 · 위치를 처음대로">${ic('undo',13)}<span class="t">처음대로</span></button><button class="frbtn" data-act="sb-img-del" title="이 컷에서 그림 빼기" aria-label="그림 빼기">${ic('trash',13)}</button></div>`);}
-   else ov.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA==='sb'?' on':''}" data-act="ia-sb">${IA==='sb'?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}}
+   if(c.id===activeCut&&IA!=='sb'&&view==='edit'){const s2=c.sb,z=Math.round((s2.scale||1)*100);ov.insertAdjacentHTML('beforeend',`<div class="sbbar" role="toolbar" aria-label="그림 도구"><button class="frbtn" data-act="ia-sb" title="마우스로 끌어서 크기 · 위치 맞추기">${ic('crop',13)}<span class="t">크기 · 위치</span></button><button class="frbtn" data-act="sb-img" title="다른 이미지로 바꾸기">${ic('imgplus',13)}<span class="t">바꾸기</span></button><button class="frbtn" data-act="rtab" data-t="adjust" title="보정 — 노출 · 대비 · 채도 · 색온도">${ic('sliders',13)}<span class="t">보정</span></button><button class="frbtn" data-act="sb-fit-toggle" title="맞추기 — 꽉 채우기 ↔ 전체 보이기">${s2.fit==='contain'?'전체 보이기':'꽉 채우기'}</button><span class="sbz"><button class="frbtn" data-act="sb-zoom" data-d="-10" aria-label="작게" title="10% 작게">${ic('minus',13)}</button><label class="sbn" title="확대 (%)"><input type="number" data-sb="scale" min="5" max="2000" step="5" value="${z}" aria-label="확대 퍼센트"><i>%</i></label><button class="frbtn" data-act="sb-zoom" data-d="10" aria-label="크게" title="10% 크게">${ic('plus',13)}</button></span><span class="sbpos" title="그림을 옮겨 여백 주기 — 좌우 · 상하 (컷 크기의 %)"><label class="sbn"><i>좌우</i><input type="number" data-sb="ix" step="1" value="${Math.round((s2.ix||0)*100)}" aria-label="좌우 위치"></label><label class="sbn"><i>상하</i><input type="number" data-sb="iy" step="1" value="${Math.round((s2.iy||0)*100)}" aria-label="상하 위치"></label></span><button class="frbtn" data-act="sb-fit-reset" title="크기 · 위치를 처음대로">${ic('undo',13)}<span class="t">처음대로</span></button><button class="frbtn" data-act="sb-img-del" title="이 컷에서 그림 빼기" aria-label="그림 빼기">${ic('trash',13)}</button></div>`);}
+   if(window.__sbF&&Date.now()-window.__sbF.t<4000){const fk=window.__sbF.k;setTimeout(()=>{const n=document.querySelector(`.sbbar [data-sb="${fk}"]`);if(n&&document.activeElement!==n&&(!document.activeElement||document.activeElement===document.body)){n.focus({preventScroll:true});if(window.__sbF&&window.__sbF.sel){n.select();window.__sbF.sel=0;}else{const v=n.value;n.value='';n.value=v;}}},0);}
+   if(!(c.id===activeCut&&IA!=='sb'&&view==='edit'))ov.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA==='sb'?' on':''}" data-act="ia-sb">${IA==='sb'?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}}
  else if(IA&&it&&it.frame&&!frameEmpty(it)){const hb=el.querySelector(`.ov .hb[data-item="${it.id}"]`);if(hb)hb.insertAdjacentHTML('beforeend',`<button class="frbtn iabtn${IA?' on':''}" data-act="ia-toggle">${IA?ic('check',14)+'완료':ic('imgplus',13)+'이미지 크기 · 위치'}</button>`);}
  if(!IA)return;const T=iaTarget(c);if(!T||!T.host)return;T.host.classList.add('iaon');const b=iaBoxT(T);
  if(b)T.host.insertAdjacentHTML('beforeend',`<div class="iabox" style="left:${b.l}%;top:${b.t}%;width:${b.w}%;height:${b.h}%"><i class="iah" data-iah="se"></i><i class="iah" data-iah="nw"></i><i class="iah" data-iah="ne"></i><i class="iah" data-iah="sw"></i></div>`);
@@ -6889,7 +6906,7 @@ document.addEventListener('click',async ev=>{
   case'l-up':case'l-down':{const cc=cutById(activeCut),x=cc&&cc.items.find(i=>i.id===activeItem);if(!x)break;const i=cc.items.indexOf(x),j=act==='l-up'?i+1:i-1;if(j<0||j>=cc.items.length)break;mutate(()=>{cc.items.splice(i,1);cc.items.splice(j,0,x);});renderOverlay(cc.id);break;}
   case'fx-add':case'fx-del':case'fx-vis':case'fx-img':{const cc=cutById(activeCut),x=cc&&cc.items.find(i=>i.id===activeItem);if(!x)break;if(act==='fx-img'){fxAction(act,x,b,'main');break;}pushHist();fxAction(act,x,b,'main');renderStrip();save();renderInspector();break;}
   case'g-fx-add':case'g-fx-del':case'g-fx-vis':case'g-fx-img':{const x=G.items.find(i=>i.id===G.sel);if(!x)break;fxAction(act,x,b,'g');if(act!=='g-fx-img'){gAfterItem();}break;}
-  case'rtab':rtab=b.dataset.t;renderInspector();break;
+  case'rtab':rtab=b.dataset.t;keepScroll(renderInspector);break;
   case'fadj-reset':{const c=cutById(activeCut),it=c&&c.items.find(i=>i.id===activeItem);if(!c)break;if(!it){if(c.sb)mutate(()=>{delete c.sb.adj;});baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderInspector();break;}const j=frameImgIdx(it);if(j<0)break;mutate(()=>{delete it.fills[j].adj;});baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderInspector();break;}
   case'sfx-pre':{const cc=cutById(activeCut),x=cc&&cc.items.find(i=>i.id===activeItem);if(!x)break;mutate(()=>applySfxPre(x,b.dataset.p));await ensureFonts([x]);sigs.delete(cc.id);renderStrip();renderInspector();break;}
   case'g-sfx-pre':{const x=G.items.find(i=>i.id===G.sel);if(!x)break;applySfxPre(x,b.dataset.p);await ensureFonts([x]);gAfterItem();break;}
