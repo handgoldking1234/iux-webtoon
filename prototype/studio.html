@@ -861,6 +861,7 @@ body:has(.modal:not([hidden]),#ed:not([hidden])) .coach{display:none}
 .ezc1{display:flex;gap:8px;align-items:baseline;font-size:13.5px;line-height:1.5}.ezc1 b{flex:none;font-size:12px;color:var(--accent)}
 .ezcuts ul{margin:6px 0 0;padding:0 0 0 18px;font-size:12.5px;line-height:1.55;color:var(--muted)}
 .ezcuts details{margin-top:6px;font-size:12px}.ezcuts summary{cursor:pointer;color:var(--muted);font-weight:600}.ezcuts details p{margin:6px 0;line-height:1.5;color:var(--muted);word-break:break-word}
+.ezauto{margin:0 0 10px;padding:10px 12px;border-radius:10px;background:var(--panel2);border:1px solid var(--accent);font-size:13px;line-height:1.55}.ezhow{margin-top:8px}.ezuse small{color:var(--muted)}.ezuse .btn{margin-left:4px;vertical-align:baseline}
 .ezfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 18px;border-top:1px solid var(--line)}.ezsp{flex:1}
 .ezcta{display:flex;align-items:center;gap:12px;width:100%;max-width:640px;margin:0 auto 12px;padding:16px;border:1px solid var(--accent);border-radius:12px;background:color-mix(in srgb,var(--accent) 8%,var(--panel));font:inherit;color:var(--ink);text-align:left;cursor:pointer}
 .ezcta:hover{background:color-mix(in srgb,var(--accent) 14%,var(--panel))}.ezcta:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
@@ -3520,7 +3521,7 @@ const EZ={step:1,ep:null,recs:[],busy:false,t:0},EZ_FREE=3;
 function ezEp(){let e=S.episodes.find(x=>x.id===EZ.ep&&x.kind!=='cover');if(e)return e;e=ep();if(!e||e.kind==='cover')e=S.episodes.filter(x=>x.kind!=='cover').sort((a,b)=>a.num-b.num)[0];
  if(!e){e={id:uid(),num:1,title:'1화',cuts:[]};S.episodes.push(e);save();}EZ.ep=e.id;return e;}
 const ezHasCuts=e=>e.cuts.some(c=>c.sb);
-function ezOpen(o){o=o||{};EZ.ep=o.ep||null;const e=ezEp();EZ.step=o.step||(ezHasCuts(e)?3:(e.syn||'').trim()?2:1);EZ.recs=[];EZ.busy=false;
+function ezOpen(o){o=o||{};EZ.ep=o.ep||null;const e=ezEp();EZ.step=o.step||(ezHasCuts(e)?3:(e.syn||'').trim()?2:1);EZ.recs=[];EZ.busy=false;EZ.auto=false;
  let m=$('#mEasy');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mEasy';document.body.appendChild(m);
  m.addEventListener('click',ezClick);m.addEventListener('input',ezInput);
  m.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.id==='ezReq'&&!ev.isComposing){ev.preventDefault();ezRevise();}});
@@ -3532,11 +3533,19 @@ function ezAuto(){try{const P=plan();if(S.settings.ezSkip||(P.idea||'').trim()||
 const EZ_SIZES=[[4,'4컷 만화','기승전결 한 편'],[8,'인스타툰','SNS용 짧은 한 편'],[16,'짧은 웹툰','도전만화 · 홍보툰'],[40,'연재 1화','정식 연재 분량']];
 function ezN(){const n=Math.round(+S.settings.ezCuts);return n>=2&&n<=80?n:8;}
 function ezScenes(n){return n<=4?n:n<=10?Math.max(4,Math.round(n*.7)):Math.min(18,Math.round(n/2.2));}
-function ezUseLine(n){const W=window.__WB,left=Math.max(0,AI_FREE-(S.settings.aiUsed||0));
- if(W&&W.boot&&(W.boot.aiNeed==='login'||W.boot.aiNeed==='setup'))return `그림 <b>${n}</b>장이 필요해요 · 로그인하면 맛보기 ${AI_FREE}장`;
- if(left>9000)return `그림 <b>${n}</b>장을 만들어요`;
- if(n<=left)return `AI 이미지 <b>${n}</b>장 사용 · 남은 맛보기 ${left}장`;
- return `<span class="ezwarn">남은 맛보기는 ${left}장이라 그림은 ${left}컷까지만 AI로 만들 수 있어요 · 나머지는 직접 그림을 넣거나 분량을 줄여 주세요</span>`;}
+function ezLeft(){return window.__WB?__WB.imgLeft():Math.max(0,AI_FREE-(S.settings.aiUsed||0));}
+/* 한 번에 만들 때 시트가 필요한 주인공 (최대 2명) — 아직 인물이 없으면 AI가 정할 2명으로 어림해요 */
+function ezSheetChars(T){const C=(S.settings.sbCharList||[]).filter(c=>c.name);if(!C.length)return null;let L=C;
+ if(T&&T.length){const n=new Map();T.forEach(c=>{try{sbCast(c).chars.forEach(ch=>n.set(ch.id,(n.get(ch.id)||0)+1));}catch(_){}});if(n.size)L=C.filter(c=>n.has(c.id)).sort((a,b)=>n.get(b.id)-n.get(a.id));}
+ return L.slice(0,2).filter(c=>!(c.refs||[]).length);}
+function ezSheetNeed(){const L=ezSheetChars();return L?L.length:2;}
+function ezUseLine(n,plain){const W=window.__WB,left=ezLeft(),s=ezSheetNeed(),tot=n+s,parts=s?`캐릭터 시트 ${s}장 + 컷 ${n}장`:`컷 ${n}장`;
+ if(W&&W.boot&&(W.boot.aiNeed==='login'||W.boot.aiNeed==='setup'))return `그림 <b>${tot}</b>장이 필요해요 <small>(${parts})</small> · 로그인하면 맛보기 ${AI_FREE}장`;
+ if(left>9000)return `그림 <b>${tot}</b>장을 만들어요 <small>(${parts})</small>`;
+ if(tot<=left)return `AI 이미지 <b>${tot}</b>장 사용 <small>(${parts})</small> · 남은 맛보기 ${left}장`;
+ const m=Math.max(0,left-s);
+ if(m<1)return `<span class="ezwarn">남은 맛보기가 ${left}장이라 그림은 AI로 만들기 어려워요 · 콘티까지만 만들고 그림은 직접 넣을 수 있어요</span>`;
+ return `<span class="ezwarn">남은 맛보기 ${left}장으로는 ${s?`시트 ${s}장 + `:''}<b>${m}컷</b>까지 그릴 수 있어요</span>${!plain&&m>=2&&m<n?` <button type="button" class="btn sm" data-ez="size" data-v="${m}">${m}컷으로 줄이기</button>`:''} <small>줄이지 않으면 앞에서부터 ${m}컷만 그리고 나머지는 빈 콘티로 남아요</small>`;}
 function ezRender(){const m=$('#mEasy');if(!m)return;const e=ezEp(),P=plan(),st=S.settings,hasStory=!!(e.syn||'').trim()||!!EZ.live,hasCuts=ezHasCuts(e),z=e.ez=e.ez||{hist:[],rev:0};
  if(EZ.step===3&&!hasCuts)EZ.step=hasStory?2:1;if(EZ.step===2&&!hasStory)EZ.step=1;
  const steps=[[1,'이야기'],[2,`${e.num}화 스토리`],[3,'그림 · 말풍선']].map(([n,l])=>`<button type="button" class="ezst" data-ez="step" data-v="${n}" aria-current="${EZ.step===n?'step':'false'}"${(n===2&&!hasStory)||(n===3&&!hasCuts)?' disabled':''}><i>${n}</i>${esc(l)}</button>`).join('<span class="ezar" aria-hidden="true">›</span>');
@@ -3546,22 +3555,23 @@ function ezRender(){const m=$('#mEasy');if(!m)return;const e=ezEp(),P=plan(),st=
   <textarea id="ezIdea" rows="4" placeholder="예) 퇴사한 날 길고양이를 따라갔다가, 고양이들만 아는 골목 식당의 주방장이 된다">${esc(P.idea||'')}</textarea>
   <div class="ezrow"><button type="button" class="btn sm" data-ez="rec">${ic('wand',13)}${EZ.recs.length?'다른 추천 받기':'스토리 추천받기'}</button><span class="note">글 AI 1회</span></div>
   ${EZ.recs.length?`<div class="ezrecs">${EZ.recs.map((r,i)=>`<button type="button" class="ezrec" data-ez="pick" data-v="${i}"><b>${esc(r.title)}</b><small>${esc(r.genre)}</small><span>${esc(r.story)}</span></button>`).join('')}</div>`:''}
-  ${(()=>{const N=ezN(),pre=EZ_SIZES.some(x=>x[0]===N);return `<p class="ezlab">분량 <small>컷 하나에 AI 이미지 1장</small></p><div class="ezsizes">${EZ_SIZES.map(([n,l,d])=>`<button type="button" class="ezsize" data-ez="size" data-v="${n}" aria-pressed="${N===n}"><b>${l}</b><span>${n}컷</span><small>${d}</small></button>`).join('')}<label class="ezsize ezown${pre?'':' on'}"><b>직접 정하기</b><span><input type="number" id="ezN" min="2" max="80" step="1" inputmode="numeric" value="${N}" aria-label="컷 수">컷</span><small>2~80컷</small></label></div><p class="ezuse">${ezUseLine(N)}</p>`;})()}
+  ${(()=>{const N=ezN(),pre=EZ_SIZES.some(x=>x[0]===N);return `<p class="ezlab">분량 <small>컷 하나에 AI 이미지 1장</small></p><div class="ezsizes">${EZ_SIZES.map(([n,l,d])=>`<button type="button" class="ezsize" data-ez="size" data-v="${n}" aria-pressed="${N===n}"><b>${l}</b><span>${n}컷</span><small>${d}</small></button>`).join('')}<label class="ezsize ezown${pre?'':' on'}"><b>직접 정하기</b><span><input type="number" id="ezN" min="2" max="80" step="1" inputmode="numeric" value="${N}" aria-label="컷 수">컷</span><small>2~80컷</small></label></div><p class="ezuse">${ezUseLine(N)}</p>${hasStory?'':'<p class="note ezhow">「그림까지 한 번에 만들기」는 스토리 → 컷 · 말풍선 → 캐릭터 시트 → 컷 그림 순서로 이어서 만들어요. 스토리를 쓴 뒤와 그림을 그리기 전에 한 번씩 확인을 받아요.</p>'}`;})()}
   <p class="ezlab">그림체</p><div class="ezstyles">${SB_PRESETS.map(([n,v],i)=>{const x=SB_PRESET_EX[i]||{};return `<button type="button" class="ezsty" data-ez="style" data-v="${i}" aria-pressed="${cur===v}">${x.img?`<img src="${x.img}" alt="">`:''}<span>${esc(n)}</span></button>`;}).join('')}</div>`;
-  foot=`<button type="button" class="btn ghost" data-ez="skip">직접 만들래요</button><span class="ezsp"></span>${hasStory?`<button type="button" class="btn" data-ez="step" data-v="2">스토리 보기</button>`:''}<button type="button" class="btn pri" data-ez="write">${ic('wand',14)}${hasStory?'이 이야기로 다시 쓰기':'이 이야기로 시작'}</button>`;}
+  foot=`<button type="button" class="btn ghost" data-ez="skip">직접 만들래요</button><span class="ezsp"></span>${hasStory?`<button type="button" class="btn" data-ez="step" data-v="2">스토리 보기</button>`:''}${hasStory?`<button type="button" class="btn pri" data-ez="write">${ic('wand',14)}이 이야기로 다시 쓰기</button>`:`<button type="button" class="btn" data-ez="write">콘티까지만</button><button type="button" class="btn pri" data-ez="all">${ic('wand',14)}그림까지 한 번에 만들기</button>`}`;}
  else if(EZ.step===2){const free=Math.max(0,EZ_FREE-(z.rev||0));
   body=`<p class="ezlead">${esc(String(e.num))}화 스토리 <small>${EZ.live?'<span class="pspin ezspin" role="img" aria-label="진행 중"></span>AI가 쓰는 중이에요 · 다 쓰면 고칠 수 있어요':'글을 눌러 바로 고쳐 써도 돼요'}</small></p>
+  ${EZ.auto&&!EZ.live?'<p class="ezauto">스토리를 확인해 주세요. 괜찮으면 아래 <b>이대로 그림까지 만들기</b>를 누르면 컷 · 말풍선 · 캐릭터 시트 · 그림을 이어서 만들어요. 고치고 싶으면 글을 바로 고치거나 아래에 적어 주세요.</p>':''}
   <textarea id="ezStory" rows="14" spellcheck="false"${EZ.live?' readonly':''}>${esc(EZ.live?EZ.liveText||'':e.syn||'')}</textarea>
   <div class="ezchips">${['더 짧게','대사 줄이기','끝을 더 궁금하게','더 긴장감 있게'].map(t=>`<button type="button" class="ezchip" data-ez="quick" data-v="${t}">${t}</button>`).join('')}</div>
   <div class="ezreq"><input id="ezReq" placeholder="어떻게 고칠까요? 예) 3번 장면을 빼 줘" autocomplete="off" aria-label="고칠 내용"><button type="button" class="btn pri" data-ez="revise">고쳐 줘</button></div>
-  <div class="ezcnt"><span>컷 수</span>${(()=>{const N=ezN(),L=[4,8,12,16,24,32,40];if(!L.includes(N))L.push(N);L.sort((a,b)=>a-b);return `<select id="ezNs" aria-label="컷 수">${L.map(n=>`<option value="${n}"${n===N?' selected':''}>${n}컷</option>`).join('')}</select>`;})()}<small>${hasCuts?'바꾼 뒤 「컷 다시 만들기」를 누르면 그 컷 수로 새로 나눠요':'「컷 만들기」를 누르면 이 컷 수로 나눠요'} · ${ezUseLine(ezN()).replace(/<[^>]+>/g,'')}</small></div>
+  <div class="ezcnt"><span>컷 수</span>${(()=>{const N=ezN(),L=[4,8,12,16,24,32,40];if(!L.includes(N))L.push(N);L.sort((a,b)=>a-b);return `<select id="ezNs" aria-label="컷 수">${L.map(n=>`<option value="${n}"${n===N?' selected':''}>${n}컷</option>`).join('')}</select>`;})()}<small>${hasCuts?'바꾼 뒤 「컷 다시 만들기」를 누르면 그 컷 수로 새로 나눠요':'「컷 만들기」를 누르면 이 컷 수로 나눠요'} · ${ezUseLine(ezN(),1).replace(/<[^>]+>/g,'')}</small></div>
   <div class="ezrow"><span class="note">${free?`고치기 무료 ${free}회 남음`:'고치기 한 번에 글 AI 1회'}</span>${(z.hist||[]).length?`<button type="button" class="btn sm ghost" data-ez="undo">이전 버전으로 (${z.hist.length})</button>`:''}</div>`;
-  foot=`<button type="button" class="btn ghost" data-ez="step" data-v="1">← 이야기</button><span class="ezsp"></span>${hasCuts?`<button type="button" class="btn" data-ez="step" data-v="3">컷 보기</button>`:''}<button type="button" class="btn pri" data-ez="cuts">${ic('rows',14)}${hasCuts?'컷 다시 만들기':'이 스토리로 컷 만들기'}</button>`;}
+  foot=`<button type="button" class="btn ghost" data-ez="step" data-v="1">← 이야기</button><span class="ezsp"></span>${hasCuts?`<button type="button" class="btn" data-ez="step" data-v="3">컷 보기</button>`:''}${EZ.auto&&!hasCuts?`<button type="button" class="btn" data-ez="cuts">콘티까지만</button><button type="button" class="btn pri" data-ez="go">${ic('wand',14)}이대로 그림까지 만들기</button>`:`<button type="button" class="btn pri" data-ez="cuts">${ic('rows',14)}${hasCuts?'컷 다시 만들기':'이 스토리로 컷 만들기'}</button>`}`;}
  else{const PK=((e.pack||{}).cuts)||[],sb=e.cuts.filter(c=>c.sb),ln=PK.reduce((a,c)=>a+(c.lines||[]).length,0),pr=sb.filter(c=>c.sb.prompt).length;
   const rows=PK.length?PK.map(c=>({no:c.no,scene:c.scene,lines:(c.lines||[]).map(l=>(l.who?l.who+': ':'')+l.text),prompt:c.prompt})):sb.map(c=>({no:c.sb.no,scene:c.sb.scene,lines:[],prompt:c.sb.prompt}));
   body=`<p class="ezlead">${esc(String(e.num))}화 컷 ${sb.length}개를 원고에 넣었어요 <small>말풍선 ${ln}개 · 이미지 프롬프트 ${pr}개</small></p>
-  <div class="ezrow"><button type="button" class="btn sm pri" data-ez="draw">${ic('wand',13)}그림 그리기</button><button type="button" class="btn sm" data-ez="cpp">${ic('copy',13)}프롬프트 모두 복사</button><button type="button" class="btn sm" data-ez="cpl">${ic('copy',13)}말풍선 모두 복사</button></div>
-  <p class="note">그림은 컷을 골라 한 장씩 그려요. 다른 그림 AI를 쓰려면 프롬프트를 복사해 가세요.</p>
+  <div class="ezrow"><button type="button" class="btn sm pri" data-ez="draw">${ic('wand',13)}${sb.some(c=>c.kind==='blank'&&!sbHasImg(c))?'그림 그리기':'그림 다시 그리기'}</button><button type="button" class="btn sm" data-ez="cpp">${ic('copy',13)}프롬프트 모두 복사</button><button type="button" class="btn sm" data-ez="cpl">${ic('copy',13)}말풍선 모두 복사</button></div>
+  <p class="note">「그림 그리기」를 누르면 주인공 캐릭터 시트를 먼저 만들고, 빈 컷에 그림을 차례로 넣어요. 시작하기 전에 몇 장을 쓰는지 알려 드려요. 다른 그림 AI를 쓰려면 프롬프트를 복사해 가세요.</p>
   <ol class="ezcuts">${rows.map(r=>`<li><div class="ezc1"><b>S#${esc(String(r.no))}</b><span>${esc(r.scene||'')}</span></div>${r.lines.length?`<ul>${r.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}${r.prompt?`<details><summary>이미지 프롬프트</summary><p>${esc(r.prompt)}</p><button type="button" class="btn sm ghost" data-ez="cp1" data-v="${esc(String(r.no))}">${ic('copy',12)}복사</button></details>`:''}</li>`).join('')}</ol>`;
   foot=`<button type="button" class="btn ghost" data-ez="step" data-v="2">← 스토리</button><span class="ezsp"></span><button type="button" class="btn" data-ez="next">${(+e.num||0)+1}화 만들기</button><button type="button" class="btn pri" data-ez="close">원고 보기</button>`;}
  m.innerHTML=`<div class="sheet ezsheet" role="dialog" aria-modal="true" aria-labelledby="ezT"><div class="ezhd"><h3 id="ezT">${ic('wand',16)} AI로 한 화 만들기</h3><button type="button" class="btn icon ghost" data-ez="close" aria-label="닫기">${ic('x',16)}</button></div><div class="ezsteps">${steps}</div><div class="ezbody">${body}</div><div class="ezfoot">${foot}</div></div>`;}
@@ -3577,12 +3587,14 @@ async function ezClick(ev){const b=ev.target.closest('[data-ez]');if(!b||EZ.busy
  else if(a==='size'){S.settings.ezCuts=+v;save();ezRender();}
  else if(a==='pick'){const r=EZ.recs[+v];if(r){plan().idea=`${r.title}\n${r.story}`;save();ezRender();const t=$('#ezIdea');if(t)t.focus();}}
  else if(a==='rec')await ezRecommend();
- else if(a==='write')await ezWrite();
+ else if(a==='write'){EZ.auto=false;await ezWrite();}
+ else if(a==='all'){EZ.auto=true;await ezWrite();if(!(ezEp().syn||'').trim())EZ.auto=false;ezRender();}
+ else if(a==='go')await ezGo();
  else if(a==='quick'){const i=$('#ezReq');if(i)i.value=v;await ezRevise();}
  else if(a==='revise')await ezRevise();
  else if(a==='undo'){const z=e.ez;if(z&&(z.hist||[]).length){e.syn=z.hist.pop();save();ezRender();toast('이전 버전으로 되돌렸어요');}}
- else if(a==='cuts')await ezCuts();
- else if(a==='draw'){ezClose();aiImgOpen(null,{src:'sb'});}
+ else if(a==='cuts'){EZ.auto=false;await ezCuts();}
+ else if(a==='draw')await ezDraw();
  else if(a==='cpp'){const t=pkStat(e)?pkPromptsText(e):e.cuts.filter(c=>c.sb&&c.sb.prompt).map(c=>`S#${c.sb.no} — ${c.sb.scene}\n${c.sb.prompt}`).join('\n\n');if(t)copyTx(t,'이미지 프롬프트를 모두 복사했어요');else toast('복사할 프롬프트가 없어요');}
  else if(a==='cpl'){const t=pkStat(e)?pkScText(e):'';if(t)copyTx(t,'말풍선을 모두 복사했어요');else toast('복사할 말풍선이 없어요');}
  else if(a==='cp1'){const c=(((e.pack||{}).cuts)||[]).find(x=>String(x.no)===v),s2=e.cuts.find(x=>x.sb&&String(x.sb.no)===v),t=(c&&c.prompt)||(s2&&s2.sb.prompt)||'';if(t)copyTx(t,`S#${v} 프롬프트를 복사했어요`);}
@@ -3655,6 +3667,24 @@ async function ezCuts(){const e=ezEp();if(!(e.syn||'').trim())return;const had=e
   if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}
   txtAiUse(1);ezProgEnd();EZ.step=3;}catch(x){ezErr(x);}
  EZ.busy=false;ezRender();}
+/* 그림까지 한 번에: 컷 · 말풍선 → (확인) → 캐릭터 시트 → 컷 그림 → 원고 */
+async function ezGo(){const e=ezEp();if(!(e.syn||'').trim())return;if(!ezHasCuts(e)){await ezCuts();if(!ezHasCuts(e))return;}EZ.auto=false;await ezDraw();}
+async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
+ const L=e.cuts.filter(c=>c.sb&&c.kind==='blank');if(!L.length){toast('그릴 콘티 컷이 없어요');return;}
+ let T=L.filter(c=>!sbHasImg(c));const redo=!T.length;if(redo)T=L;
+ const W=window.__WB;if(W&&W.boot&&W.boot.aiNeed){ezClose();aiImgOpen(null,{src:'sb'});return;}
+ const left=ezLeft();if(left<=0){paywall('img');return;}
+ let SH=ezSheetChars(T)||[];if(SH.length>=left)SH=SH.slice(0,Math.max(0,left-1));
+ const s=SH.length,m=Math.min(T.length,left-s),cut=m<T.length;
+ const ok=await confirmBox({title:`그림 ${s+m}장을 만들까요?`,body:`${s?`<b>캐릭터 시트 ${s}장</b> (${esc(SH.map(c=>c.name).join(', '))}) → `:''}<b>컷 그림 ${m}장</b>${redo?' (다시 그리기)':''} 순서로 만들어 컷에 바로 넣어요.<br>${left>9000?`이미지 ${s+m}장을 만들어요.`:`남은 이미지 ${left}장 가운데 ${s+m}장을 써요.`}${cut?`<br><br>남은 장 수가 모자라 S#${T[0].sb.no}부터 <b>${m}컷</b>만 그려요. 나머지 ${T.length-m}컷은 빈 콘티로 남아요.`:''}${s?'<br><br>시트를 먼저 만들어야 컷마다 얼굴 · 옷이 같게 나와요.':''}<br><small>1~2분쯤 걸려요. 만드는 동안 창을 닫지 말아 주세요.</small>`,ok:`${s+m}장 만들기`,danger:false});
+ if(!ok)return;ezClose();cancelFlag=false;
+ for(const c of SH){if(cancelFlag)return;const b4=(c.refs||[]).length;await stuMakeRef('ch',c.id);
+  if((c.refs||[]).length<=b4){toast(`${c.name} 캐릭터 시트를 만들지 못해 멈췄어요 · 컷 그림은 아직 그리지 않았어요`);return;}}
+ if(cancelFlag)return;
+ const G=T.slice(0,m),np=G.filter(c=>!c.sb.prompt);if(np.length)await sbGen(np);
+ const D=G.filter(c=>c.sb.prompt);if(!D.length){toast('그림 프롬프트가 없어 컷 그림을 만들지 못했어요');return;}
+ await sbAiGen(D,true);
+ const done=D.filter(c=>sbHasImg(c)).length;if(done){requestAnimationFrame(()=>{const f=cardEls.get(D[0].id);if(f)f.scrollIntoView({block:'start',behavior:'smooth'});});}}
 async function ezNext(){const e=ezEp(),n=(+e.num||0)+1;let x=S.episodes.find(y=>y.kind!=='cover'&&+y.num===n);
  if(!x){x={id:uid(),num:n,title:`${n}화`,cuts:[]};mutate(()=>{S.episodes.push(x);});}
  switchEp(x.id);EZ.ep=x.id;EZ.recs=[];EZ.step=ezHasCuts(x)?3:(x.syn||'').trim()?2:1;ezRender();if(EZ.step===1&&(plan().idea||'').trim())await ezWrite();}
@@ -7244,7 +7274,7 @@ function navPanel(n){
   return `<div class="npanel">${SG}<p class="note" style="padding:0 14px">인물 · 화풍 참고 이미지는 「기획」 탭으로 옮겼어요. 컷 · 말풍선 · 글자 추가는 아래 도구 막대에 있어요.</p></div>`;
  }
  if(n==='ai'){const e=ep();const nudge=planFill()<2?`<button class="plnudge" data-act="go-plan">${ic('list',15)}<span><b>작품 기획이 비어 있어요</b><small>로그라인 · 인물 · 화풍을 채우면 AI 콘티 · 그림이 더 정확해져요</small></span></button>`:'';
-  const quick=`<button class="aiquick" data-ezopen>${ic('wand',15)}<span><b>AI로 한 화 만들기</b><small>이야기 → 스토리 → 컷 · 말풍선을 차례로 만들어요</small></span></button><button class="aiquick" data-act="sb-aiimg">${ic('wand',15)}<span><b>콘티 없이 이미지만 만들기</b><small>설명 · 인물 · 배경 · 샷을 골라 바로 그려요</small></span></button>`;
+  const quick=`<button class="aiquick" data-ezopen>${ic('wand',15)}<span><b>AI로 한 화 만들기</b><small>이야기 → 스토리 → 컷 · 말풍선 → 그림을 차례로 만들어요</small></span></button><button class="aiquick" data-act="sb-aiimg">${ic('wand',15)}<span><b>콘티 없이 이미지만 만들기</b><small>설명 · 인물 · 배경 · 샷을 골라 바로 그려요</small></span></button>`;
   if(!e||e.kind==='cover')return `<div class="npanel">${nudge}<div class="sec"><h2>콘티 · AI</h2><p class="note">회차를 고르면 시놉시스 → 콘티 → 이미지 → 대사 순서로 만들 수 있어요.</p></div>${quick}</div>`;
   const sbL=e.cuts.filter(c=>c.sb),sbn=sbL.length,syn=!!(e.syn||'').trim(),tx=e.cuts.filter(c=>(c.items||[]).some(i=>!i.frame&&(i.text||'').trim())).length,q=txtAi();
   const eps=S.episodes.filter(x=>x.kind!=='cover').sort((a,b)=>a.num-b.num),ix=eps.indexOf(e),pv=ix>0?eps[ix-1]:null;
