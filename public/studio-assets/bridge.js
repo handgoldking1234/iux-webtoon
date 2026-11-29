@@ -354,7 +354,7 @@
    * 연재관과는 /read/api/* 로만 이야기해요 (연재관을 다른 사이트로 떼어 내도 그대로 쓰게) */
   var READ_API = '/read/api/';
   var ART = { sq: { w: 1080, h: 1080, s: '정사각형', m: '1080×1080', l: '정사각형 대표 이미지', d: '1080×1080 · 목록 · 검색에 보여요' }, vt: { w: 1080, h: 1920, s: '세로', m: '1080×1920', l: '세로 대표 이미지', d: '1080×1920 · 작품 페이지 · 추천 칸에 보여요' }, ep: { w: 404, h: 180, s: '회차 썸네일', m: '202×90', l: '회차 썸네일', d: '202×90 비율 · 회차 목록에 보여요' } };
-  function pubCuts(e) { return (e.cuts || []).filter(function (c) { return c.kind !== 'blank' || (c.items && c.items.length); }); }
+  function pubCuts(e) { return (e.cuts || []).filter(function (c) { return c.kind !== 'blank' || (c.items && c.items.length) || (c.sb && c.sb.img); }); } // 글자가 없어도 콘티 그림이 들어간 컷은 올려요
   function escH(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (m) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]; }); }
   /** 그림(캔버스 · 이미지)을 W×H에 꽉 차게 가운데 자르기 → JPEG */
   function fitArt(src, W, H, top) {
