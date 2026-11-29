@@ -7126,7 +7126,7 @@ const inspInput=ev=>{
  if(t.dataset.ep){const e=ep();if(t.dataset.ep==='num')e.num=Math.max(0,parseInt(t.value)||0);else e.title=t.value;renderEps();renderStrip();save();return;}
  const c=cutById(activeCut);if(!c)return;
  if(histArmed){pushHist();histArmed=false;}
- if(t.dataset.sb){if(!c.sb)return;const k=t.dataset.sb;if(k==='ok')c.sb.ok=t.checked;else if(k==='scale'||k==='ix'||k==='iy'){if(t.value==='')return;c.sb[k]=(+t.value||0)/100;if(k==='scale')c.sb.scale=Math.max(.05,c.sb.scale);}else c.sb[k]=t.value;
+ if(t.dataset.sb){if(!c.sb)return;const k=t.dataset.sb;if(k==='scale'&&c.sb.img){if(t.value==='')return;/* 위쪽을 붙잡고 키워요 — 그림 윗부분이 밀려 올라가지 않게 */sbScaleTop(c,(+t.value||0)/100).then(()=>{baseCache.delete(c.id);renderStrip();const y=$('#insp [data-sb=iy]');if(y&&document.activeElement!==y)y.value=Math.round((c.sb.iy||0)*100);save();});return;}if(k==='ok')c.sb.ok=t.checked;else if(k==='scale'||k==='ix'||k==='iy'){if(t.value==='')return;c.sb[k]=(+t.value||0)/100;if(k==='scale')c.sb.scale=Math.max(.05,c.sb.scale);}else c.sb[k]=t.value;
   if(k!=='prompt'||true){baseCache.delete(c.id);}renderStrip();const st=sbStat(c.sb),pl=$('#insp .sbpill');if(pl){pl.className='sbpill '+st;pl.textContent=SBL[st];}
   if(k==='prompt'){const cb=$('#insp [data-act=sb-copy]');if(cb)cb.disabled=!c.sb.prompt;}save();return;}
  if(t.dataset.sh){const it=c.items.find(i=>i.id===activeItem);if(!it||t.value==='')return;it.sh=it.sh||{on:true};const k=t.dataset.sh;it.sh[k]=k==='color'?t.value:k==='op'?clamp(+t.value,0,100)/100:+t.value;sigs.delete(c.id);renderStrip();save();return;}
