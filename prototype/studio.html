@@ -134,6 +134,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ep.edit .epn{width:56px;flex:none}
 .ep.edit .ept{flex:1}
 .ep.edit .row{width:100%;justify-content:flex-end}
+.mini{position:fixed;z-index:20;overflow:hidden;border-radius:8px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08);cursor:pointer;touch-action:none;user-select:none}.minib{position:relative;width:100%}.minic{position:absolute;left:0;width:100%;display:block;opacity:.92}.minic.on{outline:2px solid var(--accent);outline-offset:-2px;opacity:1}.miniv{position:absolute;left:0;right:0;background:rgba(29,185,84,.16);border:1.5px solid var(--accent);border-radius:4px;pointer-events:none}
+.minit{position:fixed;z-index:21;width:26px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);cursor:pointer;padding:0}.minit:hover{color:var(--ink);border-color:var(--accent)}body.reader .mini,body.reader .minit,body.home-on .mini,body.home-on .minit{display:none!important}
 .stage{overflow:auto;background:var(--strip);min-width:0;position:relative;overscroll-behavior:contain}
 .stage.dropping::after{content:"여기에 놓으면 추가돼요";position:fixed;inset:auto 0 24px 0;margin:auto;width:max-content;padding:12px 20px;border-radius:var(--pill);background:var(--accent);color:var(--on-accent);font-weight:800;z-index:40}
 .strip{width:min(100%,724px);margin:0 auto;padding:20px max(16px,env(safe-area-inset-right)) 140px max(16px,env(safe-area-inset-left))}
@@ -4280,10 +4282,41 @@ function renderStrip(){
  // 미리보기 머리/꼬리
  if(e){$('#rHead').innerHTML=`${(S.settings.workTitle||'').trim()?`<small class="rhw">${esc(S.settings.workTitle.trim())}</small>`:''}<b>${esc(e.num)}화${e.title&&!/^\d+화$|^새 회차$|^콘티$/.test(e.title.trim())?` · ${esc(e.title)}`:''}</b><span>${cuts.length}컷</span>`;
   const idx=S.episodes.indexOf(e),pv=S.episodes[idx-1],nx=S.episodes[idx+1];
+  miniSoon();
   $('#rFoot').innerHTML=`<button class="btn" data-act="ep-go" data-ep="${pv?pv.id:''}" ${pv?'':'disabled'}>← 이전 화</button><button class="btn" data-act="view" data-v="edit">편집으로</button><button class="btn" data-act="ep-go" data-ep="${nx?nx.id:''}" ${nx?'':'disabled'}>다음 화 →</button>`;}
  rdGapSync();
 }
-function schedule(id){pending.add(id);if(!rafId)rafId=requestAnimationFrame(flush);}
+/* 미니맵 — 회차 전체를 작은 그림으로 보여 줘요 (오른쪽 가장자리 · 눌러서 이동 · 접었다 펼 수 있어요) */
+const MINI={on:true,sc:1,t:null,t2:null};try{MINI.on=localStorage.getItem('wcs-mini')!=='0';}catch(_){}
+function miniEl(){let m=$('#mini');if(m)return m;
+ m=document.createElement('div');m.id='mini';m.className='mini';m.hidden=true;m.setAttribute('aria-label','회차 미니맵 — 눌러서 이동');m.innerHTML='<div class="minib" id="miniB"></div><div class="miniv" id="miniV"></div>';document.body.appendChild(m);
+ const tg=document.createElement('button');tg.id='miniT';tg.className='minit';tg.type='button';tg.hidden=true;document.body.appendChild(tg);
+ tg.addEventListener('click',()=>{MINI.on=!MINI.on;try{localStorage.setItem('wcs-mini',MINI.on?'1':'0');}catch(_){}miniDraw();});
+ const go=ev=>{const st=$('#stage'),r=m.getBoundingClientRect();st.scrollTop=(ev.clientY-r.top+m.scrollTop)/MINI.sc-st.clientHeight/2;};
+ m.addEventListener('pointerdown',ev=>{ev.preventDefault();try{m.setPointerCapture(ev.pointerId);}catch(_){}go(ev);m.onpointermove=go;});
+ const end=()=>{m.onpointermove=null;};m.addEventListener('pointerup',end);m.addEventListener('pointercancel',end);
+ $('#stage').addEventListener('scroll',miniView,{passive:true});addEventListener('resize',miniSoon);
+ new MutationObserver(miniSoon).observe(document.body,{attributes:true,attributeFilter:['class']});
+ return m;}
+function miniSoon(){clearTimeout(MINI.t);MINI.t=setTimeout(miniDraw,160);clearTimeout(MINI.t2);MINI.t2=setTimeout(miniDraw,1400);}
+function miniView(){const m=$('#mini');if(!m||m.hidden)return;const v=$('#miniV'),st=$('#stage'),t=st.scrollTop*MINI.sc,h=Math.max(10,st.clientHeight*MINI.sc);v.style.top=t+'px';v.style.height=h+'px';
+ /* 아주 긴 회차는 미니맵도 같이 따라 내려가요 */if(m.scrollHeight>m.clientHeight+1){const k=st.scrollTop/Math.max(1,st.scrollHeight-st.clientHeight);m.scrollTop=k*(m.scrollHeight-m.clientHeight);}}
+function miniDraw(){const m=miniEl(),tg=$('#miniT'),st=$('#stage'),e=ep();if(!st)return;
+ const show=view==='edit'&&$('#home').hidden&&!ED.on&&!document.body.classList.contains('reader')&&innerWidth>900&&!!e&&e.cuts.length>1;
+ const sr=st.getBoundingClientRect(),W=64,top=Math.round(sr.top+64),right=Math.round(innerWidth-sr.right+(st.offsetWidth-st.clientWidth)+10);
+ tg.hidden=!show;if(show){tg.style.top=(top-28)+'px';tg.style.right=right+'px';tg.innerHTML=ic(MINI.on?'eyeoff':'rows',13);tg.title=MINI.on?'미니맵 숨기기':'미니맵 보기';tg.setAttribute('aria-label',tg.title);tg.setAttribute('aria-pressed',String(MINI.on));}
+ m.hidden=!(show&&MINI.on);if(m.hidden)return;
+ const maxH=innerHeight-top-96,total=st.scrollHeight;let cw=690;const first=cardEls.get(e.cuts[0].id);if(first&&first.offsetWidth)cw=first.offsetWidth;
+ MINI.sc=Math.max(Math.min(W/cw,maxH/total),.035);
+ m.style.top=top+'px';m.style.right=right+'px';m.style.width=W+'px';m.style.maxHeight=maxH+'px';
+ const B=$('#miniB');B.style.height=Math.round(total*MINI.sc)+'px';
+ const kids=[];e.cuts.forEach((c,i)=>{const el=cardEls.get(c.id);if(!el||!el.isConnected)return;const r=el.getBoundingClientRect(),cv=el.querySelector('canvas');
+  const cr=cv&&cv.width?cv.getBoundingClientRect():r;const d=document.createElement('canvas');d.className='minic'+(c.id===activeCut?' on':'');const h=Math.max(3,Math.round(cr.height*MINI.sc));
+  d.width=W*2;d.height=h*2;d.style.top=Math.round((cr.top-sr.top+st.scrollTop)*MINI.sc)+'px';d.style.height=h+'px';d.title=(i+1)+'컷';
+  try{const x=d.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,d.width,d.height);if(cv&&cv.width)x.drawImage(cv,0,0,d.width,d.height);}catch(_){}
+  kids.push(d);});
+ B.replaceChildren(...kids);miniView();}
+function schedule(id){pending.add(id);miniSoon();if(!rafId)rafId=requestAnimationFrame(flush);}
 const drawTok=new Map();
 function flush(){rafId=0;const ids=[...pending];pending.clear();for(const id of ids){const c=cutById(id);if(c&&c.kind!=='gif')drawCard(c);}}
 async function drawCard(c){
