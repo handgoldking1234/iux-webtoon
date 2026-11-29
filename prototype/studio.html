@@ -4630,7 +4630,10 @@ function epCommit(){const row=$('#eps .ep.edit');if(!row){epEdit=null;return;}co
 function epRemove(id){mutate(()=>{S.episodes=S.episodes.filter(x=>x.id!==id);if(!S.episodes.some(x=>x.kind!=='cover'))S.episodes.push({id:uid(),num:1,title:'새 회차',cuts:[]});if(!ep()){S.cur=(S.episodes.find(x=>x.kind!=='cover')||S.episodes[0]).id;activeCut=null;activeItem=null;selected.clear();}});toast('회차를 지웠어요 · Ctrl+Z로 되돌릴 수 있어요');}
 $('#eps').addEventListener('keydown',ev=>{if(!ev.target.closest('.ep.edit'))return;if(ev.key==='Enter'){ev.preventDefault();epCommit();}if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();epEdit=null;renderEps();}});
 $('#eps').addEventListener('dblclick',ev=>{const r=ev.target.closest('.ep[data-act=ep-go]');if(r){epEdit=r.dataset.ep;renderEps();}});
-function switchEp(id){if(!S.episodes.find(e=>e.id===id))return;popsClose();S.cur=id;activeCut=null;activeItem=null;selected.clear();renderAll();save();$('#stage').scrollTop=0;}
+/* 주소에 지금 연 작품 · 회차를 적어 둬요 — 새로 고침 · 즐겨찾기 · 다른 기기에서 같은 화면이 열려요 (만든 계정만 열 수 있어요) */
+function urlSync(){try{if(location.protocol==='file:')return;const u=new URL(location.href),home=!$('#home').hidden;if(WID&&!home){u.searchParams.set('w',WID);const e=ep();if(e&&e.kind!=='cover'&&e.num!=null)u.searchParams.set('ep',e.num);else u.searchParams.delete('ep');}else{u.searchParams.delete('w');u.searchParams.delete('ep');}if(u.href!==location.href)history.replaceState(null,'',u);}catch(_){}}
+async function urlOpen(){try{const q=new URLSearchParams(location.search),w=q.get('w');if(!w)return;if(!WI.some(x=>x.id===w)){toast('이 주소의 작품은 만든 계정에서만 열 수 있어요');urlSync();return;}const n=q.get('ep');await openWork(w);const e=n&&S.episodes.find(x=>x.kind!=='cover'&&String(x.num)===n);if(e&&e.id!==S.cur)switchEp(e.id);else urlSync();}catch(_){}}
+function switchEp(id){if(!S.episodes.find(e=>e.id===id))return;popsClose();S.cur=id;activeCut=null;activeItem=null;selected.clear();renderAll();save();$('#stage').scrollTop=0;urlSync();}
 
 /* ---------------- 인스펙터 ---------------- */
 function rng(label,attr,key,min,max,step,val,unit=''){return `<div class="fld"><span>${label}</span><div class="rng"><input type="range" ${attr}="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><input type="number" class="rnum" ${attr}="${key}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label} 값"><span class="unit">${unit}</span></div></div>`;}
@@ -7537,12 +7540,12 @@ async function openWork(id){
  view='edit';try{setView('edit');}catch(_){}
  updUndo();renderAll();$('#wTitle').value=S.settings.workTitle||'';lpmSync();
  $('#home').hidden=true;document.body.classList.remove('home-on');
- saveState('불러옴 · 자동 저장 켜짐',true);ezAuto();
+ saveState('불러옴 · 자동 저장 켜짐',true);urlSync();ezAuto();
  if(!w.thumb){w.thumb=await makeThumb();worksSave();}
 }
 async function goHome(){
  if(WID){await persistNow();const w=WI.find(x=>x.id===WID);if(w){w.thumb=await makeThumb()||w.thumb;await worksSave();}}
- closeModals();tbClose();$('#home').hidden=false;document.body.classList.add('home-on');renderHome();
+ closeModals();tbClose();$('#home').hidden=false;document.body.classList.add('home-on');renderHome();urlSync();
 }
 async function newWork(){
  const id=uid(),now=Date.now(),n=WI.length+1;
@@ -7644,6 +7647,7 @@ $$('[data-ic]').forEach(e=>{e.innerHTML=ic(e.dataset.ic,e.classList.contains('ma
  if(!db){WID=null;await applyProject(null);S.episodes=[{id:uid(),num:1,title:'1944년, 마지막 밤',cuts:[]},{id:uid(),num:2,title:'오셨습니까',cuts:[]}];S.cur=S.episodes[0].id;renderAll();$('#wTitle').value=S.settings.workTitle||'';saveState('자동 저장 꺼짐',false);toast('이 브라우저에서는 자동 저장이 안 돼요 · 「프로젝트 파일로 저장」으로 백업해 주세요');return;}
  await applyProject(null);renderAll();
  $('#home').hidden=false;document.body.classList.add('home-on');renderHome();
+ await urlOpen();
  /* 썸네일이 없는 작품은 열 때 만들어져요 */
 })();
 </script>
