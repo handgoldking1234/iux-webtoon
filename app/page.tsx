@@ -159,21 +159,21 @@ export default async function Home() {
         <div className="lp-w">
           <a href="#top" className="lp-logo"><i><Logo /></i><b>바로웹툰</b></a>
           <nav>
-            <a href="/read" title="바로웹툰으로 만든 웹툰 읽기">연재관</a>
+            <a href="/read" title="바로웹툰으로 만든 웹툰 읽기">웹툰 보기</a>
             <a href="#how" title="사용 방법 안내">제작 가이드</a>
             <a href="#price" title="무료 및 유료 플랜">요금제</a>
           </nav>
           <span className="sp" />
           {me ? (
             <>
-              <a className="lp-txt mob" href="/read">연재관</a>
+              <a className="lp-txt mob" href="/read">웹툰 보기</a>
               {me.isAdmin && <Link className="lp-txt" href="/admin">관리자</Link>}
               {me.mode === 'cloud' && <Link className="lp-txt wide" href="/account">내 계정</Link>}
               <a className="lp-pill" href="/studio" title="내 작품 목록이 열려요 · 새 작품도 여기서 시작해요">웹툰 만들기</a>
             </>
           ) : (
             <>
-              <a className="lp-txt mob" href="/read">연재관</a>
+              <a className="lp-txt mob" href="/read">웹툰 보기</a>
               <Link className="lp-txt" href="/login">로그인</Link>
               <a className="lp-pill" href="/studio">무료로 시작하기</a>
             </>
