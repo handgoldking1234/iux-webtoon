@@ -335,6 +335,7 @@ body.ed-on{overflow:hidden}
 .edlt{display:none}
 .edtools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:0 6px 24px rgba(0,0,0,.16);z-index:3;max-width:calc(100% - 24px);box-sizing:border-box;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;overscroll-behavior-x:contain}.edtools::-webkit-scrollbar{display:none}.edtools>*{flex:none}
 .edtools::-webkit-scrollbar{display:none}
+.edtools.tgopen{overflow:visible}.edtools.tgopen>*{transform:translateX(var(--tgs,0))}
 .edtools .tsep{width:1px;height:24px;background:var(--line);margin:0 4px;flex:none}
 .etb{width:40px;height:40px;border:0;border-radius:8px;background:transparent;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--ink);position:relative;flex:none}
 .etb span{display:none}
@@ -4585,7 +4586,7 @@ function epCommit(){const row=$('#eps .ep.edit');if(!row){epEdit=null;return;}co
 function epRemove(id){mutate(()=>{S.episodes=S.episodes.filter(x=>x.id!==id);if(!S.episodes.some(x=>x.kind!=='cover'))S.episodes.push({id:uid(),num:1,title:'새 회차',cuts:[]});if(!ep()){S.cur=(S.episodes.find(x=>x.kind!=='cover')||S.episodes[0]).id;activeCut=null;activeItem=null;selected.clear();}});toast('회차를 지웠어요 · Ctrl+Z로 되돌릴 수 있어요');}
 $('#eps').addEventListener('keydown',ev=>{if(!ev.target.closest('.ep.edit'))return;if(ev.key==='Enter'){ev.preventDefault();epCommit();}if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();epEdit=null;renderEps();}});
 $('#eps').addEventListener('dblclick',ev=>{const r=ev.target.closest('.ep[data-act=ep-go]');if(r){epEdit=r.dataset.ep;renderEps();}});
-function switchEp(id){if(!S.episodes.find(e=>e.id===id))return;S.cur=id;activeCut=null;activeItem=null;selected.clear();renderAll();save();$('#stage').scrollTop=0;}
+function switchEp(id){if(!S.episodes.find(e=>e.id===id))return;popsClose();S.cur=id;activeCut=null;activeItem=null;selected.clear();renderAll();save();$('#stage').scrollTop=0;}
 
 /* ---------------- 인스펙터 ---------------- */
 function rng(label,attr,key,min,max,step,val,unit=''){return `<div class="fld"><span>${label}</span><div class="rng"><input type="range" ${attr}="${key}" min="${min}" max="${max}" step="${step}" value="${val}"><input type="number" class="rnum" ${attr}="${key}" min="${min}" max="${max}" step="${step}" value="${val}" aria-label="${label} 값"><span class="unit">${unit}</span></div></div>`;}
@@ -6124,9 +6125,12 @@ function tgHtml(gid,items,pressedId){
  if(items.length<2)return main;
  return `<div class="tgrp" data-g="${gid}">${main}<button class="tchev" data-tgo="${gid}" aria-label="${esc(cur.label)} 묶음 더 보기" aria-haspopup="menu" aria-expanded="false"><svg viewBox="0 0 24 24" width="10" height="10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></button>
  <div class="tmenu" role="menu" hidden>${items.map(x=>`<button class="tmi" role="menuitem" ${x.attrs} data-tgpick="${gid}" data-tgid="${x.id}"${x.pressed!=null?` aria-pressed="${x.pressed}"`:''}><span class="tmic">${x.icon}</span><span class="tml">${esc(x.label)}</span><kbd>${esc(x.kbd||'')}</kbd></button>`).join('')}</div></div>`;}
-function tgClose(){$$('.tgrp .tmenu').forEach(m=>{m.hidden=true;const c=m.parentNode.querySelector('.tchev');if(c)c.setAttribute('aria-expanded','false');});}
+/* 이미지 편집 도구 줄은 좁은 화면에서 옆으로 밀 수 있게 넘침을 숨겨 두는데, 그러면 위로 뜨는 묶음 메뉴까지 잘려 안 보여요.
+   메뉴가 열려 있는 동안만 넘침을 풀고(밀어 둔 자리는 그대로 유지), 닫히면 되돌려요 */
+function tgFree(on){const t=$('#edTools');if(!t)return;if(on){if(t.classList.contains('tgopen'))return;const sl=t.scrollLeft;t.dataset.sl=sl;t.style.setProperty('--tgs',(-sl)+'px');t.classList.add('tgopen');}else if(t.classList.contains('tgopen')){t.classList.remove('tgopen');t.scrollLeft=+t.dataset.sl||0;}}
+function tgClose(){tgFree(false);$$('.tgrp .tmenu').forEach(m=>{m.hidden=true;const c=m.parentNode.querySelector('.tchev');if(c)c.setAttribute('aria-expanded','false');});}
 document.addEventListener('click',ev=>{
- const o=ev.target.closest('[data-tgo]');if(o){ev.stopPropagation();const m=o.parentNode.querySelector('.tmenu'),was=!m.hidden;tgClose();if(!was){m.hidden=false;o.setAttribute('aria-expanded','true');const f=m.querySelector('.tmi');if(f)f.focus();}return;}
+ const o=ev.target.closest('[data-tgo]');if(o){ev.stopPropagation();const m=o.parentNode.querySelector('.tmenu'),was=!m.hidden;tgClose();if(!was){if(o.closest('#edTools'))tgFree(true);m.hidden=false;o.setAttribute('aria-expanded','true');const f=m.querySelector('.tmi');if(f)f.focus();}return;}
  const p=ev.target.closest('[data-tgpick]');if(p){TG[p.dataset.tgpick]=p.dataset.tgid;const inEd=!!p.closest('#edTools');setTimeout(()=>{tgClose();if(inEd)edTools();else{const d=$('#insDock');if(d){delete d.dataset.built;renderInsBar();}}},0);return;}
  if(!ev.target.closest('.tmenu'))tgClose();
 },true);
@@ -6809,6 +6813,12 @@ function openGif(){
  G.items=[];G.sel=null;G.tab='set';renderGTab();
  pv.playing=true;$('#mGif').hidden=false;prepPreview();
 }
+/* 떠 있던 작은 창(말풍선 모양 · 색 고르기 · 간격 · 메뉴 등)을 모두 닫아요 — 화면을 옮겼는데 상관없는 창이 남아 있지 않게 */
+function popsClose(){for(const f of [()=>qpClose(),()=>closeCp(),()=>closePop(),()=>tbClose()])try{f();}catch(_){}
+ document.querySelectorAll('.gappop').forEach(n=>n.remove());document.querySelectorAll('details.libsel[open]').forEach(d=>{d.open=false;});const a=document.querySelector('#edAdd');if(a)a.hidden=true;}
+/* 화면이 바뀌는 순간(작품 목록 · 이미지 편집 · 큰 창이 열리고 닫힐 때)을 지켜보다가 닫아요 */
+addEventListener('DOMContentLoaded',()=>{try{const mo=new MutationObserver(L=>{if(L.some(m=>m.target.matches&&m.target.matches('.modal,#home,#ed')))popsClose();});mo.observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});/* 그때그때 만들어 붙이는 큰 창(기획 등)도 */new MutationObserver(L=>{if(L.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&n.classList.contains('modal'))))popsClose();}).observe(document.body,{childList:true});}catch(_){}});
+addEventListener('popstate',()=>popsClose());addEventListener('pagehide',()=>popsClose());
 function closeModals(){$$('.modal').forEach(m=>{if(m.id!=='mProg')m.hidden=true;});cancelFlag=true;stopPv();}
 async function addGifFiles(files){
  const list=[];for(const f of files){if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{list.push(...(await readZip(f)).files);}catch(_){}}else if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name))list.push(f);}
@@ -6870,7 +6880,7 @@ function arm(btn,label){if(btn.dataset.ok){delete btn.dataset.ok;return true;}co
 function rdGapSync(){const g=Math.max(0,S.settings.gap|0);document.documentElement.style.setProperty('--gap',(g/690*100)+'%');const a=$('#rdGap'),b=$('#rdGapN');if(a&&document.activeElement!==a)a.value=Math.min(300,g);if(b&&document.activeElement!==b)b.value=g;}
 document.addEventListener('input',ev=>{const t=ev.target;if(t.id!=='rdGap'&&t.id!=='rdGapN')return;const g=Math.max(0,Math.min(2000,parseInt(t.value,10)||0));S.settings.gap=g;S.settings.mergeGap=g;rdGapSync();clearTimeout(window.__rdG);window.__rdG=setTimeout(save,400);});
 function setView(v){
- view=v;document.body.classList.toggle('reader',v==='read');if(v==='read'){let d='pc';try{d=localStorage.getItem('wb_rddev')||'pc';}catch(_){}document.body.classList.toggle('rdmo',d==='mo');$$('[data-act="rd-dev"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===d)));}sigs.clear();
+ popsClose();view=v;document.body.classList.toggle('reader',v==='read');if(v==='read'){let d='pc';try{d=localStorage.getItem('wb_rddev')||'pc';}catch(_){}document.body.classList.toggle('rdmo',d==='mo');$$('[data-act="rd-dev"]').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v===d)));}sigs.clear();
  $$('[data-act=view]').forEach(b=>{if(b.closest('.seg'))b.setAttribute('aria-pressed',b.dataset.v===v);});
  if(v!=='edit'){activeItem=null;}
  renderStrip();renderInspector();if(v==='read')$('#stage').scrollTop=0;
@@ -7220,7 +7230,7 @@ if(document.fonts)document.fonts.addEventListener('loadingdone',()=>{clearTimeou
 /* ---------------- v2 · 왼쪽 패널 전환 ---------------- */
 let NAV='file';try{NAV=localStorage.getItem('wcs-nav')||'file';}catch(_){}if(NAV==='make')NAV='file';if(NAV==='plan')NAV='ai';
 if(!['file','assets','ai','make'].includes(NAV))NAV='file';
-function setNav(n){if(n==='plan'){planOpen();return;}NAV=n;try{localStorage.setItem('wcs-nav',n);}catch(_){}renderEps();renderLayersPanel&&renderLayersPanel();}
+function setNav(n){popsClose();if(n==='plan'){planOpen();return;}NAV=n;try{localStorage.setItem('wcs-nav',n);}catch(_){}renderEps();renderLayersPanel&&renderLayersPanel();}
 $('#nav').addEventListener('click',ev=>{const b=ev.target.closest('[data-nav]');if(!b)return;if(document.body.classList.contains('lp-off'))lpToggle(false);setNav(b.dataset.nav);});
 function navPanel(n){
  const e=ep(),c=activeCut&&cutById(activeCut),can=!!(c&&c.kind!=='gif');
