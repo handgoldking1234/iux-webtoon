@@ -38,17 +38,12 @@ docs/style-prompts.md      그림체 예시 이미지용 나노바나나 프롬�
 - localStorage 키: `wca-theme`, `wcs-*` / 주요 함수: `plan*`(기획 패널), `balloonGeo`·`fitBalloon`(말풍선), `drawSb`(콘티), `paywall`·`aiTestReset`
 
 ## 남은 작업 (다음 작업을 시작할 때 사용자에게 먼저 알려 주기)
-1. **[급함] 새 회원은 작품 목록이 서버에 저장 안 됨 → 막기** (2026-11-24 발견)
-   - 원인: Vercel에 `SUPABASE_SERVICE_ROLE_KEY`가 없어서 `webtoon.profiles` 행이 안 생김 → `projects` 저장이 막힘(owner_id가 profiles를 가리킴). 파일(Storage `webtoon` 버킷)은 올라감.
-   - 2026-11-24 처리: 기존 두 계정(handgoldking@gmail.com 관리자, 카카오·네이버 계정)의 profiles 행과 작품 8개의 projects 행을 Storage 파일로 되살림(제목은 '되살린 작품', 편집기가 파일 안 제목으로 바꿔 보여 줌). 이 두 계정은 이제 정상 저장됨.
-   - 2026-11-26 처리: DB 규칙 "own profile create"(migrations/0004) 추가 — 서비스 키가 없어도 새 회원이 로그인하면 본인 프로필(일반 · 무료)을 직접 만들어 작품이 저장돼요. 관리자 등급 · 다른 사람 프로필은 만들 수 없음(확인함).
-   - 남은 일: 관리자 화면 실데이터 · AI 사용 기록(한도)은 여전히 서비스 키가 필요 → 3번.
-2. **그림 저장소를 Cloudflare R2로 옮기기 (출시 전)**
-   - 이유: Supabase 무료 한도(파일 1GB · 전송 월 5GB)가 그림 약 1,200장이면 참. R2는 10GB 무료, 전송 요금 없음.
-   - 사용자 할 일: Cloudflare 가입 · R2 보관함 만들기 · 접근 키를 Vercel에 넣기. 그다음 저장 위치 변경과 기존 그림 옮기기는 Claude가.
-   - 2026-11-26 준비 끝: R2 키가 들어가면 새 그림은 R2로, R2에 없는 예전 그림은 Supabase에서 받아요(끊김 없음). 관리자 › 설정 › '예전 그림 R2로 옮기기' 버튼(app/api/admin/r2-move)으로 복사 — 원본은 지우지 않아요. R2 버킷 CORS에 webtoon.iux.kr PUT · GET 허용 필요.
-3. **Vercel `SUPABASE_SERVICE_ROLE_KEY` 넣기** (사용자) — 넣으면 다시 배포하고 프로필 · 사용 기록 저장 확인.
-4. **화면 눈으로 확인** — 첫 화면 "따로 고치기" 구역, 컷 목록 제목 · 줄 나눔, 휴대폰 스크롤 고침을 PC · 390px로 확인 (크롬 연결 필요).
+끝난 것 (2026-11-29 확인): Vercel `SUPABASE_SERVICE_ROLE_KEY` 들어감(AI 사용 기록이 쌓임) · 새 그림은 Cloudflare R2로 저장됨(Supabase `webtoon` 버킷 마지막 올림 11-26) · 「그림까지 한 번에 만들기」 실제 AI로 확인.
+1. **예전 그림 R2로 옮기기** — 관리자 › 설정 › '예전 그림 R2로 옮기기' 버튼(app/api/admin/r2-move). 눌렀는지 확인 안 됨. 원본은 지우지 않아요.
+2. **출시 때 `AI_TEST=false`** 확인.
+3. **휴지통에서 완전히 지운 연재의 그림 파일 정리** — 지금은 DB 행만 지워요(lib/read/store.ts `purgeSeries`·`purgeEpisode`).
+4. **GitHub 테스트 브랜치 지우기** (사용자) — main에 합쳐진 `claude/…` 브랜치가 많이 쌓여 있음. 작업 환경에서는 삭제가 막혀 있어요.
+5. **정할 것** — handgoldking@naver.com(카카오) 계정 한도 풀기(DB 변경, 묻고 진행) · 그림 모델에 GPT Image 2 Low 추가할지.
 
 ## 확인
 `npm install && npm run dev`(http://localhost:3000), `npm test`. `prototype/studio.html`만 브라우저로 열면 AI는 예시 결과로 채워진다.
