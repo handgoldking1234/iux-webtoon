@@ -2318,7 +2318,7 @@ function newItem(type,n){
   narration:{text:'나레이션',font:'myeongjo',size:26,fill:'#151413',color:'#f3efe8',stroke:'none',w:.7,h:.11,x:.04,y:.03},
   caption:{text:'자막',size:21,weight:500,fill:'#000000',color:'#ffffff',stroke:'none',w:.42,h:.07},
   text:{text:'텍스트',size:34,weight:900,color:'#111111',outline:'#ffffff',fill:'none',stroke:'none',w:.5,h:.08},
-  sfx:{text:'쾅!',font:'rough',size:72,weight:400,color:'#ffffff',outline:'#1a1a1a',rough:45,fill:'none',stroke:'none',rot:-8,w:.42,h:.14},
+  sfx:{text:'쾅!',font:'brush',size:72,weight:400,color:'#ffffff',outline:'#1a1a1a',rough:45,fill:'none',stroke:'none',rot:-8,w:.42,h:.14},
   image:{text:'',fill:'none',stroke:'none'},
   paint:{text:'',fill:'none',stroke:'none',x:0,y:0,w:1,h:1},
   rect:{text:'',fill:'#000000',stroke:'none',lineW:3,rad:0,x:.2,y:.3,w:.6,h:.2},
@@ -4456,7 +4456,7 @@ function qpBody(it,k){const op=Math.round((it.op??1)*100);
   <div class="balsec"><span class="radh">배경 · 테두리</span></div>${qpBody(it,'bcol')}`;}
  if(k==='tail'){if(!it.tail)return'';return `<div class="tailtop"><label class="shpst"><input type="checkbox" data-k="tail.on"${it.tail.on?' checked':''}> 꼬리 보이기</label>${it.tail.on?`<label class="shpst"><input type="checkbox" data-k="tail.straight"${it.tail.straight?' checked':''}> 직선</label>`:''}</div>${it.tail.on?tailCtl(it)+'<p class="note">화면에서 꼬리 끝을 끌어도 옮겨져요.</p>':'<p class="note">꼬리를 켜면 방향과 휨을 고를 수 있어요.</p>'}`;}
  if(k==='bcol')return `<div class="fld"><span>배경</span><div class="clr"><input type="color" data-k="fill" value="${it.fill==='none'?'#ffffff':it.fill}"><label><input type="checkbox" data-none="fill"${it.fill==='none'?' checked':''}> 투명</label></div></div><div class="fld"><span>테두리</span><div class="clr"><input type="color" data-k="stroke" value="${it.stroke==='none'?'#111111':it.stroke}"><label><input type="checkbox" data-none="stroke"${it.stroke==='none'?' checked':''}> 없음</label><label><input type="checkbox" data-k="dash"${it.dash?' checked':''}> 점선</label></div></div>${rng('테두리 굵기','data-k','lineW',.5,8,.5,it.lineW)}`;
- if(k==='txt')return `${rng('크기','data-k','size',8,140,1,it.size,'px')}<div class="fld"><span>글자색</span><div class="clr"><input type="color" data-k="color" value="${it.color}">${it.outline&&it.outline!=='none'&&!BOXED.has(it.type)?`<input type="color" data-k="outline" value="${it.outline}" aria-label="외곽선 색" title="외곽선 색">`:''}</div></div>`;
+ if(k==='txt')return `<div class="fld"><span>글꼴</span><button class="pickbtn" data-act="font-pick" aria-haspopup="dialog"><span style="font-family:${(FONTS[it.font]||FONTS.sans).replace(/"/g,'&quot;')}">${esc((FONT_LABEL[it.font]||'고딕').split(' · ')[0].split(' (')[0])}</span></button></div>${it.type==='sfx'?'<div class="fld"><span>스타일</span><button class="pickbtn" data-act="sfx-pick" aria-haspopup="dialog"><span>효과음 스타일 고르기</span></button></div>':''}${rng('크기','data-k','size',8,140,1,it.size,'px')}<div class="fld"><span>글자색</span><div class="clr"><input type="color" data-k="color" value="${it.color}">${it.outline&&it.outline!=='none'&&!BOXED.has(it.type)?`<input type="color" data-k="outline" value="${it.outline}" aria-label="외곽선 색" title="외곽선 색">`:''}</div></div>`;
  if(k==='ai'){const img=it.type==='image'||qpCut(),P=img?['배경 지우기','웃는 표정으로','그림체 맞추기','밤 장면으로']:['더 짧게','자연스럽게','존댓말로','반말로','영어로','일본어로'];
   return `<div class="qai"><div class="qchip">${img?ic('imgplus',12):ic('msg',12)}<span>${esc(img?(it.name||'이미지'):((KLABEL[it.type]||'글자')+' · '+(it.text||'').slice(0,14)))}</span></div>
   <textarea id="qaiTx" rows="2" placeholder="${img?'어떻게 바꿀까요?':'어떻게 다듬을까요?'}"></textarea>
@@ -5530,16 +5530,16 @@ function openPop(anchor,{groups,cur,onPick,foot}){
  document.addEventListener('pointerdown',popOut,true);
 }
 function openPick(b,act){
- const P=act.replace(/(font|sfx)-pick$/,'');const ctx=ctxItem(P);if(!ctx)return;const it=ctx.it;
+ const P=act.replace(/(font|sfx)-pick$/,'');const ctx=ctxItem(P);if(!ctx)return;const it=ctx.it;const qk=b.closest&&b.closest('#qpop')?{k:QP.k,id:QP.id}:null;/* 빠른 설정 창에서 열었으면 고른 뒤 그 창을 다시 보여 줘요 */
  if(act.endsWith('font-pick')){
   const user=Object.keys(FONTS).filter(k=>k.startsWith('uf_'));const known=new Set(FONT_GROUPS.flatMap(g=>g[1]));const rest=Object.keys(FONTS).filter(k=>!known.has(k)&&!k.startsWith('uf_'));
   const mk=k=>{const [nm,...more]=FONT_LABEL[k].split(/\s*[·(]\s*/);return{value:k,label:FONT_LABEL[k],sample:FONT_LABEL[k].split(' · ')[0].split(' (')[0]+'  가나다 쾅!',sub:'',font:FONTS[k]};};
   const groups=FONT_GROUPS.map(([g,ks])=>[g,ks.filter(k=>FONTS[k]).map(mk)]);if(rest.length)groups.push(['기타',rest.map(mk)]);if(user.length)groups.push(['내 글꼴',user.map(mk)]);
-  openPop(b,{groups,cur:it.font,onPick:v=>{ctx.commit(()=>{it.font=v;});ensureFonts([it]).then(()=>{sigs.clear();renderStrip();if(ED.on)edRender();if(!$('#mGif').hidden)drawPv();});},
+  openPop(b,{groups,cur:it.font,onPick:v=>{ctx.commit(()=>{it.font=v;});ensureFonts([it]).then(()=>{sigs.clear();renderStrip();if(ED.on)edRender();if(!$('#mGif').hidden)drawPv();if(qk){QP.k=qk.k;QP.id=qk.id;qpRender();}});},
    foot:{label:'내 글꼴 불러오기 <span class="ps">TTF · OTF · WOFF</span>',run:()=>{fontCtx=P==='e-'?'ed':P==='g-'?'gif':'main';$('#fontIn').click();}}});
  }else{
   openPop(b,{groups:[['효과음 스타일',Object.entries(SFX_PRE).map(([k,v])=>({value:k,label:v.label,sample:v.label,sub:FONT_LABEL[v.font].split(' · ')[0]+(v.rough?` · 붓 질감 ${v.rough}%`:''),font:FONTS[v.font]}))]],cur:null,
-   onPick:v=>{ctx.commit(()=>applySfxPre(it,v));ensureFonts([it]).then(()=>{sigs.clear();renderStrip();if(ED.on)edRender();if(!$('#mGif').hidden)drawPv();});}});
+   onPick:v=>{ctx.commit(()=>applySfxPre(it,v));ensureFonts([it]).then(()=>{sigs.clear();renderStrip();if(ED.on)edRender();if(!$('#mGif').hidden)drawPv();if(qk){QP.k=qk.k;QP.id=qk.id;qpRender();}});}});
  }
 }
 
