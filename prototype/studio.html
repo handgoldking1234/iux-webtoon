@@ -163,6 +163,7 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .cut-media{position:relative;line-height:0;background:#000}
 .cut-media canvas,.cut-media img{width:100%;height:auto;display:block}
 .ov{position:absolute;inset:0}
+.cut .ov,.cut canvas{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .hb{position:absolute;border:1.5px dashed rgba(255,255,255,.95);box-shadow:0 0 0 1.5px rgba(0,0,0,.45);cursor:move;touch-action:pan-y;border-radius:3px}
 .hb.sel{border:2px solid var(--accent);box-shadow:0 0 0 1.5px #000}
 .h-se{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #000;cursor:nwse-resize;touch-action:none}
@@ -4422,14 +4423,28 @@ function iaAuto(t){if(IA||!t.closest||view!=='edit'||activeItem)return false;con
  return !!t.closest('.ov')&&!t.closest('.hb,button,.ht,.abh');}
 function iaHit(t){if(!IA||!t.closest)return null;const cd=t.closest('.cut');if(!cd||cd.dataset.id!==activeCut)return null;if(t.closest('button'))return null;
  if(IA==='sb')return t.closest('.ov')?cd:null;return t.closest(`.ov .hb[data-item="${IA}"]`)?cd:null;}
-document.addEventListener('pointerdown',ev=>{if(ev.button>0)return;let auto=false;if(ev.pointerType!=='touch'&&iaAuto(ev.target)){IA='sb';auto=true;}if(!iaHit(ev.target)){if(auto)IA=null;return;}const c=cutById(activeCut),T=iaTarget(c);if(!T||!T.host){if(auto)IA=null;return;}ev.preventDefault();ev.stopPropagation();
- const f=T.f,r=T.host.getBoundingClientRect(),sx=ev.clientX,sy=ev.clientY,o={ix:f.ix||0,iy:f.iy||0,sc:f.scale||1},h=ev.target.closest('.iah');
+document.addEventListener('pointerdown',ev=>{if(ev.button>0)return;let auto=false;if(ev.pointerType!=='touch'&&iaAuto(ev.target)){IA='sb';auto=true;}if(!iaHit(ev.target)){if(auto)IA=null;return;}ev.preventDefault();ev.stopPropagation();if(!iaStart(ev.clientX,ev.clientY,ev.target,auto)&&auto)IA=null;},true);
+/* 그림 옮기기 시작 — 마우스는 바로, 휴대폰은 꾹 누른 뒤 */
+function iaStart(sx,sy,tg,auto){const c=cutById(activeCut),T=iaTarget(c);if(!T||!T.host)return false;
+ const f=T.f,r=T.host.getBoundingClientRect(),o={ix:f.ix||0,iy:f.iy||0,sc:f.scale||1},h=tg.closest&&tg.closest('.iah');
  const box=iaBoxT(T)||{l:0,t:0,w:100,h:100},cx=r.left+(box.l+box.w/2)/100*r.width,cy=r.top+(box.t+box.h/2)/100*r.height,d0=Math.hypot(sx-cx,sy-cy)||1;let moved=false;
  const mv=e=>{if(IAPINCH)return;if(!moved){moved=true;pushHist();}
   if(h)f.scale=clamp(o.sc*Math.hypot(e.clientX-cx,e.clientY-cy)/d0,.05,20);else{f.ix=o.ix+(e.clientX-sx)/r.width;f.iy=o.iy+(e.clientY-sy)/r.height;}
   baseCache.delete(c.id);renderStrip();};
- const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);if(auto){IA=null;renderOverlay(c.id);}if(moved){save();renderInspector();}};
- addEventListener('pointermove',mv);addEventListener('pointerup',up);},true);
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(LP)LP=null;document.body.classList.remove('lp-on');if(auto){IA=null;renderOverlay(c.id);}if(moved){save();renderInspector();}};
+ addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return true;}
+/* 휴대폰: 고른 컷의 그림을 꾹 누르면(0.35초) 손가락으로 바로 옮겨요 — 버튼을 찾을 필요 없어요 */
+let LP=null;
+document.addEventListener('pointerdown',ev=>{if(ev.pointerType!=='touch'||IA||LP||!iaAuto(ev.target))return;const sx=ev.clientX,sy=ev.clientY,tg=ev.target;
+ const L=LP={sx,sy,t:setTimeout(()=>{if(LP!==L)return;L.on=true;IA='sb';IAHELP=false;document.body.classList.add('lp-on');try{navigator.vibrate&&navigator.vibrate(12);}catch(_){}
+  if(!iaStart(sx,sy,tg,true)){IA=null;LP=null;document.body.classList.remove('lp-on');return;}const c=cutById(activeCut);if(c)renderOverlay(c.id);toast('그대로 끌어서 옮기세요 · 두 손가락으로 크기 조절',2200);},350)};},true);
+const lpOff=ev=>{if(!LP||LP.on)return;if(ev.type==='pointermove'&&Math.hypot(ev.clientX-LP.sx,ev.clientY-LP.sy)<10)return;
+ clearTimeout(LP.t);const tap=ev.type==='pointerup';LP=null;
+ if(tap){let n=0;try{n=+localStorage.getItem('wcs-lphint')||0;}catch(_){}if(n<3){try{localStorage.setItem('wcs-lphint',n+1);}catch(_){}toast('그림을 옮기려면 꾹 누른 채 끌어 보세요',2600);}}};
+['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t,lpOff,true));
+/* 옮기는 동안에는 화면이 스크롤되지 않게 · 길게 누를 때 뜨는 메뉴도 막아요 */
+document.addEventListener('touchmove',ev=>{if(LP&&LP.on)ev.preventDefault();},{passive:false,capture:true});
+document.addEventListener('contextmenu',ev=>{if(LP||document.body.classList.contains('lp-on'))ev.preventDefault();},true);
 /* 칸 이미지: 두 번 누르면 크기·위치 조절 */
 document.addEventListener('dblclick',ev=>{const hb=document.elementsFromPoint(ev.clientX,ev.clientY).map(e=>e.closest&&e.closest('.cut .ov .hb.frm[data-item]')).find(Boolean);if(!hb)return;const cd=hb.closest('.cut'),c=cutById(cd.dataset.id),it=c&&c.items.find(i=>i.id===hb.dataset.item);if(!it||frameEmpty(it))return;
  ev.stopPropagation();ev.preventDefault();activeCut=c.id;activeItem=it.id;IA=IA===it.id?null:it.id;IAHELP=!!IA;renderOverlay(c.id);renderInspector();},true);
