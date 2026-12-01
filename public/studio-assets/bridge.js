@@ -375,7 +375,7 @@
       + '.pubsheet input[type=text],.pubsheet input[type=datetime-local],.pubsheet select,.pubsheet textarea{width:100%;min-height:36px;border:1px solid transparent;border-radius:6px;background:var(--panel2);padding:7px 10px;font:inherit;font-size:13px;color:var(--ink)}.pubsheet textarea{min-height:76px;resize:vertical;line-height:1.55}'
       + '.pubsheet .bad input,.pubsheet .bad textarea,.pubsheet .bad select,.pubsheet .bad .artbox{border-color:var(--danger,#e5484d)!important}.pubsheet .cnt{font-size:11.5px;color:var(--muted);margin-top:3px}.pubsheet .cnt.ok{color:#13863c}'
       + '.pubsheet .pseg{display:flex;flex-wrap:wrap;gap:6px}.pubsheet .pseg label{display:inline-flex;align-items:center;gap:5px;padding:6px 10px;border-radius:999px;background:var(--panel2);cursor:pointer;font-size:12.5px}.pubsheet .pseg label:has(input:checked){background:color-mix(in srgb,var(--accent) 16%,var(--panel));color:#13863c;font-weight:700}'
-      + '.pubsheet .pas{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.pubsheet .pa{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left}.pubsheet .pa-sq{width:150px}.pubsheet .pa-vt{width:120px}.pubsheet .pa b em{font-style:normal;font-weight:500;color:var(--muted);font-size:11px;margin-left:2px}.pubsheet .paadd{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--muted);font-size:11.5px;cursor:pointer;width:100%;height:100%;justify-content:center}.pubsheet .paadd:hover{color:var(--accent)}.pubsheet .pa-ep{width:200px;max-width:100%}.pubsheet .pa b{font-size:12.5px}.pubsheet .pa b i{color:var(--danger,#e5484d);font-style:normal}.pubsheet .pa small{color:var(--muted);font-size:11px;line-height:1.4}'
+      + '.pubsheet .pas{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-start}.pubsheet .pa{display:flex;flex-direction:column;gap:6px;min-width:0;text-align:left}.pubsheet .pnote{display:block;margin-top:4px;font-size:11.5px;color:var(--muted)}.pubsheet .pa-sq{width:150px}.pubsheet .pa-vt{width:120px}.pubsheet .pa b em{font-style:normal;font-weight:500;color:var(--muted);font-size:11px;margin-left:2px}.pubsheet .paadd{display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;color:var(--muted);font-size:11.5px;cursor:pointer;width:100%;height:100%;justify-content:center}.pubsheet .paadd:hover{color:var(--accent)}.pubsheet .pa-ep{width:200px;max-width:100%}.pubsheet .pa b{font-size:12.5px}.pubsheet .pa b i{color:var(--danger,#e5484d);font-style:normal}.pubsheet .pa small{color:var(--muted);font-size:11px;line-height:1.4}'
       + '.pubsheet .pabox{position:relative;width:100%;box-sizing:border-box;border:1.5px dashed var(--line);border-radius:8px;background:var(--panel2) center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:12px;overflow:hidden}.pubsheet .pabox.has{border-style:solid;border-color:var(--line)}.pubsheet .pabox.has[data-pa]{cursor:pointer}.pubsheet .pacrop{margin-top:6px;width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:12px;font-weight:700;cursor:pointer}.pubsheet .precover{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13px;font-weight:700;cursor:pointer}.pubsheet .pacrop:hover{border-color:var(--accent)}'
       + '.pubsheet .pabtn{display:flex;gap:4px}.pubsheet .pabtn button{flex:1;display:flex;align-items:center;justify-content:center;min-width:0;max-width:44px}.pubsheet .pabtn button:hover{border-color:var(--accent);color:var(--accent)}.pubsheet .pabtn button,.pubsheet .pabtn select{height:28px;font-size:11.5px;padding:0 4px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;max-width:100%}'
       + '.pubsheet .agree label{display:flex;gap:8px;align-items:flex-start;font-size:13px;margin:6px 0;cursor:pointer}.pubsheet .agree input{margin-top:3px}'
@@ -402,11 +402,13 @@
     var series = cfg.series || [];
     var cover = (typeof S !== 'undefined' && S.episodes || []).filter(function (x) { return x.kind === 'cover'; })[0];
     var coverCuts = cover ? pubCuts(cover) : [];
+    /* AI 그림이 들어 있으면 'AI 활용'을 켜 두고 바꿀 수 없게 해요 (AI 기본법 표시) */
+    var hasAi = cuts.some(function (c) { return (c.sb && c.sb.aiModel) || (typeof window.cutHasAi === 'function' && window.cutHasAi(c)); });
     var F = {
       target: series[0] ? series[0].id : 'new',
       title: st.workTitle || '', author: cfg.penName || '', genre: (cfg.genres || []).indexOf(P.genre) >= 0 ? P.genre : '', age: '', desc: P.logline || '',
       epTitle: e.title && !/^\d+화$/.test(e.title) && e.title !== '새 회차' ? e.title : '', note: '',
-      apply: false, days: [], when: 'now', at: '', ai: cuts.some(function (c) { return c.sb && c.sb.aiModel; }) ? 'yes' : '',
+      apply: false, days: [], when: 'now', at: '', ai: hasAi ? 'yes' : '',
       art: { sq: null, vt: null, ep: null }, agree: [false, false, false],
       rep: 0, recover: false,
     };
@@ -481,7 +483,7 @@
           + (F.apply ? fld('days', '연재 요일', '<div class="pseg">' + (cfg.days || []).map(function (d) { return '<label><input type="checkbox" data-in="days" value="' + d[0] + '"' + (F.days.indexOf(d[0]) >= 0 ? ' checked' : '') + '>' + d[1] + '</label>'; }).join('') + '</div>') : '');
       }
       if (!R) h += fld('when', '공개 시점', '<div class="pseg"><label><input type="radio" name="pWhen" data-in="when" value="now"' + (F.when === 'now' ? ' checked' : '') + '>지금 바로</label><label><input type="radio" name="pWhen" data-in="when" value="later"' + (F.when === 'later' ? ' checked' : '') + '>예약</label></div>' + (F.when === 'later' ? '<input type="datetime-local" data-in="at" value="' + escH(F.at) + '" style="margin-top:6px;max-width:260px">' : ''), false);
-      h += fld('ai', 'AI 활용 표시', '<div class="pseg"><label><input type="radio" name="pAi" data-in="ai" value="yes"' + (F.ai === 'yes' ? ' checked' : '') + '>AI 그림 · 글을 썼어요</label><label><input type="radio" name="pAi" data-in="ai" value="no"' + (F.ai === 'no' ? ' checked' : '') + '>직접 그렸어요</label></div>');
+      h += fld('ai', 'AI 활용 표시', '<div class="pseg"><label><input type="radio" name="pAi" data-in="ai" value="yes"' + (F.ai === 'yes' ? ' checked' : '') + '>AI 그림 · 글을 썼어요</label><label><input type="radio" name="pAi" data-in="ai" value="no"' + (F.ai === 'no' ? ' checked' : '') + (hasAi ? ' disabled' : '') + '>직접 그렸어요</label></div>' + (hasAi ? '<small class="pnote">AI로 만든 그림이 들어 있어 「AI 활용」으로 표시돼요</small>' : ''));
       h += '<h4>올리기 전 확인 <b style="color:var(--danger,#e5484d)">*</b></h4><div class="agree" data-f="agree">'
         + ['제가 만들었거나 쓸 권리가 있는 그림과 글만 올려요.', '선정적 · 폭력적인 내용은 이용 연령에 맞게 표시했어요.', '운영정책을 어기면 신고를 받아 숨김 처리될 수 있다는 걸 알아요. <a href="/read/policy" target="_blank" style="text-decoration:underline">운영정책</a>'].map(function (t, i) { return '<label><input type="checkbox" data-in="agree" value="' + i + '"' + (F.agree[i] ? ' checked' : '') + '><span>' + t + '</span></label>'; }).join('') + '</div>';
       h += '<div class="pfoot"><div class="left">' + (miss.length ? '남은 항목 <b>' + miss.length + '개</b> · ' + miss.slice(0, 4).map(function (x) { return x[1]; }).join(' · ') + (miss.length > 4 ? ' …' : '') : '모두 채웠어요 · 올릴 준비 끝') + '</div>'
@@ -681,7 +683,7 @@
       else if (k === 'apply') F.apply = t.value === '1';
       else if (k === 'days') F.days = Array.prototype.map.call(m.querySelectorAll('[data-in=days]:checked'), function (x) { return x.value; });
       else if (k === 'when') F.when = t.value;
-      else if (k === 'ai') F.ai = t.value;
+      else if (k === 'ai') F.ai = hasAi ? 'yes' : t.value;
       else if (k === 'agree') F.agree[+t.value] = t.checked;
       else return;
       render();
