@@ -4349,7 +4349,7 @@ async function drawCard(c){
  cv.width=off.width;cv.height=off.height;cv.getContext('2d').drawImage(off,0,0);
 }
 const canRot=it=>it.type!=='blur'&&it.type!=='mosaic';
-/* Shift 자석: 컷 가장자리·가운데, 다른 요소 가장자리·가운데에 붙기 */
+/* Shift: 가로·세로 한 방향으로만 + 자석: 컷 가장자리·가운데, 다른 요소 가장자리·가운데에 붙기 */
 function magnet(it,others,tx,ty){const ax=[0,.5,1],ay=[0,.5,1];for(const q of others){if(q.frame&&false)continue;ax.push(q.x,q.x+q.w/2,q.x+q.w);ay.push(q.y,q.y+q.h/2,q.y+q.h);}
  const best=(pts,cands,t)=>{let m=null;for(const p of pts)for(const c of cands){const d=c-p;if(Math.abs(d)<=t&&(!m||Math.abs(d)<Math.abs(m.d)))m={d,at:c};}return m;};
  const bx=best([it.x,it.x+it.w/2,it.x+it.w],ax,tx),by=best([it.y,it.y+it.h/2,it.y+it.h],ay,ty);return{dx:bx?bx.d:0,dy:by?by.d:0,gx:bx&&bx.at,gy:by&&by.at};}
@@ -4441,7 +4441,7 @@ function iaStart(sx,sy,tg,auto){const c=cutById(activeCut),T=iaTarget(c);if(!T||
  const f=T.f,r=T.host.getBoundingClientRect(),o={ix:f.ix||0,iy:f.iy||0,sc:f.scale||1},h=tg.closest&&tg.closest('.iah');
  const box=iaBoxT(T)||{l:0,t:0,w:100,h:100},cx=r.left+(box.l+box.w/2)/100*r.width,cy=r.top+(box.t+box.h/2)/100*r.height,d0=Math.hypot(sx-cx,sy-cy)||1;let moved=false;
  const mv=e=>{if(IAPINCH)return;if(!moved){moved=true;pushHist();}
-  if(h)f.scale=clamp(o.sc*Math.hypot(e.clientX-cx,e.clientY-cy)/d0,.05,20);else{f.ix=o.ix+(e.clientX-sx)/r.width;f.iy=o.iy+(e.clientY-sy)/r.height;}
+  if(h)f.scale=clamp(o.sc*Math.hypot(e.clientX-cx,e.clientY-cy)/d0,.05,20);else{let ddx=e.clientX-sx,ddy=e.clientY-sy;if(e.shiftKey){if(Math.abs(ddx)>=Math.abs(ddy))ddy=0;else ddx=0;}f.ix=o.ix+ddx/r.width;f.iy=o.iy+ddy/r.height;}
   baseCache.delete(c.id);renderStrip();};
  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(LP)LP=null;document.body.classList.remove('lp-on');if(auto){IA=null;renderOverlay(c.id);}if(moved){save();renderInspector();}};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return true;}
@@ -4600,7 +4600,7 @@ function coach(key,el,html){if(COACH[key]||!el||document.querySelector('.coach')
 function coachFor(c,it,el){if(view!=='edit')return;const tc=matchMedia('(pointer:coarse)').matches;
  if(it&&it.frame){const hb=el.querySelector(`.ov .hb[data-item="${it.id}"]`);if(frameEmpty(it))coach('frame-drop',hb,tc?'칸을 고르고 도구 막대의 <b>이미지 넣기</b>로 채워요':'이미지 파일을 칸에 <b>끌어다 놓으면</b> 바로 채워져요');else coach('frame-ia',hb,tc?'<b>두 번 탭</b>하면 칸 안 이미지 크기 · 위치를 바꿔요':'칸을 <b>두 번 누르면</b> 이미지 크기 · 위치를 바꿔요');return;}
  if(it&&TAILED.has(it.type)&&COACH['text-dbl']&&!tc){coach('tail-ctrl',el.querySelector(`.ov .hb[data-item="${it.id}"]`),'크기를 바꾸면 <b>꼬리도 같이</b> 따라가요 · <b>Ctrl</b>을 누른 채 끌면 말풍선만 바뀌어요');return;}
- if(it&&textLike(it)){coach('text-dbl',el.querySelector(`.ov .hb[data-item="${it.id}"]`),tc?'<b>두 번 탭</b>하면 바로 글자를 고쳐요':'<b>두 번 누르면</b> 바로 글자를 고쳐요 · <b>Shift</b>를 누른 채 끌면 다른 것에 맞춰 붙어요');return;}
+ if(it&&textLike(it)){coach('text-dbl',el.querySelector(`.ov .hb[data-item="${it.id}"]`),tc?'<b>두 번 탭</b>하면 바로 글자를 고쳐요':'<b>두 번 누르면</b> 바로 글자를 고쳐요 · <b>Shift</b>를 누른 채 끌면 가로·세로 직선으로 움직이고 다른 것에 맞춰 붙어요');return;}
  if(!it){const h=el.querySelector('.abh-s');if(h&&h.offsetParent)coach('cut-grow',h,tc?'위 · 아래 손잡이를 끌어 컷을 늘리거나 줄여요':'위 · 아래 손잡이로 컷 늘리기 · <b>Alt</b>+끌기는 위아래 같이');
   else{const g=el.querySelector('.grip');if(g&&ep()&&ep().cuts.length>1)coach('cut-grip',g,'<b>⠿</b>를 끌어 컷 순서를 바꿔요');}}}
 function ibarDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelectorAll('.ibar').forEach(n=>n.remove());if(view!=='edit'||IA||msel.size){if(c.id===activeCut)qpClose();return;}
@@ -5251,7 +5251,7 @@ function edMove(ev){
  if(d.kind==='grad'||d.kind==='crop'){d.x1=P.x;d.y1=P.y;if(ev.shiftKey&&d.kind==='grad'){const dx=d.x1-d.x0,dy=d.y1-d.y0,a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(dx,dy);d.x1=d.x0+Math.cos(a)*L;d.y1=d.y0+Math.sin(a)*L;}edSelDraw();return;}
  if(d.kind==='shape'&&d.ln){let x1=P.x,y1=P.y;if(ev.shiftKey){const dx=x1-d.x0,dy=y1-d.y0,a=Math.round(Math.atan2(dy,dx)/(Math.PI/4))*(Math.PI/4),L=Math.hypot(dx,dy);x1=d.x0+Math.cos(a)*L;y1=d.y0+Math.sin(a)*L;}const it=d.it;it.flipX=x1<d.x0;it.flipY=y1<d.y0;it.x=Math.min(d.x0,x1)/ED.W;it.y=Math.min(d.y0,y1)/ED.H;it.w=Math.max(1,Math.abs(x1-d.x0))/ED.W;it.h=Math.max(1,Math.abs(y1-d.y0))/ED.H;edRender();return;}
  if(d.kind==='shape'){d.x1=P.x;d.y1=P.y;const it=d.it;let w=Math.abs(d.x1-d.x0),h=Math.abs(d.y1-d.y0);if(ev.shiftKey){w=h=Math.max(w,h);}it.x=Math.min(d.x0,d.x0+Math.sign(d.x1-d.x0)*w)/ED.W;it.y=Math.min(d.y0,d.y0+Math.sign(d.y1-d.y0)*h)/ED.H;it.w=Math.max(1,w)/ED.W;it.h=Math.max(1,h)/ED.H;edRender();return;}
- if(d.kind==='item'){const it=d.it,o=d.o,dx=(P.x-d.s.x)/ED.W,dy=(P.y-d.s.y)/ED.H;
+ if(d.kind==='item'){const it=d.it,o=d.o;let dx=(P.x-d.s.x)/ED.W,dy=(P.y-d.s.y)/ED.H;if(ev.shiftKey&&d.mode==='move'){if(Math.abs(P.x-d.s.x)>=Math.abs(P.y-d.s.y))dy=0;else dx=0;}
   if(!d.pushed){if(Math.abs(P.x-d.s.x)+Math.abs(P.y-d.s.y)<2/ED.zoom)return;ED.hist.push({items:JSON.stringify(ED.items),adj:JSON.stringify(ED.adj),bgHide:ED.bgHide,r:null});ED.fut=[];d.pushed=true;}
   const m=d.mode;
   if(m==='move'){it.x=o.x+dx;it.y=o.y+dy;if(it.tail){it.tail.x=o.tail.x+dx;it.tail.y=o.tail.y+dy;}for(const g of d.grp||[]){g.it.x=g.o.x+dx;g.it.y=g.o.y+dy;if(g.it.tail){g.it.tail.x=g.o.tail.x+dx;g.it.tail.y=g.o.tail.y+dy;}}}
@@ -7332,7 +7332,11 @@ strip.addEventListener('pointerdown',ev=>{
  const it=c.items.find(i=>i.id===h.dataset.item);if(!it)return;
  const mode=ev.target.dataset.h||'move';
  if(ev.pointerType==='touch'&&mode==='move'&&activeItem!==it.id&&!msel.has(it.id)){activeItem=it.id;msel.clear();renderOverlay(c.id);renderInspector();return;}
- if(ev.shiftKey&&mode==='move'){ev.preventDefault();if(!activeItem)activeItem=it.id;else if(it.id===activeItem){const n=[...msel][0];if(n){msel.delete(n);activeItem=n;}}else if(msel.has(it.id))msel.delete(it.id);else msel.add(it.id);renderOverlay(c.id);renderInspector();return;}
+ /* Shift: 이미 고른 것을 끌면 가로·세로 직선 이동, 그냥 누르면(안 움직이면) 고르기에서 빼기 */
+ const shTog=()=>{if(!activeItem)activeItem=it.id;else if(it.id===activeItem){const n=[...msel][0];if(n){msel.delete(n);activeItem=n;}}else if(msel.has(it.id))msel.delete(it.id);else msel.add(it.id);renderOverlay(c.id);renderInspector();};
+ const shSel=ev.shiftKey&&mode==='move'&&(it.id===activeItem||msel.has(it.id));
+ if(ev.shiftKey&&mode==='move'&&!shSel){ev.preventDefault();shTog();return;}
+ if(shSel){const m0=[...msel],a0=activeItem;dragItem(ev,it,mode,media,{hist:true,group:[a0,...m0].filter(id=>id&&id!==it.id).map(id=>c.items.find(i=>i.id===id)).filter(Boolean),move:()=>{posOverlay(c);schedule(c.id);mainGeoSync();},end:()=>{sigs.set(c.id,'');renderStrip();save();},click:shTog});return;}
  const inG=it.id===activeItem||msel.has(it.id);if(!inG)msel.clear();
  if(activeItem!==it.id){if(inG&&msel.size){msel.delete(it.id);if(activeItem)msel.add(activeItem);}activeItem=it.id;renderOverlay(c.id);renderInspector();}
  const group=mode==='move'?[...msel].map(id=>c.items.find(i=>i.id===id)).filter(Boolean):[];
@@ -7355,9 +7359,9 @@ function dragItem(ev,it,mode,media,cb){
  const fc=it.frame&&(mode==='n'||mode==='s')?((ep()?.cuts||[]).find(k=>k.items.includes(it))):null;
  const FS=fc&&fc.kind==='blank'?{c:fc,H0:fc.h,items:fc.items.map(q=>({q,y:q.y,h:q.h,ty:q.tail&&q.tail.y}))}:null;
  const o={x:it.x,y:it.y,w:it.w,h:it.h,tx:it.tail.x,ty:it.tail.y,rad:it.rad||0,radQ:it.type==='rect'||it.type==='image'?radsOf(it):null};let moved=false;const grp0=(cb.group||[]).map(g=>({it:g,x:g.x,y:g.y,tx:g.tail&&g.tail.x,ty:g.tail&&g.tail.y}));
- const mv=e=>{const dx=(e.clientX-sx)/r.width,dy=(e.clientY-sy)/r.height;
+ const mv=e=>{let dx=(e.clientX-sx)/r.width,dy=(e.clientY-sy)/r.height;
   if(!moved){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<3)return;if(cb.hist)pushHist();moved=true;}
-  if(mode==='move'){it.x=clamp(o.x+dx,-o.w*.6,1-o.w*.4);it.y=clamp(o.y+dy,-o.h*.6,1-o.h*.4);it.tail.x=o.tx+(it.x-o.x);it.tail.y=o.ty+(it.y-o.y);{const hbx=ev.target.closest('.hb'),gl=hbx&&hbx.parentNode;if(e.shiftKey&&gl){const sg=magnet(it,((ep()?.cuts||[]).find(k=>k.items.includes(it))||{items:[]}).items.filter(q=>q!==it&&!q.hide&&!grp0.some(g=>g.it===q)),8/r.width,8/r.height);if(sg.dx||sg.dy){it.x+=sg.dx;it.y+=sg.dy;it.tail.x+=sg.dx;it.tail.y+=sg.dy;}magGuides(gl,sg);}else if(gl)magGuides(gl,null);}
+  if(mode==='move'){let AX=0;if(e.shiftKey){if(Math.abs(e.clientX-sx)>=Math.abs(e.clientY-sy)){dy=0;AX=1;}else{dx=0;AX=2;}}it.x=clamp(o.x+dx,-o.w*.6,1-o.w*.4);it.y=clamp(o.y+dy,-o.h*.6,1-o.h*.4);it.tail.x=o.tx+(it.x-o.x);it.tail.y=o.ty+(it.y-o.y);{const hbx=ev.target.closest('.hb'),gl=hbx&&hbx.parentNode;if(e.shiftKey&&gl){const sg=magnet(it,((ep()?.cuts||[]).find(k=>k.items.includes(it))||{items:[]}).items.filter(q=>q!==it&&!q.hide&&!grp0.some(g=>g.it===q)),8/r.width,8/r.height);if(AX===1)sg.dy=0;if(AX===2)sg.dx=0;if(sg.dx||sg.dy){it.x+=sg.dx;it.y+=sg.dy;it.tail.x+=sg.dx;it.tail.y+=sg.dy;}magGuides(gl,sg);}else if(gl)magGuides(gl,null);}
    for(const g of grp0){const ddx=it.x-o.x,ddy=it.y-o.y;g.it.x=g.x+ddx;g.it.y=g.y+ddy;if(g.it.tail){g.it.tail.x=g.tx+ddx;g.it.tail.y=g.ty+ddy;}}}
   else if(mode.startsWith('rad-')){const hh=mode.slice(4),d=((e.clientX-sx)*(hh.includes('w')?1:-1)+(e.clientY-sy)*(hh.includes('n')?1:-1))/2;const max=Math.min(it.w*r.width,it.h*r.height)/2;const ci={nw:0,ne:1,se:2,sw:3}[hh],one=it.radSep||e.altKey,base=one?o.radQ[ci]:Math.max(...o.radQ);const disp=clamp(base*r.width/690+d,0,max);let v=Math.round(disp*690/r.width);if(e.shiftKey)v=Math.round(v/5)*5;if(one){const Q=o.radQ.slice();Q[ci]=v;radSetC(it,Q);}else{it.rad=v;delete it.radC;}const hb=ev.target.closest('.hb');if(hb){hb.classList.add('raddrag');hb.dataset.radv=(one?RADN[ci]+' ':'')+v;}}
   else if(mode==='rot'){const cx=r.left+(o.x+o.w/2)*r.width,cy=r.top+(o.y+o.h/2)*r.height;let a=Math.atan2(e.clientY-cy,e.clientX-cx)*180/Math.PI+90;if(e.shiftKey)a=Math.round(a/15)*15;it.rot=Math.round(((a+540)%360)-180);}
@@ -7370,7 +7374,7 @@ function dragItem(ev,it,mode,media,cb){
    if(TAILED.has(it.type)&&it.tail&&o.tx!=null&&!(e.ctrlKey||e.metaKey)){const t=tailFollow(o,it,o.tx,o.ty);it.tail.x=clamp(t.x,-.2,1.2);it.tail.y=clamp(t.y,-.2,1.2);}else if(TAILED.has(it.type)&&it.tail){it.tail.x=o.tx;it.tail.y=o.ty;}}
   else if(mode==='tail'){it.tail.x=clamp(o.tx+dx,-.2,1.2);it.tail.y=clamp(o.ty+dy,-.2,1.2);}
   cb.move();};
- const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);const hb=ev.target.closest&&ev.target.closest('.hb');if(hb)(hb.classList.remove('raddrag'),delete hb.dataset.radv);document.querySelectorAll('.mgl').forEach(n=>n.remove());if(moved)cb.end();};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);const hb=ev.target.closest&&ev.target.closest('.hb');if(hb)(hb.classList.remove('raddrag'),delete hb.dataset.radv);document.querySelectorAll('.mgl').forEach(n=>n.remove());if(moved)cb.end();else if(cb.click)cb.click();};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 }
 let asTimer=0,asY=0;
