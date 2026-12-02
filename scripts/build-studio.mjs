@@ -58,7 +58,7 @@ P('예시 표시', / \(예시 이미지\)`/g, "${window.__WBX??' (예시 이미�
 
 // 5) 연재하기: 내보내기 버튼 옆 · 연재관으로 바로 올리기
 P('연재하기 버튼', '<span class="lb">내보내기</span></button></div>`', '<span class="lb">내보내기</span></button><button class="btn sm sbout" data-act="wb-publish" title="연재관에 이 회차 올리기">${ic(\'up\',13)}<span class="lb">연재하기</span></button></div>`');
-P('연재하기 버튼(선택 없을 때)', "${n}컷</span></div>`:'');}bar.hidden", "${n}컷</span>${cov?'':`<span style=\"flex:1\"></span><button class=\"btn sm sbout\" data-act=\"wb-publish\" title=\"연재관에 이 회차 올리기\">${ic('up',13)}<span class=\"lb\">연재하기</span></button>`}</div>`:'');}bar.hidden");
+P('연재하기 버튼(선택 없을 때)', "이미지 여러 장 넣기</span></button>`}</div>`:'');}bar.hidden", "이미지 여러 장 넣기</span></button><button class=\"btn sm sbout\" data-act=\"wb-publish\" title=\"연재관에 이 회차 올리기\">${ic('up',13)}<span class=\"lb\">연재하기</span></button>`}</div>`:'');}bar.hidden");
 P('연재하기 동작', "case'exp-open':openExp(b.dataset.scope);break;", "case'exp-open':openExp(b.dataset.scope);break;case'wb-publish':if(window.__WB)__WB.publish();break;");
 
 mkdirSync(join(root, 'editor'), { recursive: true });
