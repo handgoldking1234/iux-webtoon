@@ -39,6 +39,12 @@ Black and white manga panel, screentone dot shading, bold G-pen ink lines, speed
 Watercolour illustration webtoon panel, soft edges, light transparent washes, visible cold-press paper texture, colour bleeding into the rain, delicate pencil underdrawing. A Korean high-school girl with shoulder-length black hair and a school uniform, holding a clear umbrella, turning back over her shoulder in a narrow alley on a rainy night; shop lights bloom into soft watercolour blots on the wet street. Medium shot, eye level, 3:4 vertical. No text, no speech bubbles, no watermark.
 ```
 
+## 7. 이모티콘 캐릭터
+```
+Cute Korean messenger-emoticon style panel, chibi character with a big round head and small body, thick soft dark-brown outlines, flat bright colours, simple dot eyes and pink blush, minimal clean background, playful exaggerated expression. A Korean high-school girl with short black hair and a pink raincoat, holding a clear umbrella, turning back over her shoulder with a surprised face on a rainy evening street; simple puddles and rain strokes. Full body, eye level, 3:4 vertical. No text, no speech bubbles, no watermark, no existing brand characters.
+```
+(지금 앱의 예시 썸네일은 직접 그린 그림이에요. 나노바나나로 뽑은 이미지로 바꾸려면 `SB_PRESET_EX[6].img`를 바꾸세요.)
+
 ---
 
 ### 장면을 바꿔 더 만들 때
