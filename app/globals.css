@@ -301,3 +301,5 @@ a.btn{color:var(--ink)}a.btn.pri{color:var(--accInk)}
 .thtog:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .thtog:not(.nav){position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.14)}
 .thtog.nav{width:34px;height:34px;border-color:transparent;background:transparent}
+.thtog.home{display:none}
+@media (max-width:560px){.thtog.nav{display:none}.thtog.home{display:inline-flex}}
