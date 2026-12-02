@@ -294,3 +294,10 @@ a.btn{color:var(--ink)}a.btn.pri{color:var(--accInk)}
 .usee>summary{display:grid;grid-template-columns:1.6fr .5fr .6fr .6fr 2fr 1.2fr .8fr 1fr;gap:10px;align-items:center;padding:9px 10px;cursor:pointer;list-style:none;font-size:13px}.usee>summary::-webkit-details-marker{display:none}
 .usee>summary:hover,.usee[open]>summary{background:var(--soft2)}.usee>summary .r{text-align:right;font-variant-numeric:tabular-nums}.usee>summary .t{color:var(--mute);font-size:12px}.usee>summary .c1{font-weight:700}
 .usel{width:100%;font-size:12px;margin:4px 0 10px;background:var(--soft2)}.usel th,.usel td{padding:6px 8px;white-space:nowrap}.usel td.note{white-space:normal;max-width:360px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}.usel tr.fail td{color:var(--danger,#e5484d)}
+
+/* 밝은 ↔ 어두운 화면 단추 */
+.thtog{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:var(--panel);color:var(--ink2);cursor:pointer;flex:none;transition:background .15s,color .15s,border-color .15s}
+.thtog:hover{color:var(--ink);border-color:var(--ctl);background:var(--soft2)}
+.thtog:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.thtog:not(.nav){position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.14)}
+.thtog.nav{width:34px;height:34px;border-color:transparent;background:transparent}

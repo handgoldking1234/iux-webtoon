@@ -1,3 +1,4 @@
+import SiteTheme from './SiteTheme';
 import Link from 'next/link';
 import './legal.css';
 import './landing.css';
@@ -164,6 +165,7 @@ export default async function Home() {
             <a href="#price" title="무료 및 유료 플랜">요금제</a>
           </nav>
           <span className="sp" />
+          <SiteTheme nav />
           {me ? (
             <>
               <a className="lp-txt mob" href="/read">웹툰 보기</a>
