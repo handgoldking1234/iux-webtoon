@@ -3639,8 +3639,19 @@ async function ezPack(e){const story=e.syn||'',nums=[...story.matchAll(/^\s*(\d+
  const rs=await SM.jsonAll(prompts),cuts=[];let title='';
  (rs||[]).forEach(r=>{const o=pkNorm(r);if(!title&&o.title)title=o.title;cuts.push(...o.cuts);});cuts.forEach((c,i)=>c.no=i+1);
  if(!cuts.length)throw{code:'invalid_json'};return{syn:'',title,cuts};}
+const STORY_CRAFT=`Story craft (apply all of it; never mention these rules in the answer):
+- Premise = an ordinary, specific Korean setting + ONE concrete strange rule or situation + a personal price. Be specific: a real-feeling job, place, object, time, amount of money. Specific beats vague.
+- Unless the creator asked for them, avoid stock ideas: reunion with a first love, a mysterious letter / app / phone number / mailbox, "the name on it was his own", a floor or room that does not exist, a keepsake of a dead grandparent, secret chaebol heir, regression / reincarnation / possession, "it was all a dream".
+- The lead wants one concrete thing in this episode, something concrete is in the way, and they make a choice that costs them. No passive leads who only watch things happen.
+- Show feeling through action, objects and subtext. No narration that explains emotions or the theme.
+- Any twist must be planted earlier (plant → payoff) and should change the meaning of an earlier moment, not come from nowhere.
+- Humor comes from character and situation, not random jokes. Give each character a distinct voice and a small contradiction.
+- One memorable visual image or object the reader will remember.`;
 async function ezRecommend(){if(!ezOk())return;const hint=(plan().idea||'').trim();EZ.busy=true;ezProg('스토리를 추천하는 중','서로 다른 이야기 3개를 떠올리는 중',15);
- try{const r=await SM.json(`You are a Korean webtoon story planner. Suggest 3 clearly different story ideas for a vertical-scroll webtoon, in Korean.${hint?` Take this note from the creator as inspiration: <<<${hint.slice(0,600)}>>>`:''} Vary the genre and the mood between the three. Answer JSON only: {"ideas":[{"title":"(제목 2-12자)","genre":"(장르 1-2개, · 로 구분)","story":"(3줄: 주인공과 상황 / 벌어지는 사건 / 궁금증을 남기는 끝. 줄바꿈으로 구분)"}]}`,{cache:false});
+ try{const r=await SM.json(`You are a Korean webtoon story planner. Suggest 3 clearly different story ideas for a vertical-scroll webtoon, in Korean.${hint?` Take this note from the creator as inspiration: <<<${hint.slice(0,600)}>>>`:''} Vary the genre and the mood between the three.
+${STORY_CRAFT}
+Work silently: brainstorm at least 8 premises, throw away the most predictable ones, and keep the 3 a webtoon editor would actually greenlight — each must have a clear irony or dilemma built into the premise, and must be drawable with few characters and locations.
+Answer JSON only: {"ideas":[{"title":"(제목 2-12자, 궁금해지는 제목)","genre":"(장르 1-2개, · 로 구분)","story":"(3줄: 구체적인 주인공과 그가 원하는 것 / 이 이야기만의 규칙이나 사건과 그 대가 / 주인공이 맞닥뜨리는 선택이나 딜레마. 줄바꿈으로 구분)"}]}`,{cache:false});
   const L=((r&&r.ideas)||[]).filter(x=>x&&x.story).slice(0,3).map(x=>({title:String(x.title||'').trim().slice(0,30),genre:String(x.genre||'').trim().slice(0,30),story:String(x.story).trim().slice(0,400)}));
   if(!L.length)throw{code:'invalid_json'};EZ.recs=L;txtAiUse(1);ezProgEnd();}catch(x){ezErr(x);}
  EZ.busy=false;ezRender();}
@@ -3650,6 +3661,7 @@ async function ezWrite(){const e=ezEp(),P=plan(),st=S.settings;if(!(P.idea||'').
  EZ.busy=true;EZ.live=false;ezProg(`${e.num}화 스토리를 쓰는 중`,need?'인물과 배경을 정하는 중':'앞 이야기를 읽는 중',need?20:8);
  try{const r=await ezAsk(`You are a veteran Korean webtoon writer. ${need?`From the creator's idea below, first decide the series basics (title, one-sentence logline, genre, 2-4 main characters each with a concrete visual look an image AI can draw, 1-3 key locations). Then write`:'Write'} the complete story of episode ${e.num} of this vertical-scroll webtoon in Korean, ready to be split into panels.
 ${DLG_CRAFT}
+${STORY_CRAFT}
 ${ezCtx(e)}
 The whole episode will be drawn in exactly ${ezN()} panels, so keep the story small enough to fit them${ezN()<=4?' (a 4-panel comic: 기-승-전-결, setup → development → twist → punchline)':''}. Story format — plain text, no markdown: ${ezScenes(ezN())} numbered scenes. Each scene starts with "N. " followed by one or two sentences of what we see (where, who, action, emotion). Under it put that scene's dialogue, one per line, as "- 이름: 대사"; narration as "- (나레이션) …". Some scenes have no dialogue. Keep dialogue short like real webtoon balloons. ${+e.num>1?'Continue naturally from the previous episodes.':'Open with a hook that makes the reader curious.'} ${ezN()<=4?'End with a punchline or a small twist.':'End on a cliffhanger.'}
 Answer JSON only: {${need?'"title":"(작품 제목 2-14자)","logline":"(한 문장)","genre":"(장르 1-2개, · 로 구분)","chars":[{"name":"","role":"(역할 · 나이)","pers":"(성격)","voice":"(말투)","look":"(외모: 머리 · 얼굴 · 체형을 그림 AI용으로 구체적으로)","outfit":"(고정 의상)"}],"locs":[{"name":"","desc":"(그림 AI용 장소 묘사)"}],':''}"ep_title":"(이번 화 제목 2-10자)","story":"1. …\\n- 이름: 대사\\n\\n2. …"}`,true);
