@@ -4499,7 +4499,13 @@ function ibarPos(c,el){const ib=el.querySelector('.ov .ibar.free');if(!ib)return
  let mode=below+th<=R.height-4?'down':above-th>=4?'up':'in';
  ib.classList.toggle('up',mode==='up');ib.classList.toggle('in',mode==='in');
  ib.style.left=clamp(cx,tw/2+6,Math.max(tw/2+6,R.width-tw/2-6))+'px';
- ib.style.top=(mode==='down'?below:mode==='up'?above:Math.max(8,Math.min(cy+bh,R.height)-th-24))+'px';if(QP.k)qpPlace();}
+ /* 칸 도구(아래 붙는 막대)와 겹치지 않게 그 위로 올리고, 화면 아래 도구 막대에 가리면 보이는 자리까지 끌어올려요 */
+ const ins=$('#insBar'),ir=ins&&ins.getBoundingClientRect(),lim=ir&&ir.height&&ir.top>0?ir.top-R.top-10:1e9,fb=ib.parentNode.querySelector('.sbbar.frbar');let top=mode==='down'?below:mode==='up'?above:Math.max(8,Math.min(cy+bh,R.height)-th-24);
+ if(fb){const fh=fb.getBoundingClientRect().height||40,nat=Math.min(R.height,(it.y+it.h)*R.height)-8,fbot=Math.max(Math.min(nat,lim),Math.min(nat,it.y*R.height+fh+8));fb.style.top=fbot+'px';
+  if(mode==='in')top=Math.max(8,fbot-fh-8-th);else if(mode==='down'&&top<fbot+4&&top+th>fbot-fh)top=fbot+12;}
+ else if(mode==='in')top=Math.max(8,Math.min(top,lim-th));
+ ib.style.top=top+'px';if(QP.k)qpPlace();}
+let _ibS=0;addEventListener('scroll',()=>{if(_ibS||!activeCut||!activeItem)return;_ibS=requestAnimationFrame(()=>{_ibS=0;const c=cutById(activeCut),el=c&&cardEls.get(c.id);if(el)ibarPos(c,el);});},true);
 /* 꼬리 끝 손잡이 자리 — 꼬리 끝이 말풍선 안에 묻혀 있으면 손잡이만 말풍선 바깥으로 꺼내 보여요(잡아 끌면 그 자리부터 꼬리가 나와요) */
 function tailHP(it,Wp,Hp){const t=it.tail,cx=it.x+it.w/2,cy=it.y+it.h/2,a=it.w/2||1e-6,b=it.h/2||1e-6;let ux=(t.x-cx)/a,uy=(t.y-cy)/b;const len=Math.hypot(ux,uy);if(len>=1.12||!Wp||!Hp)return{x:t.x,y:t.y,out:false};
  if(len<.05){ux=0;uy=1;}else{ux/=len;uy/=len;}let px=ux*a*Wp,py=uy*b*Hp;const pl=Math.hypot(px,py)||1,k=(pl+24)/pl;return{x:cx+ux*a*k,y:cy+uy*b*k,out:true};}
