@@ -168,7 +168,7 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .hb.sel{border:2px solid var(--accent);box-shadow:0 0 0 1.5px #000}
 .h-se{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #000;cursor:nwse-resize;touch-action:none}
 .hb:not(.sel) .h-se{display:none}
-.ht{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none}
+.ht{position:absolute;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none}.ht.in{border-style:dashed;border-width:3px;animation:htin 1.2s ease-in-out 2}@keyframes htin{50%{transform:scale(1.35)}}@media(prefers-reduced-motion:reduce){.ht.in{animation:none}}
 .ins{position:relative;display:flex;justify-content:center;gap:8px;align-items:center;height:56px}
 .ins>.btn{opacity:0;transition:opacity .15s}
 .ins:hover>.btn,.ins:focus-within>.btn,.ins>.btn.gapchip{opacity:1}
@@ -4495,15 +4495,18 @@ function renderOverlay(id){
 function ibarPos(c,el){const ib=el.querySelector('.ov .ibar.free');if(!ib)return;const it=c.items.find(i=>i.id===ib.dataset.ibar);if(!it)return;const R=ib.parentNode.getBoundingClientRect();if(!R.width)return;
  const cx=(it.x+it.w/2)*R.width,cy=(it.y+it.h/2)*R.height,hw=it.w*R.width/2,hh=it.h*R.height/2,a=(canRot(it)?(it.rot||0):0)*Math.PI/180,bh=Math.abs(hw*Math.sin(a))+Math.abs(hh*Math.cos(a));
  /* 아래 → 위 → 칸 안쪽 아래 순서로 보이는 자리를 찾아요 */
- const ibr=ib.getBoundingClientRect(),th=ibr.height||36,tw=ibr.width||200,tl=TAILED.has(it.type)&&it.tail&&it.tail.on,tyy=tl?it.tail.y*R.height:null,below=Math.max(cy+bh,tl?tyy+10:0)+12,above=Math.min(cy-bh,tl?tyy-10:1e9)-12;
+ const ibr=ib.getBoundingClientRect(),th=ibr.height||36,tw=ibr.width||200,tl=TAILED.has(it.type)&&it.tail&&it.tail.on,tyy=tl?tailHP(it,R.width,R.height).y*R.height:null,below=Math.max(cy+bh,tl?tyy+10:0)+12,above=Math.min(cy-bh,tl?tyy-10:1e9)-12;
  let mode=below+th<=R.height-4?'down':above-th>=4?'up':'in';
  ib.classList.toggle('up',mode==='up');ib.classList.toggle('in',mode==='in');
  ib.style.left=clamp(cx,tw/2+6,Math.max(tw/2+6,R.width-tw/2-6))+'px';
  ib.style.top=(mode==='down'?below:mode==='up'?above:Math.max(8,Math.min(cy+bh,R.height)-th-24))+'px';if(QP.k)qpPlace();}
+/* 꼬리 끝 손잡이 자리 — 꼬리 끝이 말풍선 안에 묻혀 있으면 손잡이만 말풍선 바깥으로 꺼내 보여요(잡아 끌면 그 자리부터 꼬리가 나와요) */
+function tailHP(it,Wp,Hp){const t=it.tail,cx=it.x+it.w/2,cy=it.y+it.h/2,a=it.w/2||1e-6,b=it.h/2||1e-6;let ux=(t.x-cx)/a,uy=(t.y-cy)/b;const len=Math.hypot(ux,uy);if(len>=1.12||!Wp||!Hp)return{x:t.x,y:t.y,out:false};
+ if(len<.05){ux=0;uy=1;}else{ux/=len;uy/=len;}let px=ux*a*Wp,py=uy*b*Hp;const pl=Math.hypot(px,py)||1,k=(pl+24)/pl;return{x:cx+ux*a*k,y:cy+uy*b*k,out:true};}
 function posOverlay(c){
  const el=cardEls.get(c.id);if(!el)return;setTimeout(()=>ibarPos(c,el),0);
  for(const n of el.querySelectorAll('.ov [data-item]')){const it=c.items.find(i=>i.id===n.dataset.item);if(!it)continue;
-  if(n.classList.contains('ht')){n.style.left=it.tail.x*100+'%';n.style.top=it.tail.y*100+'%';}
+  if(n.classList.contains('ht')){const R=n.parentNode.getBoundingClientRect(),h=tailHP(it,R.width,R.height);n.style.left=h.x*100+'%';n.style.top=h.y*100+'%';n.classList.toggle('in',h.out);n.title=h.out?'꼬리 끝 · 끌어서 꼬리를 꺼내요':'꼬리 끝';}
   else{n.style.left=it.x*100+'%';n.style.top=it.y*100+'%';n.style.width=it.w*100+'%';n.style.height=it.h*100+'%';n.style.transform=canRot(it)&&it.rot?`rotate(${it.rot}deg)`:'';
    if((it.type==='rect'||it.type==='image')&&n.querySelector('.erad')){const mw=n.parentNode.getBoundingClientRect().width||1,bw=it.w*mw,bh=n.getBoundingClientRect().height||bw;const Q=radsOf(it),CI={nw:0,ne:1,se:2,sw:3};
     for(const e of n.querySelectorAll('.erad')){const hh=e.dataset.h.slice(4),rd=Math.min(Q[CI[hh]]*mw/690,bw/2,bh/2),off=Math.min(Math.max(10,rd),bw/2,bh/2);e.style.left=hh.includes('w')?off+'px':(bw-off)+'px';e.style.top=hh.includes('n')?off+'px':(bh-off)+'px';}
@@ -7419,7 +7422,7 @@ function renderGOv(){
  ov.replaceChildren(...nodes);posGOv();
 }
 function posGOv(){for(const n of $$('#gOv [data-item]')){const it=G.items.find(i=>i.id===n.dataset.item);if(!it)continue;
- if(n.classList.contains('ht')){n.style.left=it.tail.x*100+'%';n.style.top=it.tail.y*100+'%';}else{n.style.left=it.x*100+'%';n.style.top=it.y*100+'%';n.style.width=it.w*100+'%';n.style.height=it.h*100+'%';n.style.transform=canRot(it)&&it.rot?`rotate(${it.rot}deg)`:'';}}}
+ if(n.classList.contains('ht')){const R=n.parentNode.getBoundingClientRect(),h=tailHP(it,R.width,R.height);n.style.left=h.x*100+'%';n.style.top=h.y*100+'%';n.classList.toggle('in',h.out);}else{n.style.left=it.x*100+'%';n.style.top=it.y*100+'%';n.style.width=it.w*100+'%';n.style.height=it.h*100+'%';n.style.transform=canRot(it)&&it.rot?`rotate(${it.rot}deg)`:'';}}}
 function renderGTab(){
  $$('#mGif [data-act=g-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===G.tab));
  $('#gSetPane').hidden=G.tab!=='set';$('#gTxtPane').hidden=G.tab!=='txt';
@@ -7831,7 +7834,7 @@ function dragItem(ev,it,mode,media,cb){
  /* 빈 컷의 칸: 위·아래로 늘리면 여백은 그대로 두고 컷 높이가 같이 늘어나요 (Ctrl은 컷 높이 고정) */
  const fc=it.frame&&(mode==='n'||mode==='s')?((ep()?.cuts||[]).find(k=>k.items.includes(it))):null;
  const FS=fc&&fc.kind==='blank'?{c:fc,H0:fc.h,items:fc.items.map(q=>({q,y:q.y,h:q.h,ty:q.tail&&q.tail.y}))}:null;
- const o={x:it.x,y:it.y,w:it.w,h:it.h,tx:it.tail.x,ty:it.tail.y,rad:it.rad||0,radQ:it.type==='rect'||it.type==='image'?radsOf(it):null};let moved=false;const grp0=(cb.group||[]).map(g=>({it:g,x:g.x,y:g.y,tx:g.tail&&g.tail.x,ty:g.tail&&g.tail.y}));
+ const o={x:it.x,y:it.y,w:it.w,h:it.h,tx:it.tail.x,ty:it.tail.y,rad:it.rad||0,radQ:it.type==='rect'||it.type==='image'?radsOf(it):null};let moved=false;if(mode==='tail'&&it.tail){const h=tailHP(it,r.width,r.height);if(h.out){o.tx=h.x;o.ty=h.y;}}const grp0=(cb.group||[]).map(g=>({it:g,x:g.x,y:g.y,tx:g.tail&&g.tail.x,ty:g.tail&&g.tail.y}));
  const mv=e=>{let dx=(e.clientX-sx)/r.width,dy=(e.clientY-sy)/r.height;
   if(!moved){if(Math.abs(e.clientX-sx)+Math.abs(e.clientY-sy)<3)return;if(cb.hist)pushHist();moved=true;}
   if(mode==='move'){let AX=0;if(e.shiftKey){if(Math.abs(e.clientX-sx)>=Math.abs(e.clientY-sy)){dy=0;AX=1;}else{dx=0;AX=2;}}it.x=clamp(o.x+dx,-o.w*.6,1-o.w*.4);it.y=clamp(o.y+dy,-o.h*.6,1-o.h*.4);it.tail.x=o.tx+(it.x-o.x);it.tail.y=o.ty+(it.y-o.y);{const hbx=ev.target.closest('.hb'),gl=hbx&&hbx.parentNode;if(e.shiftKey&&gl){const sg=magnet(it,((ep()?.cuts||[]).find(k=>k.items.includes(it))||{items:[]}).items.filter(q=>q!==it&&!q.hide&&!grp0.some(g=>g.it===q)),8/r.width,8/r.height);if(AX===1)sg.dy=0;if(AX===2)sg.dx=0;if(sg.dx||sg.dy){it.x+=sg.dx;it.y+=sg.dy;it.tail.x+=sg.dx;it.tail.y+=sg.dy;}magGuides(gl,sg);}else if(gl)magGuides(gl,null);}
