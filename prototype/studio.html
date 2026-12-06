@@ -5152,7 +5152,46 @@ function contiFullText(e){const P=(e.pack&&e.pack.cuts)||[],L=e.cuts.filter(c=>c
  return head+'\n'+src.map(c=>`#${c.no} ${c.scene}`+(c.fx?`\n- 그림 속 효과: ${c.fx}`:'')+(c.notes?`\n- 그림 속 글씨: ${c.notes}`:'')+(c.lines.length?'\n'+c.lines.map(l=>{const t=String(l.text).replace(/\s*\n\s*/g,' / '),ty=l.type||'말풍선';return ty==='말풍선'?`${l.who||'인물'}: ${t}`:['나레이션','자막','소개','방송'].includes(ty)||/^효과음/.test(ty)?`${/^효과음/.test(ty)?'효과음':ty}: ${t}`:`${l.who||'인물'}(${ty==='생각'?'속마음':ty}): ${t}`;}).join('\n'):'')+(c.prompt?`\n프롬프트: ${c.prompt.replace(/\s*\n\s*/g,' ')}`:'')).join('\n\n')+'\n';}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="conti-copy"],[data-act="conti-dl"]');if(!b)return;ev.stopPropagation();ev.preventDefault();const e=(typeof wkEp==='function'&&$('#mWork')&&wkEp())||ep(),t=e&&e.kind!=='cover'?contiFullText(e):'';if(!t){toast('이 화에는 아직 콘티가 없어요');return;}
  if(b.dataset.act==='conti-copy')copyTx(t,`${e.num}화 콘티 전체를 복사했어요 · 장면 · 대사 · 이미지 프롬프트`);else{saveFile(`${filePre()}_ep${pad(e.num,2)}_conti.md`,new Blob([t],{type:'text/markdown'}));}},true);
-const contiBtns=()=>`<span class="contix"><button type="button" class="btn sm ghost" data-act="conti-copy" title="이 화의 장면 · 대사 · 이미지 프롬프트를 한 번에 복사해요">${ic('copy',12)}콘티 전체 복사</button><button type="button" class="btn sm ghost" data-act="conti-dl" title="같은 내용을 .md 파일로 받아요 · 「기획안 가져오기」로 다시 불러올 수 있어요">${ic('dl',12)}파일로 받기</button></span>`;
+const contiBtns=()=>`<span class="contix"><button type="button" class="btn sm ghost" data-act="conti-copy" title="이 화의 장면 · 대사 · 이미지 프롬프트를 한 번에 복사해요">${ic('copy',12)}콘티 전체 복사</button><button type="button" class="btn sm ghost" data-act="conti-dl" title="같은 내용을 .md 파일로 받아요 · 「기획안 가져오기」로 다시 불러올 수 있어요">${ic('dl',12)}파일로 받기</button><button type="button" class="btn sm ghost" data-act="conti-put" title="받은 콘티를 밖에서 고친 뒤 다시 넣어요 · 번호가 같은 컷의 장면 · 대사 · 프롬프트를 바꿔요">${ic('up',12)}콘티 넣기</button></span>`;
+/* 콘티 넣기 — 「콘티 전체 복사 · 파일로 받기」로 받은 글을 고쳐서 다시 넣기. 번호(#n)가 같은 컷을 찾아 장면 · 대사 · 프롬프트를 바꾸고, 없는 번호는 새 컷으로 넣어요. 그림은 건드리지 않아요 */
+function contiRead(text){const fx=new Map(),nt=new Map(),rest=[];let cur=null;
+ String(text||'').replace(/\r/g,'').split('\n').forEach(raw=>{const l=raw.trim();const h=l.match(/^(?:[-*•]\s*)?(?:\*\*)?(?:S\s*)?#\s*(\d+)\b/i);if(h&&!/^##/.test(l))cur=+h[1];
+  const a=l.match(/^[-*•]?\s*\(?\s*그림\s*속\s*효과\s*[:：]\s*(.+?)\)?$/),b=l.match(/^[-*•]?\s*\(?\s*그림\s*속\s*글씨\s*[:：]\s*(.+?)\)?$/);
+  if(a&&cur!=null){fx.set(cur,a[1].trim());return;}if(b&&cur!=null){nt.set(cur,b[1].trim());return;}rest.push(raw);});
+ const cuts=impCuts(rest).map(c=>({no:c.no,scene:c.scene,prompt:c.prompt,fx:fx.get(c.no)||'',notes:nt.get(c.no)||'',lines:c.lines.map(l=>{const w=String(l.who||'').trim();if(['소개','방송'].includes(w))return {who:'',type:w,text:l.text};if(w==='위압')return {who:'',type:'위압',text:l.text};return {who:w==='인물'?'':w,type:l.type,text:String(l.text).replace(/\s+\/\s+/g,'\n')};})}));
+ const seen=new Set();return pkNorm({cuts:cuts.filter(c=>c.no&&!seen.has(c.no)&&seen.add(c.no))}).cuts;}
+function contiDiff(e,cuts){const key=t=>dlgNorm(t).replace(/\//g,'');let same=0,chg=0,add=0,txt=0;
+ cuts.forEach(pc=>{const c=e.cuts.find(k=>k.sb&&+k.sb.no===+pc.no);if(!c){add++;return;}const B=balOf(c).slice().sort((a,b)=>(a.y-b.y)||(a.x-b.x)).map(x=>key(x.text)).sort().join('|'),N=pc.lines.map(l=>key(l.text)).sort().join('|');const dl=B!==N;
+  const sq=t=>String(t||'').replace(/\s+/g,' ').trim(),df=sq(c.sb.scene)!==sq(pc.scene)||sq(c.sb.notes)!==sq(pc.notes)||(pc.prompt&&sq(c.sb.prompt)!==sq(pc.prompt))||(c.sb.fx||'')!==(pc.fx||'');
+  pc._dl=dl;if(dl)txt++;if(dl||df)chg++;else same++;});return {same,chg,add,txt};}
+function contiPut(e,cuts){const d=contiDiff(e,cuts);verMark('콘티 넣기 전');const W=S.settings.width||690;let first=null;
+ mutate(()=>{const P=e.pack=e.pack&&e.pack.cuts?e.pack:{syn:e.syn||'',title:e.title||'',cuts:[]};
+  cuts.forEach(pc=>{const dl=pc._dl;delete pc._dl;let c=e.cuts.find(k=>k.sb&&+k.sb.no===+pc.no);const rows=()=>{const t=pkSbText({pack:{cuts:[pc]}});return parseScript(t).rows.filter(r=>r.n===+pc.no);};
+   if(c){const o=c.sb;o.scene=pc.scene;o.notes=pc.notes||'';if(pc.prompt){o.prompt=pc.prompt;o.ok=true;}if((o.fx||'')!==(pc.fx||''))sbFxSet(c,pc.fx||'');
+    if(dl){const B=new Set(balOf(c));c.items=(c.items||[]).filter(x=>!B.has(x)).concat(pc.lines.length?placeRows(c,rows()):[]);if(!first)first=c;}baseCache.delete(c.id);sigs.delete(c.id);}
+   else{const sbs=e.cuts.filter(k=>k.sb),prev=sbs.filter(k=>+k.sb.no<+pc.no).sort((a,b)=>b.sb.no-a.sb.no)[0],ref=prev||sbs[0];c=blankCut();Object.assign(c,{h:ref?(ref.sb.pad?Math.max(240,ref.h-(ref.sb.pad.t||0)-(ref.sb.pad.b||0)):ref.h):Math.round(W*4/3),color:'#f2f0ec',name:`콘티 S#${pc.no}`,sb:{no:pc.no,scene:pc.scene,notes:pc.notes||'',ok:!!pc.prompt,prompt:pc.prompt||'',img:null,fit:'cover'}});
+    c.items=pc.lines.length?placeRows(c,rows()):[];if(pc.fx)sbFxSet(c,pc.fx);if(sbAiryOn(sbs.length+1))cutAiry(c,pc.size||'');e.cuts.splice(prev?e.cuts.indexOf(prev)+1:e.cuts.length,0,c);if(!first)first=c;}
+   const i=P.cuts.findIndex(x=>+x.no===+pc.no),old=i>=0?P.cuts[i]:null,nx=Object.assign({},old||{},pc,{prompt:pc.prompt||(old&&old.prompt)||'',dir:(old&&old.dir)||pc.dir,size:pc.size||(old&&old.size)||''});
+   nx.lines=pc.lines.map(l=>{const o=old&&(old.lines||[]).find(x=>x.text===l.text);return Object.assign({},l,{who:l.who||(o&&o.who)||'',pos:(o&&o.pos)||l.pos||''});});if(i>=0)P.cuts[i]=nx;else P.cuts.push(nx);});
+  P.cuts.sort((a,b)=>a.no-b.no);P.at=Date.now();});
+ renderAll();if($('#mWork')&&typeof wkRender==='function')wkRender();if($('#mAiImg')&&!$('#mAiImg').hidden&&typeof stuRender==='function')try{stuRender();}catch(_){}
+ if(first)requestAnimationFrame(()=>{const f=cardEls.get(first.id);if(f)f.scrollIntoView({block:'center',behavior:'smooth'});});return d;}
+function contiPutOpen(){const e=(typeof wkEp==='function'&&$('#mWork')&&wkEp())||ep();if(!e||e.kind==='cover'){toast('콘티를 넣을 회차를 먼저 골라 주세요');return;}let m=$('#mCput');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mCput';m.style.zIndex=1300;
+ m.innerHTML=`<div class="sheet impsheet" role="dialog" aria-modal="true" aria-labelledby="cputT"><div class="imphd"><h3 id="cputT">${e.num}화 콘티 넣기</h3><button class="btn icon ghost" data-cput="x" aria-label="닫기">${ic('x',16)}</button></div>
+ <p class="sub">「콘티 전체 복사 · 파일로 받기」로 받은 글을 고친 뒤 여기에 넣으면, <b>번호(#1, #2 …)가 같은 컷</b>의 장면 · 대사 · 프롬프트를 바꿔요. 그림은 그대로 두고, 대사가 바뀐 컷만 말풍선을 새로 놓아요.</p>
+ <div class="impway"><button class="btn sm" data-cput="file">${ic('up',13)}파일 열기 <small>md · txt</small></button><button class="btn sm" data-cput="now" title="지금 콘티를 그대로 불러와 여기서 바로 고쳐요">${ic('copy',13)}지금 콘티 불러오기</button></div>
+ <textarea id="cputTx" rows="12" spellcheck="false" placeholder="#1 새벽, 좁은 방 — 지혜가 합격 조회 버튼 앞에서 숨을 멈춘다&#10;- 그림 속 효과: 빛&#10;자막: 새벽 · 고시원 방&#10;오지혜: …합격이다!&#10;오지혜(속마음): 드디어…&#10;프롬프트: Korean webtoon, …&#10;&#10;#2 …"></textarea>
+ <div class="impprev" id="cputPrev" aria-live="polite"></div>
+ <div class="foot"><span class="note" style="margin-right:auto">넣기 전 상태는 「기록」에 남아요</span><button class="btn" data-cput="x">취소</button><button class="btn pri" data-cput="go" disabled>넣기</button></div><input type="file" id="cputFile" hidden accept=".txt,.md,.markdown,text/plain,text/markdown"></div>`;
+ document.body.appendChild(m);const tx=$('#cputTx');let T=0,cuts=[];const upd=()=>{cuts=contiRead(tx.value);const d=cuts.length?contiDiff(e,cuts):null,go=m.querySelector('[data-cput="go"]');go.disabled=!d||!(d.chg+d.add);
+  $('#cputPrev').innerHTML=!tx.value.trim()?'':!cuts.length?'<b>컷을 찾지 못했어요</b><br>컷마다 <code>#1 장면 설명</code>처럼 번호로 시작해 주세요.':`<b>읽은 컷 ${cuts.length}개</b><br>바뀌는 컷 <b>${d.chg}</b>${d.txt?` (대사가 바뀌어 말풍선을 새로 놓는 컷 ${d.txt})`:''} · 새로 넣는 컷 <b>${d.add}</b> · 그대로인 컷 ${d.same}${d.chg+d.add?'':'<br>바뀐 내용이 없어요.'}`;};
+ tx.addEventListener('input',()=>{clearTimeout(T);T=setTimeout(upd,250);});const close=()=>m.remove();
+ m.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();close();}});
+ $('#cputFile').addEventListener('change',async ev=>{const f=ev.target.files[0];if(!f)return;try{tx.value=await f.text();upd();}catch(_){toast('파일을 읽지 못했어요');}ev.target.value='';});
+ m.addEventListener('click',ev=>{if(ev.target===m){close();return;}const b=ev.target.closest('[data-cput]');if(!b)return;const a=b.dataset.cput;if(a==='x')close();else if(a==='file')$('#cputFile').click();else if(a==='now'){tx.value=contiFullText(e)||'';upd();if(!tx.value)toast('이 화에는 아직 콘티가 없어요');}
+  else if(a==='go'){upd();if(!cuts.length)return;const d=contiPut(e,cuts);close();toast(`콘티를 넣었어요 · 바뀐 컷 ${d.chg}${d.txt?` (말풍선 새로 놓음 ${d.txt})`:''} · 새 컷 ${d.add} · 되돌리려면 왼쪽 「기록」`,5000);}});
+ setTimeout(()=>tx.focus(),30);}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="conti-put"]');if(!b)return;ev.stopPropagation();ev.preventDefault();contiPutOpen();},true);
 /* AI 표지 그림 — 고른 표지 · 썸네일 칸의 비율에 맞춰, 작품 기획으로 설명을 채워 「AI 이미지 만들기」를 열어요 */
 var COVAI=null;
 function coverAiText(c){const P=plan(),st=S.settings,CH=(st.sbCharList||[]).filter(x=>x.name),d=dims(c),wide=d.W0/d.H0>1.25,tall=d.H0/d.W0>1.25,main=CH.slice(0,2),loc=(st.locs||[])[0];
