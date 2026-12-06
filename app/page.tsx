@@ -177,7 +177,6 @@ export default async function Home() {
             <>
               <a className="lp-txt mob" href="/read">웹툰 보기</a>
               <Link className="lp-txt" href="/login">로그인</Link>
-              <a className="lp-pill" href="/studio">무료로 시작하기</a>
             </>
           )}
         </div>
