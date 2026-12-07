@@ -827,7 +827,7 @@ body:has(.modal:not([hidden]),#ed:not([hidden])) .coach{display:none}
 /* AI로 한 화 만들기 (쉬운 흐름) */
 #mEasy{z-index:110}
 .ezsheet{width:min(720px,100%);height:min(88dvh,820px);display:flex;flex-direction:column;padding:0;overflow:hidden}
-.ezhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 8px}.ezhd h3{margin:0;font-size:17px;display:flex;align-items:center;gap:6px}
+.ezhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px 8px}.ezhd h3{margin:0;font-size:17px;display:flex;align-items:center;gap:6px}.ezhd{justify-content:flex-start}.ezhd .ezsp{flex:1}.mkseg{display:inline-flex;flex:none;gap:2px;padding:3px;border-radius:999px;background:var(--panel2)}.mkseg button{border:0;background:transparent;height:26px;padding:0 12px;border-radius:999px;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;white-space:nowrap}.mkseg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .ezsteps{display:flex;align-items:center;gap:6px;padding:0 18px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .ezst{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px 0 6px;border:0;border-radius:999px;background:none;font:inherit;font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer}
 .ezst i{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--line);color:var(--ink);font-style:normal;font-size:11px;font-weight:700}
@@ -3010,11 +3010,20 @@ function wkChecks(e){const L=e.cuts.filter(c=>c.sb),PK=((e.pack||{}).cuts)||[],n
 function wkStat(e){const st=pkStat(e),L=e?e.cuts.filter(c=>c.sb):[],n=L.length,C=(S.settings.sbCharList||[]).filter(c=>c.name),lo=(S.settings.locs||[]).filter(l=>l.name),tx=e?e.cuts.filter(c=>(c.items||[]).some(i=>!i.frame&&(i.text||'').trim())).length:0;
  return{rvok:L.filter(c=>c.sb.rv==='ok').length,rvfix:L.filter(c=>c.sb.rv==='fix').length,ln:st?((e.pack||{}).cuts||[]).filter(c=>(c.lines||[]).length).length:0,syn:!!(e&&(e.syn||'').trim()),pk:st,sbn:n,pr:L.filter(c=>c.sb.prompt).length,im:L.filter(sbHasImg).length,tx,ch:C.length,cho:C.filter(c=>(c.refs||[]).length).length,lo:lo.length,loo:lo.filter(l=>(l.refs||[]).length).length};}
 function wkDone(k,w){return k==='syn'?w.syn:k==='sb'?w.sbn>0:k==='ch'?(w.ch>0&&w.cho===w.ch):k==='img'?(w.sbn>0&&w.im===w.sbn):k==='rv'?(w.sbn>0&&w.rvok===w.sbn):w.tx>0;}
+/* 화 만들기는 하나 — 「간단히」(이야기 → 스토리 → 그림 3단계)와 「자세히」(6단계)를 같은 회차에서 오가요. 마지막에 쓴 보기를 기억해요 */
+function mkMode(){try{return localStorage.getItem('wcs-make-mode')==='full'?'full':'easy';}catch(_){return 'easy';}}
+function mkSet(v){try{localStorage.setItem('wcs-make-mode',v);}catch(_){}}
+function mkSeg(cur){return `<span class="mkseg" role="group" aria-label="보기 방식">${[['easy','간단히','이야기 → 스토리 → 그림 · 3단계로 빠르게'],['full','자세히','스토리 · 컷 구성 · 시트 · 이미지 · 대사 · 검수를 하나씩']].map(([k,l,t])=>`<button type="button" data-mk="${k}" aria-pressed="${cur===k}" title="${t}">${l}</button>`).join('')}</span>`;}
+function makeOpen(o){o=o||{};const mode=o.mode||(o.sec?'full':mkMode());if(mode==='full')wkOpen(o.sec||null,o.ep||null);else ezOpen({ep:o.ep||null,step:o.step});}
+function mkSwitch(to){const ez=$('#mEasy'),wk=$('#mWork');mkSet(to);
+ if(to==='full'&&ez){if(EZ.busy){toast('만드는 중이에요 · 끝난 뒤에 바꿀 수 있어요');return;}const e=ezEp(),sec=EZ.step===3?'img':'syn';ezClose();wkOpen(sec,e&&e.id);}
+ else if(to==='easy'&&wk){const e=wkEp(),id=e&&e.id,story=!!(e&&(e.syn||'').trim()),cuts=!!(e&&ezHasCuts(e)),step=WK.sec==='syn'?(story?2:1):cuts?3:story?2:1;wkClose();ezOpen({ep:id,step});}}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mk]');if(!b)return;ev.stopPropagation();ev.preventDefault();if(b.getAttribute('aria-pressed')==='true')return;mkSwitch(b.dataset.mk);},true);
 function mTabs(cur){return `<span class="mtabs" role="tablist" aria-label="작업 화면">${[['plan','list','작품 기획'],['work','wand','화 만들기']].map(([k,i,l])=>`<button type="button" role="tab" data-mtab="${k}" aria-selected="${cur===k}">${ic(i,15)}${l}</button>`).join('')}</span>`;}
 function mTabGo(k){if(k==='work'){if($('#mWork'))return;const id=PLEPV.id;$('#mPlan')?.remove();wkOpen(null,id);}else{if($('#mPlan'))return;PLEPV.id=WK.ep;$('#mWork')?.remove();planOpen(PLT||'ep');}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mtab]');if(!b)return;ev.stopPropagation();ev.preventDefault();mTabGo(b.dataset.mtab);},true);
 function wkOpen(sec,epId){if(epId)WK.ep=epId;if(sec)WK.sec=sec;$('#mPlan')&&planClose();let m=$('#mWork');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mWork';document.body.appendChild(m);
- m.innerHTML=`<div class="sheet plsheet wksheet" role="dialog" aria-modal="true" aria-labelledby="wkT"><div class="plhd"><h3 id="wkT">${mTabs('work')}</h3><div class="wkeps" id="wkEps"></div><button class="btn icon ghost" data-wkx aria-label="닫기">${ic('x',16)}</button></div><div class="plbody"><nav class="pltabs" id="wkTabs" aria-label="제작 단계"></nav><div class="plmain wkmain" id="wkMain"></div></div></div>`;
+ m.innerHTML=`<div class="sheet plsheet wksheet" role="dialog" aria-modal="true" aria-labelledby="wkT"><div class="plhd"><h3 id="wkT">${mTabs('work')}</h3>${mkSeg('full')}<div class="wkeps" id="wkEps"></div><button class="btn icon ghost" data-wkx aria-label="닫기">${ic('x',16)}</button></div><div class="plbody"><nav class="pltabs" id="wkTabs" aria-label="제작 단계"></nav><div class="plmain wkmain" id="wkMain"></div></div></div>`;
  m.addEventListener('click',wkClick);m.addEventListener('click',plClick);m.addEventListener('input',plInput);m.addEventListener('change',wkChange);
  m.addEventListener('keydown',ev=>{if(ev.key==='Escape'&&!$('#mConfirm')&&!$('#mLib')&&!$('#mAiImg')){ev.stopPropagation();wkClose();}});
  $('#wkMain').addEventListener('scroll',wkSpy,{passive:true});wkRender();setTimeout(()=>wkGo(WK.sec,false),0);}
@@ -3661,7 +3670,7 @@ function ezRender(){const m=$('#mEasy');if(!m)return;const e=ezEp(),P=plan(),st=
   <p class="note">「그림 그리기」를 누르면 주인공 캐릭터 시트를 먼저 만들고, 빈 컷에 그림을 차례로 넣어요. 시작하기 전에 몇 장을 쓰는지 알려 드려요. 다른 그림 AI를 쓰려면 프롬프트를 복사해 가세요.</p>
   <ol class="ezcuts">${rows.map(r=>`<li><div class="ezc1"><b>S#${esc(String(r.no))}</b><span>${esc(r.scene||'')}</span></div>${r.lines.length?`<ul>${r.lines.map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`:''}${r.prompt?`<details><summary>이미지 프롬프트</summary><p>${esc(r.prompt)}</p><button type="button" class="btn sm ghost" data-ez="cp1" data-v="${esc(String(r.no))}">${ic('copy',12)}복사</button></details>`:''}</li>`).join('')}</ol>`;
   foot=`<button type="button" class="btn ghost" data-ez="step" data-v="2">← 스토리</button><span class="ezsp"></span><button type="button" class="btn" data-ez="next">${(+e.num||0)+1}화 만들기</button><button type="button" class="btn pri" data-ez="close">원고 보기</button>`;}
- m.innerHTML=`<div class="sheet ezsheet" role="dialog" aria-modal="true" aria-labelledby="ezT"><div class="ezhd"><h3 id="ezT">${ic('wand',16)} AI로 한 화 만들기</h3><button type="button" class="btn icon ghost" data-ez="close" aria-label="닫기">${ic('x',16)}</button></div><div class="ezsteps">${steps}</div><div class="ezbody">${body}</div><p class="ainote">${ic('info',12)}생성형 AI 기반 기능이에요 · 만든 글과 그림은 AI 결과물이라 틀릴 수 있고, 저작권은 사람이 고치거나 만든 부분에만 생겨요</p><div class="ezfoot">${foot}</div></div>`;}
+ m.innerHTML=`<div class="sheet ezsheet" role="dialog" aria-modal="true" aria-labelledby="ezT"><div class="ezhd"><h3 id="ezT">${ic('wand',16)} ${esc(String(e.num))}화 만들기</h3>${mkSeg('easy')}<span class="ezsp"></span><button type="button" class="btn icon ghost" data-ez="close" aria-label="닫기">${ic('x',16)}</button></div><div class="ezsteps">${steps}</div><div class="ezbody">${body}</div><p class="ainote">${ic('info',12)}생성형 AI 기반 기능이에요 · 만든 글과 그림은 AI 결과물이라 틀릴 수 있고, 저작권은 사람이 고치거나 만든 부분에만 생겨요</p><div class="ezfoot">${foot}</div></div>`;}
 function ezInput(ev){const t=ev.target;if(t.id==='ezNs'){const n=Math.round(+t.value);if(n>=2&&n<=80){S.settings.ezCuts=n;save();ezRender();}return;}if(t.id==='ezN'){const n=Math.round(+t.value);if(n>=2&&n<=80){S.settings.ezCuts=n;save();const u=$('#mEasy .ezuse');if(u)u.innerHTML=ezUseLine(n);document.querySelectorAll('#mEasy .ezsize').forEach(b=>{if(b.dataset.v)b.setAttribute('aria-pressed','false');else b.classList.add('on');});}return;}if(t.id==='ezIdea')plan().idea=t.value;else if(t.id==='ezStory'){if(EZ.live)return;ezEp().syn=t.value;}else return;clearTimeout(EZ.t);EZ.t=setTimeout(save,500);}
 function ezOk(){if(!SM){toast('이 주소에는 AI가 연결돼 있지 않아요 · AI가 연결된 주소에서 열어 주세요');return false;}if(!txtAi().left){paywall('txt');return false;}return true;}
 function ezErr(x){ezProgEnd();EZ.live=false;toast((SM_ERR[x&&x.code]||'AI가 답하지 못했어요')+' · 사용 횟수는 줄지 않았어요');}
@@ -3793,7 +3802,7 @@ async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
 async function ezNext(){const e=ezEp(),n=(+e.num||0)+1;let x=S.episodes.find(y=>y.kind!=='cover'&&+y.num===n);
  if(!x){x={id:uid(),num:n,title:`${n}화`,cuts:[]};mutate(()=>{S.episodes.push(x);});}
  switchEp(x.id);EZ.ep=x.id;EZ.recs=[];EZ.step=ezHasCuts(x)?3:(x.syn||'').trim()?2:1;ezRender();if(EZ.step===1&&(plan().idea||'').trim())await ezWrite();}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezopen]');if(b){ev.preventDefault();ezOpen();}});
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezopen]');if(b){ev.preventDefault();mkSet('easy');ezOpen();}});
 function aiImgLbl(left){const W=window.__WB;if(W&&W.boot&&(W.boot.aiNeed==='login'||W.boot.aiNeed==='setup'))return `로그인하면 맛보기 <b>${AI_FREE}</b>장`;if(left>9000)return '이미지 제한 없음';return `맛보기 <b>${left}</b>/${AI_FREE}장`;}
 /* 그림 크게 보기 (캐릭터 시트 · 배경 · 참고 이미지) */
 function imgPeek(k,cap){const u=urlOf(k);if(!u){toast('그림을 불러오지 못했어요');return;}const w=document.createElement('div');w.className='peek';w.setAttribute('role','dialog');w.setAttribute('aria-label',cap||'그림 보기');
@@ -3995,7 +4004,7 @@ async function sbAct(act,b){
  switch(act){
   case'sb-open':openSb();break;
   case'sb-apply':sbApply();break;
-  case'wk-open':wkOpen(b.dataset.sec||null,b.dataset.ep||null);break;
+  case'wk-open':makeOpen({sec:b.dataset.sec||null,ep:b.dataset.ep||null});break;
   case'wk-epadd':wkAddEp();break;
   case'wk-plan':{const id=WK.ep;wkClose();planOpen('ep',id);break;}
   case'wk-rv':{const c=cutById(b.dataset.cid);if(!c||!c.sb)break;c.sb.rv=c.sb.rv===b.dataset.v?null:b.dataset.v;save();wkRender();renderEps();break;}
@@ -7912,7 +7921,7 @@ function navPanel(n){
   return `<div class="npanel">${SG}<p class="note" style="padding:0 14px">인물 · 화풍 참고 이미지는 「기획」 탭으로 옮겼어요. 컷 · 말풍선 · 글자 추가는 아래 도구 막대에 있어요.</p></div>`;
  }
  if(n==='ai'){const e=ep();const nudge=planFill()<2?`<button class="plnudge" data-act="go-plan">${ic('list',15)}<span><b>작품 기획이 비어 있어요</b><small>로그라인 · 인물 · 화풍을 채우면 AI 콘티 · 그림이 더 정확해져요</small></span></button>`:'';
-  const quick=`<button class="aiquick" data-ezopen>${ic('wand',15)}<span><b>AI로 한 화 만들기</b><small>이야기 → 스토리 → 컷 · 말풍선 → 그림을 차례로 만들어요</small></span></button><button class="aiquick" data-act="sb-aiimg">${ic('wand',15)}<span><b>콘티 없이 이미지만 만들기</b><small>설명 · 인물 · 배경 · 샷을 골라 바로 그려요</small></span></button>`;
+  const quick=`<button class="aiquick" data-act="sb-aiimg">${ic('wand',15)}<span><b>콘티 없이 이미지만 만들기</b><small>설명 · 인물 · 배경 · 샷을 골라 바로 그려요</small></span></button>`;
   if(!e||e.kind==='cover')return `<div class="npanel">${nudge}<div class="sec"><h2>화 만들기</h2><p class="note">회차를 고르면 스토리 → 콘티 → 이미지 → 대사 순서로 만들 수 있어요.</p></div>${quick}</div>`;
   const sbL=e.cuts.filter(c=>c.sb),sbn=sbL.length,syn=!!(e.syn||'').trim(),tx=e.cuts.filter(c=>(c.items||[]).some(i=>!i.frame&&(i.text||'').trim())).length,q=txtAi();
   const eps=S.episodes.filter(x=>x.kind!=='cover').sort((a,b)=>a.num-b.num),ix=eps.indexOf(e),pv=ix>0?eps[ix-1]:null;
@@ -7933,7 +7942,7 @@ function navPanel(n){
    ['img','이미지',w.sbn?`이미지 ${w.im}/${w.sbn} · 프롬프트 ${w.pr}/${w.sbn}`:'콘티 컷을 만들면 시작해요',bar(w.im,w.sbn)],
    ['dlg','대사',w.ln?`말풍선 넣은 컷 ${Math.min(w.tx,w.ln)}/${w.ln}`:`말풍선 넣은 컷 ${w.tx}`,bar(Math.min(w.tx,w.ln||w.tx),w.ln||w.tx||1)],
    ['rv','검수',w.sbn?`승인 ${w.rvok}/${w.sbn}${w.rvfix?` · 수정 필요 ${w.rvfix}`:''}`:'컷을 만들면 시작해요',bar(w.rvok,w.sbn)]];
-  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 화 만들기</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}화 만들기 열기</button>
+  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 화 만들기</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}화 만들기 열기</button><p class="note" style="margin:6px 0 0">열면 위에서 <b>간단히</b>(3단계) · <b>자세히</b>(6단계)를 바꿀 수 있어요. 어느 쪽에서 고쳐도 같은 회차예요.</p>
    <div class="wkprog">${rows.map(([k,l,t,b],i)=>`<button class="wkpc${wkDone(k,w)?' ok':''}" data-act="wk-open" data-sec="${k}"><span class="wkn">${wkDone(k,w)?ic('check',11):i+1}</span><span class="wkpt"><b>${l}</b><small>${t}</small>${b}</span><i class="plsrgo">${ic('arrow',12)}</i></button>`).join('')}</div></div>${quick}</div>`;}
 
 
