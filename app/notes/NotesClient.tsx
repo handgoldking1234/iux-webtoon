@@ -130,7 +130,7 @@ export default function NotesClient() {
   const addLine = () => {
     const t = line.trim();
     if (!t) return;
-    const title = t.split(/[.!?\n]/)[0].slice(0, 20);
+    const title = t.split(/[.!?,\n]/)[0].slice(0, 20).trim();
     add([{ title, body: { line: t } }]); setLine(''); say('노트에 담았어요');
   };
 
