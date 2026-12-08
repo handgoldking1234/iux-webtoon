@@ -1455,7 +1455,7 @@ body.home-on .app{visibility:hidden}
 .wnew{border:1.5px dashed #cfcfcf;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:100%;color:var(--muted);font-weight:700;font-size:13.5px}
 .wnew .plus{width:44px;height:44px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center}
 .wnew:hover{border-color:var(--accent);color:#13863c}
-.hgrid:not(.list) .wnew{min-height:240px}
+.hgrid:not(.list) .wnew{min-height:240px}.wnote{text-decoration:none;text-align:center;padding:0 14px}.wnote .plus{background:#f5b301}.wnote small{font-weight:500;font-size:12px;color:var(--muted)}
 .hgrid.list{display:flex;flex-direction:column;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
 .hgrid.list .wcard{display:flex;align-items:center;border:0;border-bottom:1px solid var(--line);border-radius:0;box-shadow:none}
 .hgrid.list .wcard:last-child{border-bottom:0}
@@ -1879,6 +1879,7 @@ body.reader .coach{display:none}
   <a class="hbrand" href="/" title="바로웹툰 소개 · 요금제"><i class="mark" data-ic="logo"></i><span>바로웹툰</span></a>
   <button class="hnav" data-h="nav" data-v="all"><i data-ic="book"></i>모든 작품<small id="hNAll"></small></button>
   <button class="hnav" data-h="nav" data-v="star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>즐겨찾기<small id="hNStar"></small></button>
+  <a class="hnav" href="/notes"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>아이디어 노트</a>
   <div class="hsub">상태</div>
   <div id="hSts"></div>
   <div class="hsub">즐겨찾기</div>
@@ -1886,7 +1887,7 @@ body.reader .coach{display:none}
   <div class="hgo"><div class="hsub">바로웹툰</div><a class="hnav" href="/read"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재관 둘러보기</a><a class="hnav" href="/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>소개 · 요금제</a></div>
  </aside>
  <main class="hmain">
-  <div class="hhead"><a class="hbrand hmob" href="/" title="바로웹툰 소개 · 요금제" aria-label="바로웹툰 소개 · 요금제" style="padding:0"><i class="mark" data-ic="logo"></i></a><h1 id="hTitle">모든 작품</h1><span style="flex:1"></span><a class="hlink hmob" href="/read" title="연재관 둘러보기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재</a><span class="acctslot"></span></div>
+  <div class="hhead"><a class="hbrand hmob" href="/" title="바로웹툰 소개 · 요금제" aria-label="바로웹툰 소개 · 요금제" style="padding:0"><i class="mark" data-ic="logo"></i></a><h1 id="hTitle">모든 작품</h1><span style="flex:1"></span><a class="hlink hmob" href="/notes" title="아이디어 노트"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>노트</a><a class="hlink hmob" href="/read" title="연재관 둘러보기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재</a><span class="acctslot"></span></div>
   <div class="hbar"><span class="cnt" id="hCnt"></span><span style="flex:1"></span>
    <label class="hsearch"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="hQ" placeholder="작품 검색" aria-label="작품 검색"></label>
    <select class="hsel" id="hSort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날짜순</option><option value="name">이름순</option></select>
@@ -4848,7 +4849,22 @@ $('#eps').addEventListener('keydown',ev=>{if(!ev.target.closest('.ep.edit'))retu
 $('#eps').addEventListener('dblclick',ev=>{const r=ev.target.closest('.ep[data-act=ep-go]');if(r){epEdit=r.dataset.ep;renderEps();}});
 /* 주소에 지금 연 작품 · 회차를 적어 둬요 — 새로 고침 · 즐겨찾기 · 다른 기기에서 같은 화면이 열려요 (만든 계정만 열 수 있어요) */
 function urlSync(){try{if(location.protocol==='file:')return;const u=new URL(location.href),home=!$('#home').hidden;if(WID&&!home){u.searchParams.set('w',WID);const e=ep();if(e&&e.kind!=='cover'&&e.num!=null)u.searchParams.set('ep',e.num);else u.searchParams.delete('ep');}else{u.searchParams.delete('w');u.searchParams.delete('ep');}if(u.href!==location.href)history.replaceState(null,'',u);}catch(_){}}
-async function urlOpen(){try{const q=new URLSearchParams(location.search),w=q.get('w');if(!w)return;if(!WI.some(x=>x.id===w)){toast('이 주소의 작품은 만든 계정에서만 열 수 있어요');urlSync();return;}const n=q.get('ep');await openWork(w);const e=n&&S.episodes.find(x=>x.kind!=='cover'&&String(x.num)===n);if(e&&e.id!==S.cur)switchEp(e.id);else urlSync();}catch(_){}}
+/* 아이디어 노트(/notes)에서 「이 아이디어로 웹툰 만들기」 — 새 작품을 만들고 기획 · 인물 · 스토리를 채운 채 화 만들기를 열어요 */
+async function ideaImport(){let d=null;try{d=JSON.parse(localStorage.getItem('wcs-idea-handoff')||'null');localStorage.removeItem('wcs-idea-handoff');}catch(_){}
+ try{history.replaceState(null,'',location.pathname);}catch(_){}
+ if(!d||!d.at||Date.now()-d.at>30*60e3){toast('가져올 아이디어를 찾지 못했어요 · 노트에서 다시 눌러 주세요');return;}
+ await newWork();closeModals();const st=S.settings,P=plan(),e=S.episodes.find(x=>x.kind!=='cover')||ep(),t=String(d.title||'').trim().slice(0,40);
+ mutate(()=>{if(t){st.workTitle=t;const w=$('#wTitle');if(w)w.value=t;}
+  if(d.idea)P.idea=String(d.idea).trim();if(d.logline)P.logline=String(d.logline).trim();
+  if(d.genre){P.genre=String(d.genre).trim();P.genres=P.genre.split(/\s*[·,]\s*/).filter(Boolean).slice(0,3);}
+  if(d.twist&&!(P.story||'').trim())P.story=`반전: ${String(d.twist).trim()}`;
+  const L=st.sbCharList=st.sbCharList||[];(Array.isArray(d.chars)?d.chars:[]).forEach(c=>{const nm=String((c&&c.name)||'').trim();if(!nm||L.some(x=>x.name===nm))return;const o={id:uid(),name:nm,refs:[]};['role','pers','look','outfit'].forEach(k=>{if(c[k])o[k]=String(c[k]).trim();});L.push(o);});st.sbChars=sbCharsText(L);
+  const n=Math.round(+d.n);if(n>=2&&n<=80)st.ezCuts=n;
+  if(e&&String(d.story||'').trim()){e.syn=String(d.story).trim();e.synAi=e.syn;}});
+ if(typeof lpmSync==='function')try{lpmSync();}catch(_){}
+ renderAll();save();const w=WI.find(x=>x.id===WID);if(w&&t){w.title=t;await worksSave();}
+ mkSet('easy');ezOpen({ep:e&&e.id,step:(e&&(e.syn||'').trim())?2:1});toast('아이디어 노트에서 가져왔어요 · 스토리를 확인하고 「컷 만들기」를 눌러 주세요',5000);}
+async function urlOpen(){try{const q=new URLSearchParams(location.search),w=q.get('w');if(q.get('idea')){await ideaImport();return;}if(!w)return;if(!WI.some(x=>x.id===w)){toast('이 주소의 작품은 만든 계정에서만 열 수 있어요');urlSync();return;}const n=q.get('ep');await openWork(w);const e=n&&S.episodes.find(x=>x.kind!=='cover'&&String(x.num)===n);if(e&&e.id!==S.cur)switchEp(e.id);else urlSync();}catch(_){}}
 function switchEp(id){if(!S.episodes.find(e=>e.id===id))return;popsClose();S.cur=id;activeCut=null;activeItem=null;selected.clear();renderAll();save();$('#stage').scrollTop=0;urlSync();}
 
 /* ---------------- 인스펙터 ---------------- */
@@ -8227,7 +8243,7 @@ function renderHome(){
   <div class="wth" style="--wc:${wCol(w)}">${w.thumb?`<img src="${w.thumb}" alt="">`:`<span class="ph">${ic('book',36)}</span>`}<span class="wbadge st-${wSt(w)}">${wStL(wSt(w))}</span><button class="wbtn wstar${w.star?' on':''}" data-h="star" data-id="${w.id}" aria-label="${w.star?'즐겨찾기 빼기':'즐겨찾기'}" title="${w.star?'즐겨찾기 빼기':'즐겨찾기'}">${w.star?star:starO}</button></div>
   <div class="wmeta"><span class="wic" style="background:${wCol(w)}">${ic('book',13)}</span><div class="wtx"><b>${esc(w.title)}</b><small><span class="wbadge wbi st-${wSt(w)}">${wStL(wSt(w))}</span>${ago(w.updated)} · ${w.eps||0}화 · ${w.cuts||0}컷</small></div>
   <button class="wbtn" data-h="more" data-id="${w.id}" aria-label="더 보기" title="이름 · 색 · 상태 · 복제 · 삭제" aria-haspopup="menu">⋯</button></div></div>`;
- const nw=HV.nav==='all'&&!HV.q?`<button class="wcard wnew" data-h="new"><span class="plus">${ic('plus',22)}</span>새 작품 만들기</button>`:'';
+ const nw=HV.nav==='all'&&!HV.q?`<button class="wcard wnew" data-h="new"><span class="plus">${ic('plus',22)}</span>새 작품 만들기</button><a class="wcard wnew wnote" href="/notes"><span class="plus"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg></span>아이디어 노트에서 시작<small>이야기 씨앗을 모으고 골라서 키워요</small></a>`:'';
  g.innerHTML=L.length||nw?nw+L.map(card).join(''):`<div class="hempty">${HV.q?'찾는 작품이 없어요.':'즐겨찾기한 작품이 없어요.'}</div>`;
  $$('#home [data-ic]').forEach(e=>{if(!e.firstChild)e.innerHTML=ic(e.dataset.ic,e.classList.contains('mark')?16:16);});
 }
