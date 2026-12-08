@@ -7,7 +7,7 @@ import { Logo } from '@/components';
 import { testReady } from '@/lib/test-accounts';
 import LoginForm from './LoginForm';
 
-export const metadata = { title: '로그인' };
+export const metadata = { title: '로그인', robots: { index: false, follow: true } };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string; mode?: string; error?: string }> }) {
   const sp = await searchParams;

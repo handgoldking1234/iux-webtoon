@@ -1,5 +1,7 @@
 # 바로웹툰 (IUX Webtoon)
 
+**[webtoon.iux.kr](https://webtoon.iux.kr) — AI로 바로 만드는 나만의 웹툰**
+
 기획부터 콘티 · AI 이미지 · 말풍선까지, 웹툰 한 화를 한 곳에서 만드는 편집기.
 
 - **스택**: Next.js 15 (App Router) · Supabase (Auth · Postgres · Storage) · Vercel

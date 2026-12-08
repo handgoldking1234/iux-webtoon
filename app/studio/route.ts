@@ -41,6 +41,6 @@ export async function GET(req: Request) {
   }
   const json = JSON.stringify(boot).replace(/</g, '\\u003c');
   return new NextResponse(cache.replace('__WB_BOOT_JSON__', json), {
-    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
+    headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex, follow' },
   });
 }

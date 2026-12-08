@@ -405,3 +405,6 @@ html:has(.lp){scroll-behavior:smooth;scroll-padding-top:64px}
   .lp-foot .top{flex-direction:column;align-items:flex-start}
   .lp-foot nav{gap:16px}
 }
+
+/* 화면에는 안 보이고 검색 로봇 · 화면 읽기 프로그램에만 읽혀요 (제목에 서비스 이름을 담으려고) */
+.lp-sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
