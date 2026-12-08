@@ -3228,7 +3228,7 @@ function sbApply(){
  const SEL=selCuts();if(SBo.where==='sel'&&SEL.length&&target&&target.kind!=='cover'){
   const m=Math.min(SEL.length,P.nums.length),extra=cuts.slice(m);
   mutate(()=>{SEL.slice(0,m).forEach((c,i)=>{const n=P.nums[i],o=c.sb||{};c.sb={...o,no:n,scene:P.scenes.get(n)||'',notes:P.notes.get(n)||'',ok:!!(o.prompt||pkP(n)),prompt:o.prompt||pkP(n),img:IMG.get(n)||o.img||null,fit:o.fit||'cover'};
-    if(c.kind==='blank'&&!o.no&&(!c.color||c.color==='#ffffff'))c.color='#f2f0ec';if(by.has(n))c.items=[...(c.items||[]),...placeRows(c,by.get(n))];{const pc=PKC.find(y=>+y.no===n);if(pc&&pc.fx)sbFxSet(c,pc.fx);if(!c.sb.img&&sbAiryOn(P.nums.length))cutAiry(c,pc&&pc.size||'');}baseCache.delete(c.id);sigs.delete(c.id);});
+    if(c.kind==='blank'&&!o.no&&(!c.color||c.color==='#ffffff'))c.color='#f2f0ec';{const B=new Set(balOf(c));c.items=(c.items||[]).filter(x=>!B.has(x)&&(x.frame||x.aiT==null||!String(x.text||'').trim()));if(by.has(n))c.items=[...c.items,...placeRows(c,by.get(n))];}{const pc=PKC.find(y=>+y.no===n);if(pc&&pc.fx)sbFxSet(c,pc.fx);if(!c.sb.img&&sbAiryOn(P.nums.length))cutAiry(c,pc&&pc.size||'');}baseCache.delete(c.id);sigs.delete(c.id);});
    if(extra.length){const at=target.cuts.indexOf(SEL[SEL.length-1])+1;target.cuts.splice(at,0,...extra);}target.script=txt;});
   $('#mSb').hidden=true;renderAll();
   toast(`고른 ${m}컷에 콘티를 넣었어요${extra.length?` · 남는 ${extra.length}장면은 새 컷으로 넣었어요`:''}${SEL.length>m?` · ${SEL.length-m}컷은 장면이 모자라 그대로예요`:''}`);if(typeof setNav==='function')setNav('ai');return;}
@@ -4004,7 +4004,10 @@ async function sbAct(act,b){
  const e=ep(),c=activeCut&&cutById(activeCut);
  switch(act){
   case'sb-open':openSb();break;
-  case'sb-apply':sbApply();break;
+  case'sb-apply':{/* 고른 컷에 넣을 때 그 컷에 이미 있는 말풍선 · 글자는 지우고 새로 놓아요(겹치지 않게) */
+   const SEL=SBo.where==='sel'?selCuts():[],nb=SEL.slice(0,sbSummary().nums.length).reduce((t,c)=>t+balOf(c).length,0);
+   if(nb&&!(await confirmBox({title:`고른 컷의 말풍선 ${nb}개를 바꿀까요?`,body:'고른 컷에 있던 말풍선 · 자막 · 효과음을 지우고, 콘티 대사로 새로 놓아요. 그림은 그대로예요. 되돌리려면 실행 취소(Ctrl+Z)를 누르세요.',ok:'바꿔서 넣기',danger:false})))break;
+   sbApply();break;}
   case'wk-open':makeOpen({sec:b.dataset.sec||null,ep:b.dataset.ep||null});break;
   case'wk-epadd':wkAddEp();break;
   case'wk-plan':{const id=WK.ep;wkClose();planOpen('ep',id);break;}
