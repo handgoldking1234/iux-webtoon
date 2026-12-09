@@ -19,6 +19,24 @@ const madeOf = (x: Idea) => Date.parse(x.created_at || '') || x.body.at || 0;
 const when = (t: number) => { if (!t) return ''; const d = new Date(t), n = new Date(); return d.toDateString() === n.toDateString() ? `${d.getHours()}:${String(d.getMinutes()).padStart(2, '0')}` : `${d.getFullYear() !== n.getFullYear() ? `${d.getFullYear()}. ` : ''}${d.getMonth() + 1}. ${d.getDate()}.`; };
 const bodyText = (b: Body) => [b.line, b.logline && b.logline !== b.line ? b.logline : ''].filter(Boolean).join('\n');
 
+
+/* 아이콘 — Lucide 모양 그대로 */
+const PATHS: Record<string, string> = {
+  pin: '<line x1="12" x2="12" y1="17" y2="22"/><path d="M5 17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24Z"/>',
+  star: '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+  trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
+  max: '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  min: '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>',
+  x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+  list: '<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>',
+  check: '<path d="M20 6 9 17l-5-5"/>',
+  pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
+  plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+};
+function Ic({ n, size = 16, fill = false }: { n: string; size?: number; fill?: boolean }) {
+  return <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
+}
+
 type Filter = 'all' | 'star' | 'made' | 'none' | `cat:${string}`;
 
 /* ───────── 화면 ───────── */
@@ -210,15 +228,15 @@ export default function NotesClient() {
           <button className="nt-btn pri nt-write" onClick={blank}>+ 새 아이디어</button>
           <nav className="nt-nav">
             {navItems.map(([k, l]) => (
-              <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}><span className="nt-ni" aria-hidden>{k === 'all' ? '≡' : k === 'star' ? '★' : '✓'}</span>{l}<i>{counts[k] || 0}</i></button>
+              <button key={k} aria-pressed={filter === k} onClick={() => setFilter(k)}><span className="nt-ni"><Ic n={k === 'all' ? 'list' : k === 'star' ? 'star' : 'check'} size={15} /></span>{l}<i>{counts[k] || 0}</i></button>
             ))}
           </nav>
-          <div className="nt-cath"><b>카테고리</b><button className="nt-mini" onClick={() => setNewCat('')} aria-label="카테고리 추가" title="카테고리 추가">+</button></div>
+          <div className="nt-cath"><b>카테고리</b><button className="nt-mini" onClick={() => setNewCat('')} aria-label="카테고리 추가" title="카테고리 추가"><Ic n="plus" size={15} /></button></div>
           <nav className="nt-nav">
             {cats.map((c) => (
               <div key={c.name} className="nt-catrow">
                 <button aria-pressed={filter === `cat:${c.name}`} onClick={() => setFilter(`cat:${c.name}`)}><span className="nt-dot" style={{ background: c.color }} />{c.name}<i>{counts[`cat:${c.name}`] || 0}</i></button>
-                <span className="nt-catact"><button className="nt-mini" onClick={() => renameCat(c.name)} aria-label={`${c.name} 이름 바꾸기`} title="이름 바꾸기">✎</button><button className="nt-mini" onClick={() => removeCat(c.name)} aria-label={`${c.name} 지우기`} title="지우기">✕</button></span>
+                <span className="nt-catact"><button className="nt-mini" onClick={() => renameCat(c.name)} aria-label={`${c.name} 이름 바꾸기`} title="이름 바꾸기"><Ic n="pencil" size={13} /></button><button className="nt-mini" onClick={() => removeCat(c.name)} aria-label={`${c.name} 지우기`} title="지우기"><Ic n="x" size={14} /></button></span>
               </div>
             ))}
             {newCat !== null && (
@@ -286,11 +304,11 @@ export default function NotesClient() {
                       <li key={x.id} className={`nt-item${on ? ' on' : ''}`} draggable onDragStart={() => { drag.current = x.id; }} onDragOver={(e) => e.preventDefault()}
                         onDrop={() => { const from = drag.current; drag.current = null; if (from && from !== x.id) move(from, x.id); }}>
                         <button className="nt-open" onClick={() => setOpen(x.id)} aria-label={`${x.title || '제목 없음'} 열기`}>
-                          <b className="nt-t">{x.body.pin && <span className="nt-pin" aria-label="고정">📌</span>}{x.title || '제목 없음'}</b>
+                          <b className="nt-t">{x.body.pin && <span className="nt-pin" aria-label="고정" title="맨 위에 고정"><Ic n="pin" size={13} /></span>}{x.title || '제목 없음'}</b>
                           <span className="nt-x">{bodyText(x.body) || (x.body.story ? x.body.story.slice(0, 300) : '내용 없음')}</span>
                           <span className="nt-f">{x.grp && <><span className="nt-dot" style={{ background: catColor(x.grp) }} />{x.grp} · </>}{when(atOf(x))}{x.body.story ? ' · 스토리 있음' : ''}{x.body.made ? ' · 웹툰으로 만듦' : ''}</span>
                         </button>
-                        <button className={`nt-star${x.star ? ' on' : ''}`} aria-pressed={x.star} aria-label={x.star ? '중요 빼기' : '중요 표시'} onClick={() => patch(x.id, (y) => ({ ...y, star: !y.star }), true)}>★</button>
+                        <button className={`nt-star${x.star ? ' on' : ''}`} aria-pressed={x.star} aria-label={x.star ? '중요 빼기' : '중요 표시'} onClick={() => patch(x.id, (y) => ({ ...y, star: !y.star }), true)}><Ic n="star" size={16} fill={x.star} /></button>
                       </li>
                     );
                   })}
@@ -373,15 +391,15 @@ function Editor({ it, cats, modal, saving, onClose, onPatch, onRemove, onAddCat,
   const sheet = (
     <div className={`nt-ed${modal ? ' nt-sheet' : ''}${big ? ' big' : ''}`} role={modal ? 'dialog' : 'region'} aria-modal={modal || undefined} aria-label="아이디어 보기 · 고치기">
       <div className="nt-edbar">
-        {modal && <button className="nt-ib" onClick={() => setBig(!big)} aria-label={big ? '창 줄이기' : '창 크게'} title={big ? '창 줄이기' : '창 크게'}>{big ? '⤡' : '⤢'}</button>}
+        {modal && <button className="nt-ib" onClick={() => setBig(!big)} aria-label={big ? '창 줄이기' : '창 크게'} title={big ? '창 줄이기' : '창 크게'}><Ic n={big ? 'min' : 'max'} /></button>}
         <span className="nt-sp" />
-        <button className={`nt-ib${it.star ? ' on star' : ''}`} onClick={() => onPatch((x) => ({ ...x, star: !x.star }))} aria-pressed={it.star} title="중요" aria-label="중요">★</button>
-        <button className={`nt-ib${b.pin ? ' on' : ''}`} onClick={() => setB({ pin: !b.pin })} aria-pressed={!!b.pin} title="맨 위에 고정" aria-label="맨 위에 고정">📌</button>
+        <button className={`nt-ib${it.star ? ' on star' : ''}`} onClick={() => onPatch((x) => ({ ...x, star: !x.star }))} aria-pressed={it.star} title="중요" aria-label="중요"><Ic n="star" size={17} fill={it.star} /></button>
+        <button className={`nt-ib${b.pin ? ' on' : ''}`} onClick={() => setB({ pin: !b.pin })} aria-pressed={!!b.pin} title="맨 위에 고정" aria-label="맨 위에 고정"><Ic n="pin" size={17} fill={!!b.pin} /></button>
         <select className="nt-edcat" value={it.grp} onChange={(e) => pickCat(e.target.value)} aria-label="카테고리">
           <option value="">카테고리 없음</option>{cats.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}<option value="__new">+ 새 카테고리</option>
         </select>
-        <button className="nt-ib" onClick={onRemove} title="지우기" aria-label="지우기">🗑</button>
-        {modal && <button className="nt-ib" onClick={onClose} disabled={busy} title="닫기" aria-label="닫기">✕</button>}
+        <button className="nt-ib" onClick={onRemove} title="지우기" aria-label="지우기"><Ic n="trash" size={17} /></button>
+        {modal && <button className="nt-ib" onClick={onClose} disabled={busy} title="닫기" aria-label="닫기"><Ic n="x" size={18} /></button>}
       </div>
       <div className="nt-edbody">
         <div className="nt-edmeta">
