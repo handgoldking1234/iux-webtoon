@@ -161,3 +161,8 @@
  .nt-sf{flex-direction:column;align-items:stretch;padding-bottom:max(12px,env(safe-area-inset-bottom))}
  .nt-sf .nt-btn{width:100%}
 }
+
+/* 담기 · AI 추천 버튼은 같은 크기로 */
+.nt-new .nt-row>.nt-btn,.nt-new .nt-ai>.nt-btn{width:124px;height:42px;flex:none}
+.nt-aihint{display:block;margin-top:6px;text-align:right;color:var(--faint);font-size:12px}
+@media(max-width:760px){.nt-new .nt-row>.nt-btn,.nt-new .nt-ai>.nt-btn{width:100%}.nt-new .nt-ai input{min-width:0;flex-basis:100%}}

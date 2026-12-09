@@ -241,9 +241,9 @@ export default function NotesClient() {
             </div>
             <div className="nt-ai">
               <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="주제나 장르 (선택) 예) 편의점 스릴러, 반려견 코미디" aria-label="추천 주제" onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) recommend(); }} />
-              <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'}>{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 받는 중</> : 'AI 추천 10개'}</button>
-              <small>글 AI 1회</small>
+              <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천 10개'}</button>
             </div>
+            <small className="nt-aihint">AI 추천은 한 번에 글 AI 1회를 써요</small>
           </section>
 
           {recs.length > 0 && (
