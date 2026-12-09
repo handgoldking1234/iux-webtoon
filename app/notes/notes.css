@@ -4,7 +4,7 @@
 .nt-brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);text-decoration:none;font-size:15px}
 .nt-brand i{display:flex;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;align-items:center;justify-content:center}
 .nt-top h1{margin:0;font-size:15px;font-weight:700;color:var(--mute);flex:1;white-space:nowrap}
-.nt-wrap{max-width:880px;margin:0 auto;padding:18px 16px 80px;display:flex;flex-direction:column;gap:14px}
+.nt-wrap{max-width:none;margin:0;padding:18px clamp(16px,2.5vw,32px) 80px;display:flex;flex-direction:column;gap:14px}
 .nt-info{margin:0;padding:10px 14px;border-radius:12px;background:var(--noteSoft);color:var(--noteText);font-size:13px}
 .nt-info a{color:inherit;font-weight:700}
 .nt-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
@@ -45,7 +45,7 @@
 .nt-tabs button i{font-style:normal;font-size:11.5px;opacity:.65}
 .nt-tabs input{margin-left:auto;width:160px;height:34px;padding:0 12px;border-radius:999px}
 .nt-empty{text-align:center;color:var(--mute);padding:40px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.nt-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.nt-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
 .nt-idea{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .nt-idea:hover{border-color:var(--ctl)}
 .nt-ih{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
