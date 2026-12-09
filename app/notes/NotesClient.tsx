@@ -32,6 +32,10 @@ const PATHS: Record<string, string> = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   pencil: '<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>',
   plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
+  book: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  read: '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+  home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
 };
 function Ic({ n, size = 16, fill = false }: { n: string; size?: number; fill?: boolean }) {
   return <svg viewBox="0 0 24 24" width={size} height={size} fill={fill ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden dangerouslySetInnerHTML={{ __html: PATHS[n] }} />;
@@ -224,7 +228,14 @@ export default function NotesClient() {
 
       <div className="nt-body">
         {/* 왼쪽 — 새 아이디어 · 모아 보기 · 카테고리 */}
-        <aside className="nt-side" aria-label="아이디어 분류">
+        <aside className="nt-side" aria-label="메뉴">
+          {/* 작업실(작품 목록)과 같은 왼쪽 메뉴 */}
+          <a href="/" className="nt-sbrand" title="바로웹툰 소개 · 요금제"><i><Logo size={18} /></i>바로웹툰</a>
+          <nav className="nt-nav nt-app" aria-label="바로웹툰">
+            <a href="/studio"><span className="nt-ni"><Ic n="book" size={16} /></span>모든 작품</a>
+            <a href="/notes" aria-current="page"><span className="nt-ni"><Ic n="bulb" size={16} /></span>아이디어 노트</a>
+          </nav>
+          <div className="nt-sdiv" />
           <button className="nt-btn pri nt-write" onClick={blank}>+ 새 아이디어</button>
           <nav className="nt-nav">
             {navItems.map(([k, l]) => (
@@ -246,6 +257,13 @@ export default function NotesClient() {
             )}
             <button aria-pressed={filter === 'none'} onClick={() => setFilter('none')}><span className="nt-dot none" />카테고리 없음<i>{counts.none || 0}</i></button>
           </nav>
+          <div className="nt-sfoot">
+            <div className="nt-cath"><b>바로웹툰</b></div>
+            <nav className="nt-nav nt-app">
+              <a href="/read"><span className="nt-ni"><Ic n="read" size={16} /></span>연재관 둘러보기</a>
+              <a href="/"><span className="nt-ni"><Ic n="home" size={16} /></span>소개 · 요금제</a>
+            </nav>
+          </div>
         </aside>
 
         <main className="nt-main">

@@ -178,3 +178,19 @@
 .nt-edbody:has(.nt-growbox[open]) .nt-growbox{margin-top:12px}
 .nt-growbox .nt-f{align-items:stretch;overflow:visible;text-overflow:clip;color:var(--mute)}
 .nt-growbox .nt-f>.nt-seg,.nt-growbox .nt-f>.nt-btn{align-self:flex-start}
+
+/* 왼쪽 메뉴 — 작업실 작품 목록과 같은 모양 (PC에서는 위쪽 막대 대신) */
+@media(min-width:761px){
+ .nt-top{display:none}
+ .nt-body{min-height:100vh}
+ .nt-side{top:0;max-height:100vh;min-height:100vh}
+ .nt-split .nt-rows,.nt-pane{top:16px}
+}
+.nt-sbrand{display:flex;align-items:center;gap:9px;padding:4px 8px 14px;font-weight:800;font-size:16px;color:var(--ink);text-decoration:none}
+.nt-sbrand i{display:flex;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center}
+.nt-app a{display:flex;align-items:center;gap:9px;height:38px;padding:0 10px;border-radius:9px;color:var(--ink2);font-size:13.5px;font-weight:600;text-decoration:none}
+.nt-app a:hover{background:var(--soft)}
+.nt-app a[aria-current=page]{background:var(--accSoft);color:var(--accText)}
+.nt-sdiv{height:1px;background:var(--line);margin:10px 4px 12px}
+.nt-sfoot{margin-top:auto;padding-top:12px;border-top:1px solid var(--line)}
+.nt-sfoot .nt-cath{margin-top:4px}
