@@ -1,101 +1,163 @@
-/* 아이디어 노트 — 편집기와 같은 색(밝게 · 어둡게)을 써요 */
+/* 아이디어 노트 — 편집기와 같은 색(밝게 · 어둡게)을 써요. 네이버 메모처럼 왼쪽 분류 + 그리드/리스트 + 바로 고치는 창 */
 .nt-page{min-height:100vh;background:var(--bg);color:var(--ink);font-family:var(--f);font-size:14px;line-height:1.55}
 .nt-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:10px max(16px,env(safe-area-inset-left));background:var(--panel);border-bottom:1px solid var(--line)}
 .nt-brand{display:flex;align-items:center;gap:8px;font-weight:800;color:var(--ink);text-decoration:none;font-size:15px}
 .nt-brand i{display:flex;width:30px;height:30px;border-radius:9px;background:var(--acc);color:#fff;align-items:center;justify-content:center}
 .nt-top h1{margin:0;font-size:15px;font-weight:700;color:var(--mute);flex:1;white-space:nowrap}
-.nt-wrap{max-width:none;margin:0;padding:18px clamp(16px,2.5vw,32px) 80px;display:flex;flex-direction:column;gap:14px}
+.nt-body{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:calc(100vh - 57px)}
+.nt-sp{flex:1}
+.nt-page textarea,.nt-page input,.nt-page select{font:inherit;color:var(--ink);background:var(--soft2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
+.nt-page textarea:focus,.nt-page input:focus,.nt-page select:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
+
+/* 왼쪽 분류 */
+.nt-side{position:sticky;top:57px;align-self:start;max-height:calc(100vh - 57px);overflow:auto;padding:16px 12px;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;gap:6px;box-sizing:border-box;min-height:calc(100vh - 57px)}
+.nt-write{width:100%;height:42px;margin-bottom:8px}
+.nt-nav{display:flex;flex-direction:column;gap:2px}
+.nt-nav button,.nt-catrow>button{display:flex;align-items:center;gap:9px;width:100%;height:36px;padding:0 10px;border:0;border-radius:9px;background:transparent;color:var(--ink2);font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.nt-nav button:hover{background:var(--soft)}
+.nt-nav button[aria-pressed=true]{background:var(--accSoft);color:var(--accText)}
+.nt-nav button i{margin-left:auto;font-style:normal;font-size:12px;color:var(--faint);font-weight:500}
+.nt-ni{width:16px;text-align:center;color:var(--mute)}
+.nt-cath{display:flex;align-items:center;justify-content:space-between;margin:14px 6px 4px;font-size:12.5px;color:var(--mute)}
+.nt-mini{width:26px;height:26px;border:0;border-radius:7px;background:transparent;color:var(--mute);font:inherit;font-size:14px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.nt-mini:hover{background:var(--soft);color:var(--ink)}
+.nt-catrow{position:relative;display:flex;align-items:center}
+.nt-catact{position:absolute;right:4px;display:none}
+.nt-catrow:hover .nt-catact,.nt-catrow:focus-within .nt-catact{display:flex}
+.nt-catrow:hover>button i,.nt-catrow:focus-within>button i{visibility:hidden}
+.nt-catnew{padding:2px 4px}.nt-catnew input{width:100%;height:34px;padding:0 10px;font-size:13px;box-sizing:border-box}
+.nt-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}
+.nt-dot.none{background:transparent;border:1.5px dashed var(--faint);width:7px;height:7px}
+
+/* 오른쪽 */
+.nt-main{min-width:0;padding:18px clamp(16px,2.5vw,32px) 80px;display:flex;flex-direction:column;gap:14px}
+.nt-main>.nt-new,.nt-main>.nt-info,.nt-main>.nt-recs{width:100%;max-width:880px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 .nt-info{margin:0;padding:10px 14px;border-radius:12px;background:var(--noteSoft);color:var(--noteText);font-size:13px}
 .nt-info a{color:inherit;font-weight:700}
 .nt-card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px}
-.nt-card h2{margin:0 0 10px;font-size:15px}
+.nt-card h2{margin:0 0 10px;font-size:15px}.nt-card h2 small{font-weight:500;color:var(--mute);font-size:12.5px}
 .nt-hd{display:flex;align-items:center;gap:6px}.nt-hd h2{margin:0}
-.nt-sp{flex:1}
 .nt-sub{margin:4px 0 10px;color:var(--mute);font-size:12.5px}
 .nt-row{display:flex;gap:8px;align-items:flex-start}
-.nt-page textarea,.nt-page input,.nt-page select{font:inherit;color:var(--ink);background:var(--soft2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;min-width:0}
-.nt-page textarea:focus,.nt-page input:focus,.nt-page select:focus{outline:2px solid var(--acc);outline-offset:-1px;border-color:transparent}
 .nt-row textarea,.nt-row input{flex:1;resize:vertical}
 .nt-ai{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .nt-ai input{flex:1;min-width:200px}
 .nt-ai small{color:var(--faint);font-size:12px}
-.nt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--ctl);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.nt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--ctl);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none;box-sizing:border-box}
 .nt-btn:hover:not(:disabled){border-color:var(--ink2)}
 .nt-btn:disabled{opacity:.45;cursor:default}
 .nt-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
 .nt-btn.ghost{border-color:transparent;background:transparent}
 .nt-btn.ghost:hover:not(:disabled){background:var(--soft)}
 .nt-btn.sm{height:30px;padding:0 11px;font-size:12.5px}
-.nt-btn.icon{width:36px;padding:0}
 .nt-btn.big{height:46px;padding:0 22px;font-size:15px}
 .nt-spin{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ntspin .8s linear infinite;display:inline-block}
 @keyframes ntspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.nt-spin{animation-duration:2s}}
 .nt-pill{display:inline-flex;align-items:center;height:22px;padding:0 9px;border-radius:999px;background:var(--soft);color:var(--ink2);font-size:11.5px;font-weight:600;white-space:nowrap}
-.nt-pill.ok{background:var(--accSoft);color:var(--accText)}
 .nt-recs ul{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .nt-recs li{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--soft2)}
 .nt-recs li>div{flex:1;min-width:0}
 .nt-recs b{font-size:14.5px;margin-right:6px}
 .nt-recs p{margin:4px 0 2px}
 .nt-recs small{color:var(--mute);font-size:12px}
-.nt-tabs{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.nt-tabs button{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 13px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
-.nt-tabs button[aria-pressed=true]{background:var(--inv);color:var(--invInk);border-color:var(--inv)}
-.nt-tabs button i{font-style:normal;font-size:11.5px;opacity:.65}
-.nt-tabs input{margin-left:auto;width:160px;height:34px;padding:0 12px;border-radius:999px}
-.nt-empty{text-align:center;color:var(--mute);padding:40px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
-.nt-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px}
-.nt-idea{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
-.nt-idea:hover{border-color:var(--ctl)}
-.nt-ih{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.nt-star{width:30px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--faint);font-size:18px;cursor:pointer;line-height:1}
-.nt-star.on{color:#f5b301}
-.nt-star:hover{background:var(--soft)}
-.nt-title{border:0;background:none;padding:0;font:inherit;font-weight:800;font-size:15px;color:var(--ink);cursor:pointer;text-align:left}
-.nt-title:hover{text-decoration:underline}
-.nt-line{margin:0;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.nt-meta{color:var(--accText);font-size:12px;font-weight:600}
-.nt-ia{display:flex;align-items:center;gap:4px;margin-top:auto;padding-top:4px}
-.nt-ia select{height:30px;padding:0 8px;font-size:12.5px}
-.nt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:var(--inv);color:var(--invInk);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
-/* 키우기 창 */
-.nt-modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:20px}
-.nt-sheet{width:min(760px,100%);max-height:calc(100vh - 40px);display:flex;flex-direction:column;background:var(--panel);border-radius:18px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
-.nt-sh{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
-.nt-page .nt-tin{flex:1;font-size:17px;font-weight:800;background:transparent;border-color:transparent}
-.nt-sb{overflow:auto;padding:14px 16px;display:flex;flex-direction:column;gap:12px}
-.nt-f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--mute)}
-.nt-f small{font-weight:500;color:var(--faint)}
-.nt-f textarea,.nt-f input{font-weight:400;font-size:14px}
-.nt-f textarea.story{font-size:13.5px;line-height:1.6;min-height:220px}
-.nt-2{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end}
+.nt-chips-m{display:none}
+
+/* 목록 위 막대 — 제목 · 찾기 · 정렬 · 보기 방식 */
+.nt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.nt-bar h2{margin:0;font-size:16px}.nt-bar h2 i{font-style:normal;color:var(--faint);font-size:13px;font-weight:600;margin-left:4px}
+.nt-page .nt-search{width:200px;height:36px;padding:0 14px;border-radius:999px}
+.nt-page .nt-bar select{height:36px;padding:0 10px;font-size:13px}
 .nt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--soft)}
-.nt-seg button{border:0;background:transparent;height:32px;padding:0 12px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer}
+.nt-seg button{border:0;background:transparent;height:30px;min-width:34px;padding:0 10px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .nt-seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
-.nt-char{display:grid;grid-template-columns:110px 140px 1fr auto;gap:6px;align-items:center}
-.nt-grow{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--accRow);border:1px solid var(--accSoft)}
-.nt-grow small{color:var(--mute);font-size:12px}
+.nt-empty{text-align:center;color:var(--mute);padding:40px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
+
+/* 카드 — 그리드 */
+.nt-grid,.nt-rows{list-style:none;margin:0;padding:0}
+.nt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.nt-item{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;transition:border-color .12s,box-shadow .12s}
+.nt-item:hover{border-color:var(--ctl);box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.nt-item.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc)}
+.nt-open{display:flex;flex-direction:column;gap:6px;width:100%;height:100%;padding:16px 16px 12px;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px;box-sizing:border-box}
+.nt-grid .nt-open{min-height:250px}
+.nt-t{display:block;font-size:15px;font-weight:800;padding-right:26px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-pin{margin-right:4px;font-size:12px}
+.nt-x{flex:1;color:var(--ink2);white-space:pre-wrap;word-break:break-word;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.nt-grid .nt-x{-webkit-line-clamp:8}
+.nt-f{display:flex;align-items:center;gap:5px;padding-top:10px;border-top:1px solid var(--line2);color:var(--faint);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt-star{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--line);font-size:16px;cursor:pointer;line-height:1}
+.nt-star.on{color:#f5b301}
+.nt-star:hover{background:var(--soft);color:#f5b301}
+
+/* 리스트 — 왼쪽 목록 + 오른쪽 고치는 칸 */
+.nt-rows{display:flex;flex-direction:column;gap:8px}
+.nt-rows .nt-open{padding:12px 16px}
+.nt-rows .nt-x{-webkit-line-clamp:2}
+.nt-rows .nt-f{border-top:0;padding-top:0}
+.nt-split{display:grid;grid-template-columns:minmax(280px,380px) minmax(0,1fr);gap:16px;align-items:start}
+.nt-split .nt-rows{max-height:calc(100vh - 140px);overflow:auto;padding:2px 4px 2px 2px;position:sticky;top:72px}
+.nt-pane{position:sticky;top:72px;background:var(--panel);border:1px solid var(--line);border-radius:14px;overflow:hidden;height:calc(100vh - 90px);display:flex}
+.nt-pane .nt-ed{flex:1}
+
+/* 보기 · 고치기 */
+.nt-ed{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
+.nt-edbar{display:flex;align-items:center;gap:2px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.nt-ib{width:34px;height:34px;border:0;border-radius:9px;background:transparent;color:var(--mute);font:inherit;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;filter:grayscale(1);opacity:.75}
+.nt-ib:hover{background:var(--soft);color:var(--ink);opacity:1}
+.nt-ib.on{filter:none;opacity:1;background:var(--soft)}.nt-ib.star.on{color:#f5b301}
+.nt-page .nt-edcat{height:32px;padding:0 8px;font-size:12.5px;margin:0 4px}
+.nt-edbody{flex:1;overflow:auto;padding:22px clamp(18px,5vw,64px) 24px;display:flex;flex-direction:column;gap:10px}
+.nt-edmeta{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mute)}
+.nt-page .nt-edtitle{border:0;background:transparent;padding:4px 0;font-size:26px;font-weight:800;border-radius:0}
+.nt-page .nt-edtitle:focus,.nt-page .nt-edtext:focus{outline:none}
+.nt-page .nt-edtext{border:0;background:transparent;padding:4px 0;font-size:15px;line-height:1.75;resize:none;min-height:140px;overflow:hidden;border-radius:0}
+.nt-edgenre{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12.5px;color:var(--mute)}
+.nt-edgenre label{display:flex;align-items:center;gap:6px}.nt-page .nt-edgenre input{height:32px;padding:0 10px;font-size:13px}
+.nt-edgenre small{color:var(--faint)}
+.nt-growbox{border:1px solid var(--line);border-radius:14px;padding:2px 14px 4px;margin-top:6px}
+.nt-growbox>summary{cursor:pointer;padding:12px 0;font-weight:800;font-size:14px}
+.nt-growbox>summary small{font-weight:500;color:var(--mute);font-size:12px;margin-left:6px}
+.nt-grow{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:var(--accRow);border:1px solid var(--accSoft);margin-bottom:12px}
+.nt-growfoot{display:flex;align-items:center;gap:8px}.nt-growfoot small{flex:1;color:var(--mute);font-size:12px}
 .nt-chips{display:flex;gap:6px;flex-wrap:wrap}
 .nt-chip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
 .nt-chip:hover:not(:disabled){border-color:var(--acc);color:var(--accText)}
 .nt-chip:disabled{opacity:.45}
+.nt-growbox .nt-f{display:flex;flex-direction:column;gap:6px;font-size:12.5px;font-weight:700;color:var(--mute);margin-bottom:12px;padding:0;border:0;white-space:normal}
+.nt-growbox .nt-f small{font-weight:500;color:var(--faint)}
+.nt-growbox .nt-f textarea,.nt-growbox .nt-f input{font-weight:400;font-size:14px}
+.nt-growbox textarea.story{font-size:13.5px;line-height:1.6;min-height:220px}
+.nt-char{display:grid;grid-template-columns:110px 140px 1fr auto;gap:6px;align-items:center}
 .nt-sf{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line);background:var(--soft2)}
 .nt-sf small{flex:1;color:var(--mute);font-size:12px}
-@media(max-width:640px){
+.nt-modal{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:24px}
+.nt-sheet{width:min(860px,100%);height:min(860px,calc(100vh - 48px));border-radius:16px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.nt-sheet.big{width:100%;height:calc(100vh - 48px)}
+.nt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:50;background:var(--inv);color:var(--invInk);padding:10px 16px;border-radius:12px;font-size:13px;font-weight:600;max-width:calc(100vw - 32px);box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.nt-page:has(.nt-modal) .nt-toast{bottom:auto;top:16px}
+
+@media(max-width:1100px){.nt-body{grid-template-columns:200px minmax(0,1fr)}.nt-split{grid-template-columns:minmax(240px,300px) minmax(0,1fr)}}
+@media(max-width:760px){
  .nt-top h1{font-size:14px}.nt-brand{font-size:0;gap:0}
- .nt-list{grid-template-columns:1fr}
- .nt-tabs input{width:100%;margin-left:0}
+ .nt-body{display:block}
+ .nt-side{display:none}
+ .nt-chips-m{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+ .nt-chips-m::-webkit-scrollbar{display:none}
+ .nt-chips-m button{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+ .nt-chips-m button[aria-pressed=true]{background:var(--inv);color:var(--invInk);border-color:var(--inv)}
+ .nt-chips-m i{font-style:normal;opacity:.6;font-size:11.5px}
+ .nt-bar h2{width:100%}.nt-page .nt-search{flex:1;width:auto}
+ .nt-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .nt-grid .nt-open{min-height:180px;padding:12px}
+ .nt-grid .nt-x{-webkit-line-clamp:6;font-size:13px}
+ .nt-t{font-size:14px}
  .nt-row{flex-direction:column;align-items:stretch}
  .nt-modal{padding:0;align-items:stretch}
- .nt-sheet{max-height:none;height:100%;border-radius:0}
- .nt-2{grid-template-columns:1fr}
+ .nt-sheet,.nt-sheet.big{width:100%;height:100%;border-radius:0}
+ .nt-edbody{padding:16px}
+ .nt-page .nt-edtitle{font-size:22px}
  .nt-char{grid-template-columns:1fr 1fr auto}.nt-char .w{grid-column:1/3}
  .nt-sf{flex-direction:column;align-items:stretch;padding-bottom:max(12px,env(safe-area-inset-bottom))}
  .nt-sf .nt-btn{width:100%}
 }
-
-.nt-page:has(.nt-modal) .nt-toast{bottom:auto;top:16px}
-
-/* 입력칸 · 안내 · AI 추천은 예전 너비(880px)로 가운데, 카드 목록만 화면 가득 */
-.nt-wrap>.nt-new,.nt-wrap>.nt-info,.nt-wrap>.nt-recs{width:100%;max-width:880px;margin-left:auto;margin-right:auto;box-sizing:border-box}
