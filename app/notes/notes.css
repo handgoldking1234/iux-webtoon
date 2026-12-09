@@ -166,3 +166,15 @@
 .nt-new .nt-row>.nt-btn,.nt-new .nt-ai>.nt-btn{width:124px;height:42px;flex:none}
 .nt-aihint{display:block;margin-top:6px;text-align:right;color:var(--faint);font-size:12px}
 @media(max-width:760px){.nt-new .nt-row>.nt-btn,.nt-new .nt-ai>.nt-btn{width:100%}.nt-new .nt-ai input{min-width:0;flex-basis:100%}}
+
+/* 고치는 창 — 장르는 위쪽 정보 줄에, 이야기 키우기는 아래쪽에 붙여서 가운데가 비지 않게 */
+.nt-edmeta{flex-wrap:wrap;row-gap:6px}
+.nt-edmeta .nt-edgenre{margin-left:10px;padding-left:10px;border-left:1px solid var(--line)}
+.nt-page .nt-edmeta .nt-edgenre input{height:28px;width:150px;padding:0 9px;font-size:12.5px}
+.nt-page .nt-edtext{flex:1 0 auto}
+.nt-hook{color:var(--faint);font-size:12.5px}
+.nt-growbox{margin-top:auto}
+.nt-edbody:has(.nt-growbox[open]) .nt-edtext{flex:0 0 auto}
+.nt-edbody:has(.nt-growbox[open]) .nt-growbox{margin-top:12px}
+.nt-growbox .nt-f{align-items:stretch;overflow:visible;text-overflow:clip;color:var(--mute)}
+.nt-growbox .nt-f>.nt-seg,.nt-growbox .nt-f>.nt-btn{align-self:flex-start}

@@ -404,14 +404,15 @@ function Editor({ it, cats, modal, saving, onClose, onPatch, onRemove, onAddCat,
       <div className="nt-edbody">
         <div className="nt-edmeta">
           {it.grp ? <><span className="nt-dot" style={{ background: catColor }} />{it.grp}</> : '카테고리 없음'}
+          <span className="nt-edgenre"><label>장르 <input value={b.genre || ''} onChange={(e) => setB({ genre: e.target.value })} placeholder="예) 코미디 · 일상" /></label></span>
           <span className="nt-sp" />
           <span>{saving === 'wait' ? '저장 중…' : saving === 'bad' ? '저장 못 함' : '저장됨'} · 수정 {when(atOf(it))}</span>
         </div>
         <input ref={titleRef} className="nt-edtitle" value={it.title} onChange={(e) => onPatch((x) => ({ ...x, title: e.target.value.slice(0, 60) }))} placeholder="제목" aria-label="제목" />
         <textarea ref={textRef} className="nt-edtext" value={b.line || ''} onChange={(e) => setB({ line: e.target.value })} placeholder="떠오른 이야기를 자유롭게 적어요. 누가, 어떤 상황에서, 무슨 일이 생기는지." aria-label="아이디어 내용" />
-        <div className="nt-edgenre"><label>장르 <input value={b.genre || ''} onChange={(e) => setB({ genre: e.target.value })} placeholder="예) 코미디 · 일상" /></label>{b.hook && <small>{b.hook}</small>}</div>
+        {b.hook && <small className="nt-hook">{b.hook}</small>}
 
-        <details className="nt-growbox" open={growOpen} onToggle={(e) => setGrowOpen((e.currentTarget as HTMLDetailsElement).open)}>
+        <details className="nt-growbox" open={growOpen} onToggle={(e) => { const d = e.currentTarget as HTMLDetailsElement; setGrowOpen(d.open); if (d.open) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }}>
           <summary>이야기 키우기 <small>{grown ? `인물 ${chars.length}명 · ${b.story ? `${(b.story.match(/^\s*\d+\.\s/gm) || []).length}장면 스토리` : '스토리 없음'}` : '로그라인 · 인물 · 반전 · 1화 스토리를 AI와 함께 채워요'}</small></summary>
           <div className="nt-grow">
             <div className="nt-chips">{ASKS.map((a) => <button key={a} className="nt-chip" disabled={busy} onClick={() => grow(a)}>{a}</button>)}</div>
