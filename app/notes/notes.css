@@ -96,3 +96,6 @@
 }
 
 .nt-page:has(.nt-modal) .nt-toast{bottom:auto;top:16px}
+
+/* 입력칸 · 안내 · AI 추천은 예전 너비(880px)로 가운데, 카드 목록만 화면 가득 */
+.nt-wrap>.nt-new,.nt-wrap>.nt-info,.nt-wrap>.nt-recs{width:100%;max-width:880px;margin-left:auto;margin-right:auto;box-sizing:border-box}
