@@ -117,9 +117,10 @@ export async function claudeTextStream(prompt: string, onDone: (u: { inTokens: n
 }
 
 const RATIOS: [string, number][] = [['1:1', 1], ['2:3', 2 / 3], ['3:2', 1.5], ['3:4', 0.75], ['4:3', 4 / 3], ['4:5', 0.8], ['5:4', 1.25], ['9:16', 9 / 16], ['16:9', 16 / 9], ['21:9', 21 / 9]];
-export const nearestRatio = (w: number, h: number) => {
+const TALL: [string, number][] = [['1:4', 0.25], ['4:1', 4], ['1:8', 0.125], ['8:1', 8]];
+export const nearestRatio = (w: number, h: number, wide = false) => {
   const r = w > 0 && h > 0 ? w / h : 0.75;
-  return RATIOS.reduce((a, b) => (Math.abs(Math.log(b[1] / r)) < Math.abs(Math.log(a[1] / r)) ? b : a))[0];
+  return (wide ? [...RATIOS, ...TALL] : RATIOS).reduce((a, b) => (Math.abs(Math.log(b[1] / r)) < Math.abs(Math.log(a[1] / r)) ? b : a))[0];
 };
 
 /** 이미지 AI — Gemini(나노바나나), 참고 그림은 최대 3장 */
@@ -127,11 +128,15 @@ export async function geminiImage(prompt: string, w: number, h: number, refs: { 
   if (!env.geminiKey) throw new AiError('not_configured', '이미지 AI 키가 없어요', 503);
   const model = pro ? env.geminiModelPro : env.geminiModel;
   const parts = [...refs.slice(0, 3).map((r) => ({ inline_data: { mime_type: r.mime, data: r.data } })), { text: prompt }];
-  const r = await fetch(`${process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+  // 나노바나나 3: 세로로 아주 긴 컷(1:4 · 1:8)도 그대로 · 생각하기는 '최소'로 (생각한 만큼 값이 더 붙어요)
+  const v3 = /nano-banana-3/.test(model);
+  const call = (think: boolean) => fetch(`${process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com'}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
     method: 'POST',
     headers: { 'x-goog-api-key': env.geminiKey, 'content-type': 'application/json' },
-    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: nearestRatio(w, h), ...(res && /^[124]K$/.test(res) && !/2\.5/.test(model) ? { imageSize: res } : {}) } } }),
+    body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { responseModalities: ['IMAGE'], ...(think ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {}), imageConfig: { aspectRatio: nearestRatio(w, h, v3), ...(res && /^[124]K$/.test(res) && !/2\.5/.test(model) ? { imageSize: res } : {}) } } }),
   });
+  let r = await call(v3);
+  if (v3 && r.status === 400) r = await call(false); // 생각하기 설정을 안 받으면 빼고 한 번 더
   if (r.status === 429) throw new AiError('rate_limited', 'AI 요청이 몰려서 잠시 막혔어요 · 1분쯤 뒤에 다시 해 주세요', 429);
   if (r.status === 503) throw new AiError('busy', '이미지 AI가 잠시 붐벼요 · 조금 뒤에 다시 해 주세요', 503);
   if (r.status === 401 || r.status === 403) throw new AiError('bad_key', '이미지 AI 키가 맞지 않아요 (관리자: GEMINI_API_KEY 확인)', 502);
