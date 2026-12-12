@@ -53,6 +53,9 @@ figure[data-stuview]{cursor:zoom-in}
 .peek img{max-width:100%;max-height:80vh;object-fit:contain;border-radius:10px;background:#fff;cursor:default}
 .peek figcaption{color:#fff;font-size:14px;font-weight:700}
 .peekx{position:absolute;top:14px;right:14px;width:40px;height:40px;border-radius:50%;border:0;background:rgba(255,255,255,.15);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.wksync{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:8px 0 0;padding:8px 12px;border-radius:10px;background:color-mix(in srgb,var(--acc,#1db954) 10%,transparent);font-size:13px}.wksync span{flex:1;min-width:160px}
+.renf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px}.renf label{display:flex;flex-direction:column;gap:4px;font-size:12px}.renf input{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--bg2,transparent);color:inherit;font-size:14px;box-sizing:border-box;width:100%}
+@media(max-width:440px){.renf{grid-template-columns:1fr}#mRen .foot{flex-wrap:wrap}#mRen .foot .note{flex-basis:100%;margin:0 0 4px!important}}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2788,7 +2791,7 @@ function plDocSet(el){const a=el.dataset.ple.split('.'),v=el.innerText.replace(/
 let plSaveT;function plSave(){clearTimeout(plSaveT);plSaveT=setTimeout(save,400);}
 function plInput(ev){const t=ev.target,P=plan();if(t.dataset&&t.dataset.ple){plDocSet(t);return;}
   if(t.dataset&&t.dataset.pkd){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+t.dataset.i];if(!c)return;(c.dir=c.dir||{})[t.dataset.pkd]=t.value;const x=e.cuts.find(y=>y.sb&&+y.sb.no===+c.no);if(x)x.sb.dir={...c.dir};plSave();return;}
- if(t.dataset&&(t.dataset.pke||t.dataset.pkl)){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+t.dataset.i];if(!c)return;if(t.dataset.pke)c[t.dataset.pke]=t.value;else{const l=c.lines&&c.lines[+t.dataset.j];if(l)l[t.dataset.pkl]=t.value;}plSave();return;}
+ if(t.dataset&&(t.dataset.pke||t.dataset.pkl)){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+t.dataset.i];if(!c)return;if(t.dataset.pke){c[t.dataset.pke]=t.value;pkFwd(e,c,t.dataset.pke,t.value);}else{const l=c.lines&&c.lines[+t.dataset.j];if(l){const o=l[t.dataset.pkl];l[t.dataset.pkl]=t.value;if(t.dataset.pkl==='text')pkFwd(e,c,'text',t.value,ev.type==='change'?t.value:o,ev.type==='change');}}plSave();return;}
  if(t.matches&&t.matches('[data-pkn]')){const v=Math.max(0,Math.min(80,parseInt(t.value,10)||0));PLPK.n=v;const w=t.closest('.plpkrow');w.querySelectorAll('[data-placts=pkn]').forEach(x=>x.setAttribute('aria-pressed',!t.value.trim()&&+x.dataset.v===v));t.parentNode.classList.toggle('on',!!t.value.trim());if(+t.value>80)t.value=80;return;}
  if(t.hasAttribute('data-rfreq')){if(PLREF)PLREF.req=t.value;return;}
  if(t.dataset.rfi!=null){if(PLREF&&PLREF.items[+t.dataset.rfi])PLREF.items[+t.dataset.rfi].on=t.checked;return;}
@@ -2867,7 +2870,7 @@ async function plClick(ev){const t=ev.target,m=$('#mPlan'),P=plan();if(t===m||t.
  else if(a==='pkcmv'){const e=S.episodes.find(x=>x.id===PLEPV.id);if(!e||!e.pack)return;const i=+b.dataset.i,j=i+(+b.dataset.d),L=e.pack.cuts;if(j<0||j>=L.length)return;[L[i],L[j]]=[L[j],L[i]];pkRenum(e);plSave();planRender();}
  else if(a==='pkcredo'){const e=S.episodes.find(x=>x.id===PLEPV.id);if(e&&e.pack)await pkCutRedo(e,+b.dataset.i,b.dataset.w||'all');}
  else if(a==='pkladd'){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+b.dataset.i];if(!c)return;(c.lines=c.lines||[]).push({who:'',type:'말풍선',text:'',pos:''});plSave();planRender();const ins=$$(`#mPlan [data-pkl=text][data-i="${b.dataset.i}"]`);ins[ins.length-1]?.focus();}
- else if(a==='pkldel'){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+b.dataset.i];if(!c)return;c.lines.splice(+b.dataset.j,1);plSave();planRender();}
+ else if(a==='pkldel'){const e=S.episodes.find(x=>x.id===PLEPV.id),c=e&&e.pack&&e.pack.cuts[+b.dataset.i];if(!c)return;const[gone]=c.lines.splice(+b.dataset.j,1);if(gone)pkFwd(e,c,'del',gone.text);plSave();planRender();}
  else if(a==='pksel'){const n=+b.dataset.v,i=PLPK.sel.indexOf(n);if(i<0)PLPK.sel.push(n);else PLPK.sel.splice(i,1);planRender();}
  else if(a==='pkall'){const all=[...b.parentNode.querySelectorAll('[data-placts=pksel]')].map(x=>+x.dataset.v);PLPK.sel=PLPK.sel.length===all.length?[]:all;planRender();}
  else if(a==='pkn'){PLPK.n=+b.dataset.v;planRender();}
@@ -2889,7 +2892,7 @@ async function plClick(ev){const t=ev.target,m=$('#mPlan'),P=plan();if(t===m||t.
 let PLPK=null; /* {sel:[화 번호], n:컷 수(0=자동)} */
 function pkStat(e){const p=e&&e.pack;if(!p||!(p.cuts||[]).length)return null;const c=p.cuts;return{n:c.length,pr:c.filter(x=>x.prompt).length,ln:c.reduce((a,x)=>a+(x.lines||[]).length,0)};}
 const pkTx=l=>String(l.text||'').replace(/\s*\n\s*/g,l.type==='소개'?' / ':' ');
-function pkLineSb(l){const w=(l.who||'').trim()||'인물',t=l.type||'말풍선',x=pkTx(l);if(t==='나레이션'||t==='자막'||t==='방송'||t==='소개'||/^효과음/.test(t))return `${t}: ${x}`;if(t==='생각')return `${w}(속마음): ${x}`;if(t==='작게'||t==='외침'||t==='위압')return `${w}(${t}): ${x}`;return `${w}: ${x}`;}
+function pkLineSb(l){const w=(l.who||'').trim()||'인물',t=l.type||'말풍선',x=pkTx(l);if(t==='나레이션'||t==='자막'||t==='방송'||t==='소개'||/^효과음/.test(t))return `${t}: ${x}`;if(t==='생각'||t==='속마음')return `${w}(속마음): ${x}`;if(t==='작게'||t==='속삭임'||t==='외침'||t==='위압')return `${w}(${t}): ${x}`;return `${w}: ${x}`;}
 function pkSbText(e){return (e.pack.cuts||[]).map(c=>`#${c.no} — ${c.scene}`+(c.notes?`\n- (${c.notes})`:'')+((c.lines||[]).length?'\n'+c.lines.map(l=>'- '+pkLineSb(l)).join('\n'):'')).join('\n\n');}
 function pkScText(e){return (e.pack.cuts||[]).flatMap(c=>(c.lines||[]).map(l=>`${c.no} | ${KIND[(l.type||'').replace(/\s/g,'')]?l.type:'말풍선'} | ${pkTx(l)}${l.pos?' | '+l.pos:''}`)).join('\n');}
 function pkPromptsText(e){return (e.pack.cuts||[]).filter(c=>c.prompt).map(c=>`S#${c.no} — ${c.scene}\n${c.prompt}`).join('\n\n');}
@@ -3038,8 +3041,8 @@ function wkRender(){const m=$('#mWork');if(!m)return;const e=wkEp();PLEPV.id=e&&
  const w=wkStat(e),st=w.pk,a=plActOf(e.num),L=e.cuts.filter(c=>c.sb);
  const none=(what)=>`<div class="plevnone">${ic('wand',18)}<b>${e.num}화 컷 구성이 아직 없어요</b><small>스토리를 읽고 콘티 · 컷별 이미지 프롬프트 · 말풍선을 한 번에 만들어요 · 글 AI 1회${what?` · 또는 ${what}`:''}</small><button class="btn sm pri" data-placts="pkone" data-v="${e.id}">${ic('wand',13)}${e.num}화 컷 구성 만들기</button></div>`;
  const sec=(k,i,body,right)=>`<section class="plsec wksec" data-wks="${k}"><div class="plsh4"><h4><span class="wkn">${i}</span>${WK_SEC[i-1][2]||WK_SEC[i-1][1]}</h4>${right||''}</div>${body}</section>`;
- const S1=sec('syn',1,`<div class="wksyn">${a?`<span class="pltag">${a.tag} · ${a.s}</span>`:''}${w.syn?`<p>${esc(e.syn)}</p>`:'<p class="note">이번 화 스토리가 비어 있어요</p>'}</div>${planUseLine()}<div class="plrow"><button class="btn sm pri" data-act="wk-ez" title="스토리 → 컷 → 그림 → 말풍선까지 AI가 이어서 만들어요 · 단계마다 멈춰 고칠 수 있어요">${ic('wand',12)}AI로 한 번에 만들기</button><button class="btn sm" data-act="wk-plan">${ic('edit',12)}기획에서 고치기</button><button class="btn sm" data-placts="syn" data-v="${e.id}">✦ 줄거리에서 만들기</button>${st?'':`<button class="btn sm pri" data-placts="pkone" data-v="${e.id}">${ic('wand',12)}컷 구성 만들기</button>`}</div>`);
- const S2=sec('sb',2,st?`<div class="wkbar">${w.sbn?`<span>${ic('check',12)}원고에 콘티 컷 <b>${w.sbn}개</b>가 있어요</span><button class="btn sm" data-act="wk-sbmodal">콘티 창에서 더 넣기</button>`:`<span>아직 원고에 컷이 없어요</span><button class="btn sm pri" data-act="wk-mkcuts">${ic('rows',12)}원고에 컷 만들기 · ${st.n}컷</button>`}${contiBtns()}</div>${pkEdHTML(e,'sb')}`:none('콘티 창에서 직접 쓰기')+`<div class="plrow" style="margin-top:8px"><button class="btn sm" data-act="wk-sbmodal">콘티 창에서 직접 쓰기 · 다른 AI 붙여넣기</button></div>`,st?`<span class="note" style="margin:0 0 0 auto">${st.n}컷 · 고친 내용은 원고 만들기 · 불러오기에 들어가요</span>`:'');
+ const S1=sec('syn',1,`<div class="wksyn">${a?`<span class="pltag">${a.tag} · ${a.s}</span>`:''}${w.syn?`<p>${esc(e.syn)}</p>`:'<p class="note">이번 화 스토리가 비어 있어요</p>'}</div>${(()=>{if(!st||!L.length)return'';const t=synFromPack(e);return t.trim()&&t.trim()!==String(e.syn||'').trim()?`<div class="wksync">${ic('undo',13)}<span>원고(콘티 · 말풍선)를 고쳐서 스토리와 달라졌어요</span><button class="btn sm" data-act="wk-synfix">원고 내용으로 맞추기</button></div>`:'';})()}${planUseLine()}<div class="plrow"><button class="btn sm pri" data-act="wk-ez" title="스토리 → 컷 → 그림 → 말풍선까지 AI가 이어서 만들어요 · 단계마다 멈춰 고칠 수 있어요">${ic('wand',12)}AI로 한 번에 만들기</button><button class="btn sm" data-act="wk-plan">${ic('edit',12)}기획에서 고치기</button><button class="btn sm" data-placts="syn" data-v="${e.id}">✦ 줄거리에서 만들기</button><button class="btn sm" data-act="wk-ren" title="인물 이름 같은 말을 기획 · 스토리 · 콘티 · 말풍선에서 한꺼번에 바꿔요">${ic('edit',12)}이름 · 말 바꾸기</button>${st?'':`<button class="btn sm pri" data-placts="pkone" data-v="${e.id}">${ic('wand',12)}컷 구성 만들기</button>`}</div>`);
+ const S2=sec('sb',2,st?`<div class="wkbar">${w.sbn?`<span>${ic('check',12)}원고에 콘티 컷 <b>${w.sbn}개</b>가 있어요</span><button class="btn sm" data-act="wk-sbmodal">콘티 창에서 더 넣기</button>`:`<span>아직 원고에 컷이 없어요</span><button class="btn sm pri" data-act="wk-mkcuts">${ic('rows',12)}원고에 컷 만들기 · ${st.n}컷</button>`}${contiBtns()}</div>${pkEdHTML(e,'sb')}`:none('콘티 창에서 직접 쓰기')+`<div class="plrow" style="margin-top:8px"><button class="btn sm" data-act="wk-sbmodal">콘티 창에서 직접 쓰기 · 다른 AI 붙여넣기</button></div>`,st?`<span class="note" style="margin:0 0 0 auto">${st.n}컷 · 여기서 고친 장면 · 대사는 원고에도 바로 들어가요</span>`:'');
  const C=(S.settings.sbCharList||[]).filter(c=>c.name),LO=(S.settings.locs||[]).filter(l=>l.name);
  const card=(x,kind)=>{const k=(x.refs||[])[0],u=k&&urlOf(k),n=(x.refs||[]).length,sub=kind==='loc'?(x.desc||''):[x.role,x.look].filter(Boolean).join(' · ');return `<div class="wkch${u?' ok':''}${WK.focus===x.id?' flash':''}" data-wkch="${x.id}"><button class="wkav${kind==='loc'?' loc':''}" data-placts="${kind==='loc'?'loczoom':'relzoom'}" data-v="${x.id}" ${u?'':'disabled'} title="${u?'크게 보기':''}">${u?`<img src="${u}" alt="">`:esc(x.name.slice(0,1))}</button><span class="wkcht"><b>${esc(x.name)}</b><small>${u?`${kind==='loc'?'배경':'시트'} ${n}장`:kind==='loc'?'배경 그림 없음':'시트 없음 · 직접 그린 그림을 올리면 무료'}${sub?` · ${esc(sub.slice(0,40))}`:kind==='ch'&&u?' · 외모를 기획에 적으면 더 정확해요':''}</small></span><span class="wkchb"><button class="btn sm${u?' ghost':' pri'}" data-placts="${kind==='loc'?'mkloc':'sheet'}" data-v="${x.id}">${ic('wand',12)}${kind==='loc'?(u?'한 장 더 만들기':'배경 만들기'):u?'다시 만들기':'시트 만들기'}</button><button class="btn sm${u?' ghost':''}" data-placts="${kind==='loc'?'locup':'chup'}" data-v="${x.id}" title="갖고 있는 설정화 · 직접 그린 시트 올리기 — 그림 장 수를 쓰지 않아요 · 카드에 끌어다 놓아도 돼요">${ic('imgplus',12)}${kind==='loc'?'내 그림 올리기':'내 시트 올리기'}</button><button class="btn sm ghost" data-placts="${kind==='loc'?'locprompt':'chprompt'}" data-v="${x.id}" title="다른 이미지 AI(미드저니 · ChatGPT · 제미나이 등)에 붙여 넣을 프롬프트를 복사해요 · 밖에서 그린 뒤 올리면 그림 장 수를 쓰지 않아요">${ic('copy',12)}프롬프트 복사</button></span>${kind==='ch'&&(x.vars||[]).some(v=>v.name)?`<span class="wkvars">${x.vars.filter(v=>v.name).map(v=>{const vk=(v.refs||[])[0],vu=vk&&urlOf(vk);return `<span class="wkvar${vu?' ok':''}">${vu?`<img src="${vu}" alt="">`:''}<b>${esc(v.name)}</b><button class="btn sm${vu?' ghost':''}" data-placts="vsheet" data-v="${x.id}" data-vi="${v.id}">${ic('wand',11)}${vu?'다시':'시트 만들기'}</button><button class="btn icon ghost sm" data-placts="vup" data-v="${x.id}" data-vi="${v.id}" title="올리기" aria-label="${esc(v.name)} 시트 올리기">${ic('imgplus',12)}</button></span>`;}).join('')}</span>`:''}${kind==='loc'?`<span class="wklv"><select data-locv="${x.id}" aria-label="어디를 그릴지">${LOC_VIEWS.map(([a,b])=>`<option value="${a}"${((WK.lv||{})[x.id]||{}).v===a?' selected':''}>${b}</option>`).join('')}</select><select data-loct="${x.id}" aria-label="시간대">${LOC_TIMES.map(([a,b])=>`<option value="${a}"${((WK.lv||{})[x.id]||{}).t===a?' selected':''}>${b}</option>`).join('')}</select></span>${n?`<span class="wklr">${(x.refs||[]).map((r,i)=>`<span class="plref" title="${esc(locTagLabel(x,r)||'올린 그림')}"><img src="${urlOf(r)||''}" alt=""><small>${esc(locTagLabel(x,r)||'올림')}</small><button data-placts="locrefdel" data-v="${x.id}" data-k="${r}" aria-label="빼기">${ic('x',10)}</button></span>`).join('')}</span>`:''}`:''}</div>`;};
  const pre=SB_PRESETS.find(x=>x[1]===(S.settings.sbStyle||SB_STYLE)),GS=S.settings.sbSheet||[];
@@ -6922,10 +6925,54 @@ var PK_TN={speech:'말풍선',thought:'속마음',shout:'외침',whisper:'속삭
 var balOf=c=>(c.items||[]).filter(x=>!x.frame&&(BOXED.has(x.type)||x.type==='sfx')&&String(x.text||'').trim());
 var PKST=0;function pkSyncSoon(){clearTimeout(PKST);PKST=setTimeout(pkSyncAll,600);}
 function pkSyncAll(){try{for(const e of S.episodes||[]){const P=e.pack;if(!P||!(P.cuts||[]).length)continue;let ch=0;
- for(const pc of P.cuts){const c=e.cuts.find(k=>k.sb&&+k.sb.no===+pc.no)||e.cuts.find(k=>cutNo(k)===+pc.no);if(!c)continue;const B=balOf(c).slice().sort((a,b)=>(a.y-b.y)||(a.x-b.x));if(!B.length)continue;
+ for(const pc of P.cuts){const c=e.cuts.find(k=>k.sb&&+k.sb.no===+pc.no)||e.cuts.find(k=>cutNo(k)===+pc.no);if(!c)continue;const B=balOf(c).slice().sort((a,b)=>(a.y-b.y)||(a.x-b.x));
+  // 원고(그림 위 말풍선 · 콘티)에서 바뀐 컷만 컷 구성에 맞춰요 — 컷 구성에서 고친 건 pkFwd가 원고에 먼저 넣어요
+  const o=c.sb||{},sig=JSON.stringify([B.map(x=>[x.type,String(x.text).trim()]),o.scene||'',o.notes||'',o.prompt||'']);if(PKSIG.get(c.id)===sig)continue;PKSIG.set(c.id,sig);
+  for(const k of['scene','notes','prompt']){const v=String(o[k]||'');if(v.trim()&&v!==(pc[k]||'')){pc[k]=v;ch=1;}}
+  if(!B.length)continue;
   const old=pc.lines||[],used=new Set();const L=B.map((x,i)=>{const t=String(x.text).trim(),ty=PK_TN[x.type]||'말풍선';let o=old.find((l,j)=>!used.has(j)&&l.text===t&&(used.add(j),true));if(!o&&old[i]&&!used.has(i)){o=old[i];used.add(i);}return {who:o?o.who||'':'',type:ty,text:t,pos:o?o.pos||'':''};});
-  if(JSON.stringify(L.map(l=>[l.type,l.text]))!==JSON.stringify(old.map(l=>[l.type,l.text]))){pc.lines=L;ch=1;}}
+  const ms=a=>a.map(l=>l.type+'|'+l.text).sort().join('\n');if(ms(L)!==ms(old)){pc.lines=L;ch=1;}}
  if(ch)P.at=Date.now();}}catch(_){}}
+var PKSIG=new Map();
+/** 컷 구성(화 만들기 ②)에서 고친 걸 원고에도 바로 — 장면 · 메모 · 프롬프트 · 대사 */
+function pkFwd(e,pc,k,val,old,commit){try{const c=e.cuts.find(x=>x.sb&&+x.sb.no===+pc.no);if(!c)return;
+ if(k==='scene'||k==='notes'||k==='prompt'){c.sb[k]=val;if(k==='prompt'&&String(val).trim())c.sb.ok=true;return;}
+ const B=balOf(c),q=t=>String(t||'').trim(),hit=q(old)?B.find(x=>q(x.text)===q(old)):null;
+ if(k==='del'){if(hit){c.items=c.items.filter(x=>x!==hit);baseCache.delete(c.id);sigs.delete(c.id);renderAll();}return;}
+ if(k!=='text')return;
+ if(hit){if(q(val)){if(hit.text!==val){hit.text=val;baseCache.delete(c.id);sigs.delete(c.id);if(activeCut===c.id)renderOverlay(c.id);}}else{c.items=c.items.filter(x=>x!==hit);baseCache.delete(c.id);sigs.delete(c.id);renderAll();}return;}
+ // 새로 적은 대사 — 다 적고 칸을 벗어날 때 원고에 말풍선을 놓아요
+ if(commit&&q(val)){const l=(pc.lines||[]).find(x=>q(x.text)===q(val))||{text:val};const t=pkSbText({pack:{cuts:[{...pc,lines:[l],notes:''}]}});const rows=parseScript(t).rows.filter(r=>r.n===+pc.no);if(rows.length){c.items=[...(c.items||[]),...placeRows(c,rows)];baseCache.delete(c.id);sigs.delete(c.id);renderAll();}}
+}catch(_){}}
+/** 스토리를 지금 원고(콘티 · 말풍선) 기준으로 다시 적기 */
+function synFromPack(e){pkSyncAll();const P=(e.pack&&e.pack.cuts)||[];return P.map(c=>`${c.no}. ${c.scene||''}`+(c.notes?`\n- (${c.notes})`:'')+((c.lines||[]).length?'\n'+c.lines.map(l=>'- '+pkLineSb(l)).join('\n'):'')).join('\n\n');}
+async function wkSynFix(){const e=(typeof wkEp==='function'&&$('#mWork')&&wkEp())||ep();if(!e||!(e.pack&&(e.pack.cuts||[]).length)){toast('컷 구성이 있어야 맞출 수 있어요');return;}
+ const t=synFromPack(e);if(t.trim()===String(e.syn||'').trim()){toast('스토리가 이미 원고와 같아요');return;}
+ if(!await confirmBox({title:`${e.num}화 스토리를 원고에 맞출까요?`,body:'지금 콘티 · 말풍선 내용으로 스토리를 다시 적어요. 지금 스토리는 「기록」에 남아요.',ok:'맞추기',danger:false}))return;
+ await verMark('스토리 맞추기 전');mutate(()=>{e.syn=t;if(e.pack)e.pack.syn=t;});if($('#mWork'))wkRender();toast('스토리를 원고 내용으로 바꿨어요');}
+/** 이름 · 말 한꺼번에 바꾸기 — 기획 · 인물 · 스토리 · 컷 구성 · 콘티 · 프롬프트 · 말풍선까지 (그림은 그대로) */
+const REN_SKIP=new Set(['id','refs','img','cands','hist','tags','k','key','src','font','fontId','color','stroke','fill','shape','type','kind','mode','at','fit','sbStyle','sbStyleRefs','sbSheet']);
+function renWalk(o,re,to,d){if(!o||typeof o!=='object'||d>6)return 0;let n=0;for(const k of Object.keys(o)){if(REN_SKIP.has(k))continue;const v=o[k];if(typeof v==='string'){const m=v.match(re);if(m){n+=m.length;if(to!=null)o[k]=v.replace(re,to);}}else if(v&&typeof v==='object')n+=renWalk(v,re,to,d+1);}return n;}
+function renRun(from,to){const re=new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'),st=S.settings,r={plan:0,ch:0,story:0,cut:0,bal:0};
+ r.plan=renWalk(st.plan,re,to,0);r.ch=renWalk(st.sbCharList,re,to,0)+renWalk(st.locs,re,to,0);
+ for(const e of S.episodes||[]){r.story+=renWalk(e.pack,re,to,0);for(const k of['title','syn','dlg'])if(typeof e[k]==='string'){const m=e[k].match(re);if(m){r.story+=m.length;if(to!=null)e[k]=e[k].replace(re,to);}}
+  for(const c of e.cuts||[]){if(c.sb){for(const k of['scene','notes','prompt','fx'])if(typeof c.sb[k]==='string'){const m=c.sb[k].match(re);if(m){r.cut+=m.length;if(to!=null)c.sb[k]=c.sb[k].replace(re,to);}}r.cut+=renWalk(c.sb.dir,re,to,0);}
+   let hit=0;for(const it of c.items||[]){if(typeof it.text!=='string')continue;const m=it.text.match(re);if(m){r.bal+=m.length;hit=1;if(to!=null){it.text=it.text.replace(re,to);if(typeof it.aiT==='string')it.aiT=it.aiT.replace(re,to);}}}
+   if(to!=null&&(hit||c.sb)){baseCache.delete(c.id);sigs.delete(c.id);}}}
+ if(to!=null&&typeof st.workTitle==='string')st.workTitle=st.workTitle.replace(re,to);return r;}
+function renOpen(){let m=$('#mRen');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mRen';m.style.zIndex=1300;
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="renT" style="max-width:440px"><h3 id="renT">이름 · 말 한꺼번에 바꾸기</h3><p class="sub">이 작품의 <b>기획 · 인물 · 스토리 · 컷 구성 · 콘티 · 프롬프트 · 말풍선</b>을 한 번에 바꿔요. 그림은 그대로예요.</p>
+ <div class="renf"><label><span>바꿀 말</span><input id="renFrom" maxlength="40" placeholder="예) 지영"></label><label><span>새 말</span><input id="renTo" maxlength="40" placeholder="예) 혜인"></label></div>
+ <p class="note" id="renPrev" aria-live="polite">바꿀 말을 적으면 몇 군데인지 보여 줘요</p>
+ <div class="foot"><span class="note" style="margin-right:auto">바꾸기 전 상태는 「기록」에 남아요</span><button class="btn" data-ren="x">취소</button><button class="btn pri" data-ren="go" disabled>바꾸기</button></div></div>`;
+ document.body.appendChild(m);m.hidden=false;const F=$('#renFrom'),T=$('#renTo'),P=$('#renPrev'),G=m.querySelector('[data-ren=go]');
+ const upd=()=>{const f=F.value.trim();if(!f){P.textContent='바꿀 말을 적으면 몇 군데인지 보여 줘요';G.disabled=true;return;}const r=renRun(f,null),n=r.plan+r.ch+r.story+r.cut+r.bal;
+  P.innerHTML=n?`<b>${n}군데</b> — ${[['기획',r.plan],['인물 · 장소',r.ch],['스토리 · 컷 구성',r.story],['콘티 · 프롬프트',r.cut],['말풍선',r.bal]].filter(x=>x[1]).map(x=>`${x[0]} ${x[1]}`).join(' · ')}${[...f].length<2?'<br><span style="color:#d33">한 글자는 다른 낱말 속에서도 바뀌어요 · 조심해 주세요</span>':''}`:'이 작품에서 찾지 못했어요';G.disabled=!n||T.value.trim()===f;};
+ F.addEventListener('input',upd);T.addEventListener('input',upd);setTimeout(()=>F.focus(),30);
+ m.addEventListener('click',async ev=>{const b=ev.target.closest('[data-ren]');if(ev.target===m||(b&&b.dataset.ren==='x')){m.remove();return;}if(!b||b.dataset.ren!=='go')return;
+  const f=F.value.trim(),t=T.value.trim();if(!f)return;G.disabled=true;await verMark(`「${f}」 바꾸기 전`);let r;mutate(()=>{r=renRun(f,t);});PKSIG.clear();m.remove();if($('#mWork'))wkRender();if($('#mPlan')&&!$('#mPlan').hidden&&typeof planRender==='function')try{planRender();}catch(_){}
+  toast(`「${f}」 → 「${t||'(지움)'}」 ${r.plan+r.ch+r.story+r.cut+r.bal}군데 바꿨어요 · Ctrl+Z로 되돌릴 수 있어요`,4500);});}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="wk-synfix"],[data-act="wk-ren"]');if(!b)return;ev.stopPropagation();ev.preventDefault();if(b.dataset.act==='wk-ren')renOpen();else wkSynFix();},true);
 const dlgNorm=t=>String(t||'').replace(/[\s.,!?~…'"“”‘’·\-—]/g,'');
 function applyScript(){
  verMark('대사 넣기 전');
