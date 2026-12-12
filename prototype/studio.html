@@ -2418,7 +2418,13 @@ function cutAiry(c,size){if(!c.sb||c.kind!=='blank'||(c.items||[]).some(x=>x.fra
  intro.forEach((o,i)=>{const it=o.it;it.h=o.h/Hc;it.x=i%2?.96-it.w:.04;it.y=(pt+ih-o.h-14-i*(o.h+8))/Hc;});
  for(const it of (c.items||[]).filter(x=>!T.includes(x))){const hp=it.h*old,yp=it.y*old-B0.t;it.h=hp/Hc;it.y=clamp((pt+yp/Math.max(1,B0.H)*ih)/Hc,0,1-it.h);if(it.tail&&it.tail.y!=null)it.tail.y=clamp((pt+(it.tail.y*old-B0.t)/Math.max(1,B0.H)*ih)/Hc,0,1);}
  c.h=Hc;c.sb.pad={t:pt,b:pb};if(size)c.sb.size=size;baseCache.delete(c.id);sigs.delete(c.id);}
-const sbAiryOn=n=>S.settings.airy!==false&&(n>8||S.settings.airy===true);
+/* 말풍선이 있는 컷은 그림 칸 위아래에 말풍선 자리를 둬요 — 컷 수와 상관없이 (예전엔 9컷 이상만) */
+const sbAiryOn=n=>S.settings.airy!==false;
+const airyNeed=e=>(e&&e.cuts||[]).filter(c=>c.sb&&c.kind==='blank'&&!c.sb.pad&&!(c.items||[]).some(x=>x.frame)&&(c.items||[]).some(x=>BOXED.has(x.type)&&String(x.text||'').trim()));
+async function airyFix(e){const L=airyNeed(e);if(!L.length){toast('말풍선 자리가 없는 컷이 없어요');return;}
+ if(!await confirmBox({title:`${L.length}컷에 말풍선 자리를 만들까요?`,body:'그림 칸 위아래에 말풍선이 들어갈 자리를 만들어서, 말풍선이 그림을 가리지 않게 해요. 그림은 다시 그리지 않고 칸에 맞춰 보여요(위아래가 조금 잘릴 수 있어요). 「기록」에 남고 Ctrl+Z로 되돌릴 수 있어요.',ok:'자리 만들기',danger:false}))return;
+ await verMark('말풍선 자리 만들기 전');mutate(()=>{L.forEach(c=>cutAiry(c,c.sb.size||''));});if($('#mWork'))wkRender();toast(`${L.length}컷에 말풍선 자리를 만들었어요`);}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="wk-airy"]');if(!b)return;ev.stopPropagation();ev.preventDefault();airyFix((typeof wkEp==='function'&&$('#mWork')&&wkEp())||ep());},true);
 async function drawSb(ctx,c,W,H,out){const p=c.sb.pad;if(!p||!(p.t||p.b))return drawSbIn(ctx,c,W,H,out);const B=sbBox(c),k=H/B.H0,t=Math.round(B.t*k),h=Math.round(B.H*k);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,t,W,h);ctx.clip();ctx.translate(0,t);try{await drawSbIn(ctx,c,W,h,out);}finally{ctx.restore();}}
 async function drawSbIn(ctx,c,W,H,out){
  const s=c.sb;
@@ -3063,7 +3069,7 @@ function wkRender(){const m=$('#mWork');if(!m)return;const e=wkEp();PLEPV.id=e&&
     ${(c.sb.cands||[]).length>1?`<div class="wkcands">${c.sb.cands.map(k=>`<button data-act="wk-cand" data-cid="${c.id}" data-k="${k}" aria-pressed="${c.sb.img===k}"><img src="${urlOf(k)||''}" alt=""></button>`).join('')}</div>`:''}
     <div class="wkimf"><button class="btn sm" data-act="wk-img1" data-cid="${c.id}">${ic('wand',12)}${u?'다시 그리기':'이 컷 그리기'}</button><button class="btn sm ghost" data-act="wk-cp" data-cid="${c.id}">${ic('copy',12)}복사</button>${H.length?`<details class="wkhist"><summary>${ic('undo',12)}이전 프롬프트 ${H.length}</summary>${H.map((h,j)=>`<div><small>${new Date(h.at).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} · ${esc(h.by||'')}</small><p>${esc(h.p)}</p><button class="btn sm ghost" data-act="wk-hist" data-cid="${c.id}" data-j="${j}">이걸로 되돌리기</button></div>`).join('')}</details>`:''}</div></div></li>`;}).join('')}</ol>`
    :`<p class="note">원고에 콘티 컷을 만들면 컷마다 프롬프트 · 이미지를 여기서 만들고 넣어요.</p>${st?`<div class="plrow"><button class="btn sm pri" data-act="wk-mkcuts">${ic('rows',12)}원고에 컷 만들기 · ${st.n}컷</button></div><p class="wklab" style="margin-top:14px">기획 이미지 프롬프트</p>${pkEdHTML(e,'pr')}`:''}`);
- const S5=sec('dlg',5,st&&st.ln?`<div class="wkbar"><span>말풍선 <b>${st.ln}개</b>${w.tx?` · 원고에 글자가 있는 컷 ${w.tx}개`:''}</span>${L.length?`<button class="btn sm pri" data-act="wk-applysc">${ic('msg',12)}원고에 말풍선 넣기</button>`:''}<button class="btn sm" data-act="wk-scmodal">말투 바꾸기 · 대사 창</button></div>${pkEdHTML(e,'sc')}`
+ const S5=sec('dlg',5,st&&st.ln?`<div class="wkbar"><span>말풍선 <b>${st.ln}개</b>${w.tx?` · 원고에 글자가 있는 컷 ${w.tx}개`:''}</span>${L.length?`<button class="btn sm pri" data-act="wk-applysc">${ic('msg',12)}원고에 말풍선 넣기</button>`:''}<button class="btn sm" data-act="wk-scmodal">말투 바꾸기 · 대사 창</button></div>${(()=>{const n=airyNeed(e).length;return n?`<div class="wksync">${ic('msg',13)}<span>말풍선이 그림을 가리는 컷 <b>${n}개</b> — 그림 위아래에 말풍선 자리가 없어요</span><button class="btn sm" data-act="wk-airy">말풍선 자리 만들기</button></div>`:'';})()}${pkEdHTML(e,'sc')}`
    :`<p class="note">${st?'컷 구성에 말풍선이 없어요':'컷 구성을 만들면 컷마다 말풍선이 여기 나와요'}</p><div class="plrow"><button class="btn sm" data-act="wk-scmodal">${ic('msg',12)}대사 창에서 쓰기 · 다른 AI 붙여넣기</button></div>`);
  const CK=L.length?wkChecks(e):[],bad=CK.filter(x=>x.cuts.length&&x.lv!=='info').length;
  const S6=sec('rv',6,L.length?`<p class="wkhint">내보내기 전에 한 번 훑어보는 곳이에요. 위쪽은 편집기가 먼저 찾아 준 것, 아래쪽은 컷마다 직접 보고 <b>승인</b>하거나 <b>수정 필요</b>로 표시해요.</p>
