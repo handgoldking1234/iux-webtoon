@@ -124,9 +124,9 @@ export const nearestRatio = (w: number, h: number, wide = false) => {
 };
 
 /** 이미지 AI — Gemini(나노바나나), 참고 그림은 최대 3장 */
-export async function geminiImage(prompt: string, w: number, h: number, refs: { mime: string; data: string }[], pro: boolean, res?: string) {
+export async function geminiImage(prompt: string, w: number, h: number, refs: { mime: string; data: string }[], pro: boolean, res?: string, v21 = false) {
   if (!env.geminiKey) throw new AiError('not_configured', '이미지 AI 키가 없어요', 503);
-  const model = pro ? env.geminiModelPro : env.geminiModel;
+  const model = pro ? env.geminiModelPro : v21 ? env.geminiModel21 : env.geminiModel;
   const parts = [...refs.slice(0, 3).map((r) => ({ inline_data: { mime_type: r.mime, data: r.data } })), { text: prompt }];
   // 나노바나나 3: 세로로 아주 긴 컷(1:4 · 1:8)도 그대로 · 생각하기는 '최소'로 (생각한 만큼 값이 더 붙어요)
   const v3 = /nano-banana-3/.test(model);
@@ -198,7 +198,7 @@ export async function openaiImage(prompt: string, w: number, h: number, refs: { 
 
 /** 설정된 엔진으로 */
 export const textJson = (engine: 'claude' | 'openai', prompt: string) => (engine === 'openai' ? openaiJson(prompt) : claudeJson(prompt));
-export const makeImage = (engine: 'gemini' | 'openai', prompt: string, w: number, h: number, refs: { mime: string; data: string }[], pro: boolean, res?: string) =>
-  engine === 'openai' ? openaiImage(prompt, w, h, refs, pro) : geminiImage(prompt, w, h, refs, pro, res);
+export const makeImage = (engine: 'gemini' | 'openai', prompt: string, w: number, h: number, refs: { mime: string; data: string }[], pro: boolean, res?: string, v21 = false) =>
+  engine === 'openai' ? openaiImage(prompt, w, h, refs, pro) : geminiImage(prompt, w, h, refs, pro, res, v21);
 export const engineReady = (k: 'claude' | 'openai' | 'gemini') => (k === 'claude' ? !!env.anthropicKey : k === 'openai' ? !!env.openaiKey : !!env.geminiKey);
 export const modelOf = (engine: 'claude' | 'openai' | 'gemini', pro = false) => (engine === 'claude' ? env.claudeModel : engine === 'gemini' ? (pro ? env.geminiModelPro : env.geminiModel) : env.openaiImageModel);

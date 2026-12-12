@@ -30,6 +30,7 @@ export const env = {
   // 이름을 다르게 넣는 경우가 많아서 흔한 이름도 같이 읽어요
   geminiKey: (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY || process.env.GOOGLE_AI_API_KEY || process.env.GEMINI_KEY || '').trim(),
   geminiModel: process.env.GEMINI_IMAGE_MODEL || 'gemini-nano-banana-3',
+  geminiModel21: process.env.GEMINI_IMAGE_MODEL_21 || 'gemini-nano-banana-2.1', // 2.1로 시작한 작품은 계속 2.1로
   geminiModelPro: process.env.GEMINI_IMAGE_MODEL_PRO || 'gemini-3-pro-image',
   openaiKey: process.env.OPENAI_API_KEY || '',
   openaiTextModel: process.env.OPENAI_TEXT_MODEL || 'gpt-5',
