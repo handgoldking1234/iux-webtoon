@@ -57,6 +57,7 @@ figure[data-stuview]{cursor:zoom-in}
 .renf{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 8px}.renf label{display:flex;flex-direction:column;gap:4px;font-size:12px}.renf input{height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line,#ddd);background:var(--bg2,transparent);color:inherit;font-size:14px;box-sizing:border-box;width:100%}
 @media(max-width:440px){.renf{grid-template-columns:1fr}#mRen .foot{flex-wrap:wrap}#mRen .foot .note{flex-basis:100%;margin:0 0 4px!important}}
 .mdlsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin:0 8px 0 0}.mdlsel>span{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}.mdlsel select{height:34px;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line,#ddd);background-color:var(--bg,#fff);color:inherit;font-size:13px;max-width:100%}.mdlsel small{flex-basis:100%;color:var(--mut,#888);font-size:12px}.wkbar .mdlsel{flex-basis:100%;margin-bottom:6px}.mdlsel.ez{margin:14px 0 4px}
+.rotq{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 4px}.rotq .btn{flex:1;min-width:0;padding:0 6px}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4669,7 +4670,7 @@ function qpTools(it){const t=it.type,L=[];if(it.frame){L.push(['frep',frameEmpty
  if(t==='image')L.push(['rep','이미지 바꾸기','imgplus'],['cpaste','복사한 이미지로 바꾸기 (Ctrl+V)','clippaste'],['rad','모서리'],['bd','테두리','sqdash'],['col','색상 · 밝기','sliders']);
  else if(SHAPE_T.has(t)){L.push(['fill','채우기 색','droplet'],['line','선','sqdash']);if(t==='rect')L.push(['rad','모서리']);L.push(['op','불투명도','opac']);}
  else if(!FX.has(t)){if(BOXED.has(t))L.push(['bal','말풍선 — 종류 · 모양 · 꼬리 · 테두리','msg']);if(TAILED.has(t)&&it.tail&&it.tail.on)L.push(['tflip','꼬리 좌우 바꾸기','flipx']);if(BOXED.has(t))L.push(['bcol','배경 · 테두리','droplet']);L.push(['txt','글자 크기 · 색','type']);}
- L.push(['algn','정렬 — 컷 안에서 위치 맞추기'+(FX.has(t)||SHAPE_T.has(t)||it.frame?'':' · 글자 정렬'),'al_hc']);
+ if(canRot(it)&&!it.frame&&(BOXED.has(t)||t==='text'))L.push(['rot','회전','rotcw']);L.push(['algn','정렬 — 컷 안에서 위치 맞추기'+(FX.has(t)||SHAPE_T.has(t)||it.frame?'':' · 글자 정렬'),'al_hc']);
  return{L,ai:t==='image'||(!FX.has(t)&&!SHAPE_T.has(t))};}
 function qpBtns(it){const{L,ai}=qpTools(it);if(!L.length&&!ai)return'';
  return L.map(([k,l,icn])=>k==='tflip'?`<button class="qb" data-act="tail-flip" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:k==='fadj'?`<button class="qb" data-act="rtab" data-t="adjust" data-tt="${l}" aria-label="이미지 보정">${ic(icn,14)}</button>`:k==='flib'?`<button class="qb" data-act="lib-open" data-cid="${activeCut}" data-fid="${it.id}" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:k==='fia'?`<button class="qb" data-act="ia-toggle" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:k==='frep'?`<button class="qb" data-act="frame-img" data-fi="${it.id}" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:k==='rep'?`<button class="qb" data-act="layer-rep" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:k==='cpaste'?`<button class="qb" data-act="clip-img" data-tt="${l}" aria-label="${l}">${ic(icn,14)}</button>`:`<button class="qb" data-qp="${k}" data-tt="${l}" aria-label="${l}" aria-pressed="${QP.k===k}">${icn?ic(icn,14):QPI[k]}</button>`).join('')+(ai?`<button class="qb qai-b" data-qp="ai" aria-pressed="${QP.k==='ai'}" data-tt="${it.type==='image'?'AI로 이미지 고치기':'AI로 대사 다듬기'}">✦ AI</button>`:'')+'<span class="qsep"></span>';}
@@ -4678,6 +4679,7 @@ function qpBody(it,k){const op=Math.round((it.op??1)*100);
  if(k==='cai')k='ai';
  if(k==='rad')return radFields(it);if(k==='bd')return imgBorder(it,'');if(k==='col')return imgColor(it,'');
  if(k==='op')return rng('불투명도','data-k','op',0,100,1,op,'%');
+ if(k==='rot')return rng('회전','data-k','rot',-180,180,1,Math.round(it.rot||0),'°')+`<div class="rotq">${[-15,-5,0,5,15].map(v=>`<button type="button" class="btn sm" data-rotq="${v}">${v===0?'바르게':(v>0?'+':'')+v+'°'}</button>`).join('')}</div><p class="note">말풍선 위 초록 점을 끌어도 돌릴 수 있어요 · Shift를 누르면 15°씩</p>`;
  if(k==='fill'){ensureFx(it);const i=it.fills.findIndex(f=>f.type==='solid'),f=it.fills[i];return f?`<div class="fld"><span>색</span><div class="clr"><input type="color" data-fx="fill" data-i="${i}" data-fk="color" value="${f.color||'#000000'}" aria-label="채우기 색"></div></div>`:`<p class="note">단색 채우기가 없어요</p><button class="btn sm" data-act="fx-add" data-kind="fill">채우기 추가</button>`;}
  if(k==='line'){ensureFx(it);const s=it.strokes[0];return s?`<div class="fld"><span>색</span><div class="clr"><input type="color" data-fx="stroke" data-i="0" data-fk="color" value="${s.color||'#111111'}" aria-label="선 색"></div></div><div class="fld"><span>굵기</span><div class="rng"><input type="number" class="rnum" data-fx="stroke" data-i="0" data-fk="w" min="0" max="60" step=".5" value="${s.w||2}" aria-label="선 굵기"><span class="unit">px</span></div></div>`:`<p class="note">선이 없어요</p><button class="btn sm" data-act="fx-add" data-kind="stroke">선 추가</button>`;}
  if(k==='shape')return shpGrid(it).replace('<span class="radh">모양</span>',`<span class="radh">모양</span>${it.tail&&it.type!=='thought'?`<label class="shpst"><input type="checkbox" data-k="tail.on"${it.tail.on?' checked':''}> 꼬리</label>${it.tail.on?`<label class="shpst"><input type="checkbox" data-k="tail.straight"${it.tail.straight?' checked':''}> 꼬리 직선</label>`:''}`:''}`)+(it.tail&&it.tail.on&&it.type!=='thought'?tailCtl(it):'');
@@ -4714,7 +4716,7 @@ function qpEl(){let p=$('#qpop');if(!p){p=document.createElement('div');p.id='qp
  return p;}
 const qpCut=()=>QP.k==='cadj'||QP.k==='cai';
 function qpItem(){const c=cutById(activeCut);if(!c)return null;if(qpCut())return QP.cid===c.id?c:null;return c.items.find(i=>i.id===QP.id);}
-function qpRender(){const it=qpItem();if(!QP.k||!it){qpClose();return;}const p=qpEl();const ti={cadj:'컷 이미지 조정',cai:'✦ AI · 컷 이미지',rad:'모서리',bd:'테두리',col:'색상',op:'불투명도',fill:'채우기',line:'선',shape:'말풍선 모양',bal:'말풍선',tail:'말풍선 꼬리',bcol:'배경 · 테두리',txt:'글자',algn:'정렬',ai:'✦ AI'}[QP.k]||'';
+function qpRender(){const it=qpItem();if(!QP.k||!it){qpClose();return;}const p=qpEl();const ti={cadj:'컷 이미지 조정',cai:'✦ AI · 컷 이미지',rad:'모서리',bd:'테두리',col:'색상',op:'불투명도',fill:'채우기',line:'선',shape:'말풍선 모양',bal:'말풍선',tail:'말풍선 꼬리',bcol:'배경 · 테두리',txt:'글자',algn:'정렬',rot:'회전',ai:'✦ AI'}[QP.k]||'';
  const keep=document.activeElement&&p.contains(document.activeElement)&&document.activeElement.id==='qaiTx'?$('#qaiTx').value:null;
  p.innerHTML=`<div class="qph"><b>${ti}</b><button class="qpx" data-qpx aria-label="닫기">${ic('x',13)}</button></div><div class="qpb">${qpBody(it,QP.k)}</div>`;p.classList.toggle('wide',QP.k==='ai'||QP.k==='cai'||QP.k==='shape'||QP.k==='bal');p.hidden=false;if(keep!=null)$('#qaiTx').value=keep;qpPlace();}
 function qpPlace(){const p=$('#qpop');if(!p||p.hidden)return;
@@ -6932,6 +6934,9 @@ function segSync(){$$('#mScript [data-act=sc-mode]').forEach(b=>b.setAttribute('
 var PK_TN={speech:'말풍선',thought:'속마음',shout:'외침',whisper:'속삭임',narration:'나레이션',caption:'자막',sfx:'효과음',text:'텍스트'};
 var balOf=c=>(c.items||[]).filter(x=>!x.frame&&(BOXED.has(x.type)||x.type==='sfx')&&String(x.text||'').trim());
 var PKST=0;function pkSyncSoon(){clearTimeout(PKST);PKST=setTimeout(pkSyncAll,600);}
+/* 퀵 툴바 회전: 바르게 · ±5° · ±15° */
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-rotq]');if(!b)return;ev.stopPropagation();const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it)return;const v=+b.dataset.rotq;
+ mutate(()=>{it.rot=v===0?0:Math.max(-180,Math.min(180,Math.round((it.rot||0)+v)));});sigs.delete(c.id);baseCache.delete(c.id);renderStrip();renderOverlay(c.id);if(typeof qpRender==='function')qpRender();},true);
 /** 말풍선 꼬리 좌우 바꾸기 — 말풍선 가운데를 기준으로 꼬리 끝을 반대쪽으로 */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="tail-flip"]');if(!b)return;ev.stopPropagation();ev.preventDefault();
  const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it||!it.tail||!it.tail.on)return;
@@ -7828,8 +7833,11 @@ document.addEventListener('click',async ev=>{
   if(act==='item-center'){mutate(()=>{const dx=(1-it.w)/2-it.x;it.x+=dx;it.tail.x+=dx;});renderOverlay(cc.id);}
  }
 });
+/* 글자를 치다가 입력 칸이 잠깐 닫혀도 지우기 키가 컷 · 말풍선을 지우지 않게 */
+let lastTypeAt=0;['input','compositionstart','compositionupdate','compositionend'].forEach(t=>document.addEventListener(t,e=>{const x=e.target;if(x&&x.matches&&(x.matches('input,textarea')||x.isContentEditable))lastTypeAt=Date.now();},true));
 document.addEventListener('keydown',ev=>{
- const typing=ev.target.matches('input,textarea,select');
+ const typing=ev.target.matches('input,textarea,select')||!!ev.target.isContentEditable;
+ if((ev.key==='Backspace'||ev.key==='Delete')&&(ev.isComposing||ev.keyCode===229||Date.now()-lastTypeAt<3000))return;
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!typing){ev.preventDefault();ev.shiftKey?redo():undo();return;}
  if(ev.key==='Escape'){if(!$('#mGif').hidden||!$('#mMerge').hidden||!$('#mScript').hidden){closeModals();return;}if(view==='read'){setView('edit');return;}if(activeItem){activeItem=null;renderOverlay(activeCut);renderInspector();}else if(activeCut)setActive(null,null);return;}
  if(!$('#mGif').hidden){if(typing)return;const gi=G.items.find(i=>i.id===G.sel);if(!gi||!gEditable())return;
