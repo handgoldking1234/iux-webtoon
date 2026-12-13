@@ -202,3 +202,53 @@ export const makeImage = (engine: 'gemini' | 'openai', prompt: string, w: number
   engine === 'openai' ? openaiImage(prompt, w, h, refs, pro) : geminiImage(prompt, w, h, refs, pro, res, v21);
 export const engineReady = (k: 'claude' | 'openai' | 'gemini') => (k === 'claude' ? !!env.anthropicKey : k === 'openai' ? !!env.openaiKey : !!env.geminiKey);
 export const modelOf = (engine: 'claude' | 'openai' | 'gemini', pro = false) => (engine === 'claude' ? env.claudeModel : engine === 'gemini' ? (pro ? env.geminiModelPro : env.geminiModel) : env.openaiImageModel);
+
+/** 나노바나나 3 레이어 분리 — 컷 그림 한 장을 [배경, 인물1, 인물2 …] 투명 PNG 레이어로 (2K, 같은 캔버스 · 같은 위치)
+ *  Interactions API를 먼저 쓰고, 안 되면 generateContent로 한 번 더 해요 */
+export async function geminiLayers(img: { mime: string; data: string }, names: string[], w: number, h: number) {
+  if (!env.geminiKey) throw new AiError('not_configured', '이미지 AI 키가 없어요', 503);
+  const model = process.env.GEMINI_LAYER_MODEL || 'gemini-nano-banana-3';
+  const fg = names.filter(Boolean).slice(0, 4);
+  const list = [
+    'Layer 0 — the clean background only: remove every person, character and loose foreground object, and fill the hidden areas naturally so the room, furniture, colours, lighting and drawing style stay exactly the same',
+    ...(fg.length ? fg.map((n, i) => `Layer ${i + 1} — ${n} alone on a fully transparent background, at exactly the same position, size, pose and expression as in the original`) : ['Layer 1 — every person or character, alone on a fully transparent background, at exactly the same position, size and pose']),
+  ];
+  if (list.length < 3) list.push(`Layer ${list.length} — any remaining small foreground objects on a transparent background (leave it empty if there are none)`);
+  const prompt = `Decompose this webtoon panel into ${list.length} full-canvas PNG layers that line up exactly with the original canvas, in this order:\n${list.join(';\n')}.\nDo not redraw, restyle, move or resize anything. Keep the original line work and colouring. No text.`;
+  const base = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
+  const out: { mime: string; data: string }[] = [];
+  const fail = async (r: Response) => {
+    if (r.status === 429) throw new AiError('rate_limited', 'AI 요청이 몰려서 잠시 막혔어요 · 1분쯤 뒤에 다시 해 주세요', 429);
+    if (r.status === 529 || r.status === 503) throw new AiError('busy', 'AI가 잠시 붐벼요 · 조금 뒤에 다시 해 주세요', 503);
+  };
+  // 1) Interactions API (레이어 분리 공식 예시 방식)
+  try {
+    const r = await fetch(`${base}/v1beta/interactions`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.geminiKey, 'content-type': 'application/json', 'Api-Revision': process.env.GEMINI_API_REVISION || '2026-05-20' },
+      body: JSON.stringify({ model, input: [{ type: 'image', mime_type: img.mime, data: img.data }, { type: 'text', text: prompt }], generation_config: { thinking_level: 'low' }, response_format: { type: 'image', mime_type: 'image/png', image_size: '2K' } }),
+    });
+    await fail(r);
+    if (r.ok) {
+      const j = await r.json();
+      for (const s of j?.steps || []) if (s?.type === 'model_output') for (const c of s.content || []) if (c?.type === 'image' && c.data) out.push({ mime: c.mime_type || 'image/png', data: c.data });
+      if (!out.length) for (const c of j?.output || j?.outputs || []) if (c?.type === 'image' && c.data) out.push({ mime: c.mime_type || 'image/png', data: c.data });
+    }
+  } catch (e) { if (e instanceof AiError) throw e; }
+  // 2) generateContent로 한 번 더
+  if (out.length < 2) {
+    out.length = 0;
+    const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: { 'x-goog-api-key': env.geminiKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mime, data: img.data } }, { text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: nearestRatio(w, h, true), imageSize: '2K' } } }),
+    });
+    await fail(r);
+    if (r.ok) {
+      const j = await r.json();
+      for (const p of j?.candidates?.[0]?.content?.parts || []) { const d = p.inline_data || p.inlineData; if (d?.data) out.push({ mime: d.mime_type || d.mimeType || 'image/png', data: d.data }); }
+    } else if (r.status === 400) throw new AiError('blocked', 'AI가 이 그림은 나눌 수 없다고 했어요', 400);
+  }
+  if (out.length < 2) throw new AiError('layers_failed', '레이어로 나누지 못했어요 · 사용 횟수는 줄지 않았어요', 502);
+  return { model, layers: out.slice(0, 6) };
+}

@@ -305,6 +305,23 @@
       });
     }).catch(function () { say('이미지를 만들지 못했어요 · 네트워크를 확인해 주세요'); return null; });
   }
+  /* 컷 그림을 배경 · 인물 레이어로 — 원본 그대로(줄이지 않고) 보내고, 2K 투명 PNG 레이어를 받아요 */
+  function layers(key, names, W, H, cut) {
+    var map = (typeof blobs !== 'undefined' && blobs) || new Map(), b = map.get(key);
+    if (!b) return Promise.resolve(null);
+    return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res({ mime: b.type || 'image/png', data: String(fr.result).split(',')[1] }); }; fr.readAsDataURL(b); }).then(function (img) {
+      return fetch('/api/ai/layers', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), image: img, names: names || [], width: Math.round(W), height: Math.round(H) }) });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (j.quota) try { setQuota(j.quota); } catch (_) {}
+        if (r.ok && Array.isArray(j.layers)) return j.layers.map(function (l) { var bin = atob(l.data), u = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: l.mime || 'image/png' }); });
+        var m = { budget_exceeded: '이번 달 AI 사용량이 많아 잠시 멈췄어요', image_quota: j.message || 'AI 이미지를 다 썼어요', not_configured: '이미지 AI가 아직 연결되지 않았어요' }[j.code];
+        say((m || j.message || '레이어로 나누지 못했어요') + (j.code === 'image_quota' ? '' : ' · 사용 횟수는 줄지 않았어요'));
+        if (j.code === 'image_quota' && typeof paywall === 'function') setTimeout(function () { paywall('img'); }, 300);
+        return null;
+      });
+    }).catch(function () { say('레이어로 나누지 못했어요 · 네트워크를 확인해 주세요'); return null; });
+  }
   function style() { try { return S.settings.sbStyle || SB_STYLE; } catch (_) { return ''; } }
   function refPrompt(kind, o) {
     if (kind === 'ch') return 'Character reference sheet for a Korean webtoon. Character: ' + o.name + '. Full-body front view, side view, back view and three facial expressions (neutral, smile, angry) on a plain light-grey background, consistent design across views. Appearance: ' + (o.look || 'infer from the name') + '. ' + (o.outfit ? 'Fixed outfit: ' + o.outfit + '. ' : '') + 'Art style: ' + style() + '. No text, no labels.';
@@ -781,7 +798,7 @@
     boot: boot, dbSuffix: cloud ? ':' + uid : '',
     abortAI: abortAI,
     sync: sync, pushWorks: pushWorks, deleteProject: deleteProject, putBlob: putBlob, getBlob: getBlob,
-    txtAi: txtAi, imgLeft: imgLeft, image: image, refPrompt: refPrompt, sbPrompt: sbPrompt, refsFor: refsFor,
+    txtAi: txtAi, imgLeft: imgLeft, image: image, layers: layers, refPrompt: refPrompt, sbPrompt: sbPrompt, refsFor: refsFor,
     publish: publish, aiBlocked: aiBlocked, noImageKey: noImageKey,
   };
 })();
