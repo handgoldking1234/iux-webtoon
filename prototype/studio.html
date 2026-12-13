@@ -67,6 +67,9 @@ figure[data-stuview]{cursor:zoom-in}
 .ezchu{display:inline-flex;align-items:center;gap:3px;border:0;background:var(--soft,#eee);color:inherit;border-radius:999px;height:24px;padding:0 8px;font-size:12px;cursor:pointer}
 .ezchadd{display:inline-flex;gap:6px;align-items:center}.ezchadd input{height:36px;width:150px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px}
 @media(max-width:480px){.ezchadd{width:100%}.ezchadd input{flex:1;width:auto;min-width:0}.ezchadd .btn{flex:none}}
+.eztt{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin:4px 0 8px}.eztt label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;min-width:0}.eztt input{height:38px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;min-width:0}.eztt .btn{height:38px}
+.ezttc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;align-items:center}.ezttl{font-size:12px;font-weight:700;color:var(--mut,#888);min-width:30px}.ezttb{height:30px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}.ezttb:hover{border-color:var(--acc,#1db954);color:var(--acc,#1db954)}
+@media(max-width:560px){.eztt{grid-template-columns:1fr 1fr}.eztt .btn{grid-column:1/-1}}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3679,7 +3682,7 @@ function ezRender(){const m=$('#mEasy');if(!m)return;const e=ezEp(),P=plan(),st=
   <p class="ezlab">그림체</p><div class="ezstyles">${SB_PRESETS.map(([n,v],i)=>{const x=SB_PRESET_EX[i]||{};return `<button type="button" class="ezsty" data-ez="style" data-v="${i}" aria-pressed="${cur===v}">${x.img?`<img src="${x.img}" alt="">`:''}<span>${esc(n)}</span></button>`;}).join('')}</div>`;
   foot=`<button type="button" class="btn ghost" data-ez="skip">직접 만들래요</button><span class="ezsp"></span>${hasStory?`<button type="button" class="btn" data-ez="step" data-v="2">스토리 보기</button>`:''}${hasStory?`<button type="button" class="btn pri" data-ez="write">${ic('wand',14)}이 이야기로 다시 쓰기</button>`:`<button type="button" class="btn" data-ez="write">콘티까지만</button><button type="button" class="btn pri" data-ez="all">${ic('wand',14)}그림까지 한 번에 만들기</button>`}`;}
  else if(EZ.step===2){const free=Math.max(0,EZ_FREE-(z.rev||0));
-  body=`<p class="ezlead">${esc(String(e.num))}화 스토리 <small>${EZ.live?'<span class="pspin ezspin" role="img" aria-label="진행 중"></span>AI가 쓰는 중이에요 · 다 쓰면 고칠 수 있어요':'글을 눌러 바로 고쳐 써도 돼요'}</small></p>${planUseLine()}
+  body=`<p class="ezlead">${esc(String(e.num))}화 스토리 <small>${EZ.live?'<span class="pspin ezspin" role="img" aria-label="진행 중"></span>AI가 쓰는 중이에요 · 다 쓰면 고칠 수 있어요':'글을 눌러 바로 고쳐 써도 돼요'}</small></p>${EZ.live?'':ezTitleBox(e)}${planUseLine()}
   ${EZ.auto&&!EZ.live?'<p class="ezauto">스토리를 확인해 주세요. 괜찮으면 아래 <b>이대로 그림까지 만들기</b>를 누르면 컷 · 말풍선 · 캐릭터 시트 · 그림을 이어서 만들어요. 고치고 싶으면 글을 바로 고치거나 아래에 적어 주세요.</p>':''}
   <textarea id="ezStory" rows="14" spellcheck="false"${EZ.live?' readonly':''}>${esc(EZ.live?EZ.liveText||'':e.syn||'')}</textarea>
   ${EZ.live?'':ezFitWarn(e)}
@@ -6976,6 +6979,28 @@ document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.clos
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="tail-flip"]');if(!b)return;ev.stopPropagation();ev.preventDefault();
  const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it||!it.tail||!it.tail.on)return;
  mutate(()=>{const cx=it.x+it.w/2;it.tail.x=clamp(2*cx-it.tail.x,0,1);if(typeof it.tail.bend==='number')it.tail.bend=-it.tail.bend;});baseCache.delete(c.id);sigs.delete(c.id);renderOverlay(c.id);},true);
+/** 간단히 ② — 작품 제목 · 회차 제목: 바로 고치기 + AI 추천 5개씩 */
+function ezTitleBox(e){const st=S.settings,wt=(st.workTitle||'').trim(),et=(e.title||'').trim(),R=EZ.trec;
+ const chips=(L,k)=>L&&L.length?`<div class="ezttc"><span class="ezttl">${k==='w'?'작품':esc(String(e.num))+'화'}</span>${L.map(t=>`<button type="button" class="ezttb" data-ezt="${k}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
+ return `<div class="eztt"><label><span>작품 제목</span><input id="ezWT" maxlength="40" value="${esc(/^새 작품 \d+$/.test(wt)?'':wt)}" placeholder="예) 우정 사진관"></label>
+ <label><span>${esc(String(e.num))}화 제목</span><input id="ezET" maxlength="30" value="${esc(/^\d+화$|^새 회차$|^콘티$/.test(et)?'':et)}" placeholder="예) 네 컷의 약속"></label>
+ <button type="button" class="btn sm" data-ezt="rec"${(e.syn||'').trim()?'':' disabled'} title="스토리를 보고 제목을 5개씩 추천해요 · 글 AI 1회">${EZ.tbusy?'<span class="pspin ezspin" aria-hidden="true"></span>추천 중':`${ic('wand',13)}제목 추천`}</button></div>
+ ${R?`<p class="note" style="margin:6px 0 2px">마음에 드는 제목을 누르면 바로 들어가요</p>${chips(R.works,'w')}${chips(R.eps,'e')}`:''}`;}
+function ezTitleSet(k,v){const st=S.settings,e=ezEp();v=String(v||'').trim();
+ if(k==='w'){st.workTitle=v.slice(0,40)||st.workTitle;const w=$('#wTitle');if(w)w.value=st.workTitle;if(typeof lpmSync==='function')lpmSync();}
+ else{e.title=v.slice(0,30)||`${e.num}화`;if(typeof renderEps==='function')renderEps();try{renderInspector();}catch(_){}}save();}
+document.addEventListener('input',ev=>{const t=ev.target;if(!t||!t.id||(t.id!=='ezWT'&&t.id!=='ezET'))return;ezTitleSet(t.id==='ezWT'?'w':'e',t.value);},true);
+document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('[data-ezt]');if(!b)return;ev.stopPropagation();ev.preventDefault();const a=b.dataset.ezt,e=ezEp();
+ if(a==='w'||a==='e'){ezTitleSet(a,b.dataset.v);const i=$(a==='w'?'#ezWT':'#ezET');if(i)i.value=b.dataset.v;toast(`${a==='w'?'작품':e.num+'화'} 제목을 「${b.dataset.v}」(으)로 바꿨어요`);return;}
+ if(a!=='rec'||EZ.tbusy||EZ.busy||!(e.syn||'').trim()||!ezOk())return;EZ.tbusy=true;ezRender();
+ try{const P=plan(),r=await ezAsk(`You are a Korean webtoon editor. Suggest titles for this vertical-scroll webtoon, in Korean.
+${P.logline?`Logline: ${P.logline}\n`:''}Current work title: ${S.settings.workTitle||'(none)'}
+Episode ${e.num} story: <<<${String(e.syn).slice(0,6000)}>>>
+Give 5 work titles (2-12 characters, catchy and easy to say, hinting at the hook, no copying famous works) and 5 titles for this episode (2-12 characters, about what happens in it). All different from each other and from the current title.
+Answer JSON only: {"works":["","","","",""],"eps":["","","","",""]}`,false);
+  const cl=L=>(Array.isArray(L)?L:[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,5);EZ.trec={works:cl(r&&r.works),eps:cl(r&&r.eps)};if(!EZ.trec.works.length&&!EZ.trec.eps.length)throw{code:'invalid_json'};txtAiUse(1);}
+ catch(x){toast('제목 추천을 받지 못했어요 · 다시 해 주세요');}
+ EZ.tbusy=false;ezRender();},true);
 /** 간단히 ① — 내가 만든 캐릭터 · 캐릭터 시트 바로 등록 (그림 장 수를 쓰지 않아요 · 그 인물은 시트를 새로 만들지 않아요) */
 function ezCharBox(){const C=(S.settings.sbCharList||[]).filter(c=>c.name);
  return `<div class="ezch"><p class="ezlab">내 캐릭터 <small>선택 · 이미 그린 캐릭터나 캐릭터 시트가 있으면 올려 주세요. 그 인물은 시트를 새로 만들지 않고, 컷마다 참고로 붙어요</small></p>
