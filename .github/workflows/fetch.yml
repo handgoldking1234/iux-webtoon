@@ -1,0 +1,22 @@
+name: 마음 연결 컷 가져오기
+on:
+  push:
+    branches: [tmp/maum-assets]
+    paths: ['.github/workflows/fetch.yml']
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          B=https://flrdiplgoeyuvffwxvhq.supabase.co/storage/v1/object/public/webtoon-read/7d4072a7-f37f-418b-b86e-f726d1660a0e
+          mkdir -p assets/ep1 assets/ep2
+          for i in $(seq -w 1 10); do curl -sfL -o assets/ep1/0$i.jpg $B/vceicreasune/0$i.jpg; done
+          for i in $(seq -w 1 15); do curl -sfL -o assets/ep2/0$i.jpg $B/2piwrn8dkg7n/0$i.jpg; done
+          curl -sfL -o assets/ep1/thumb.jpg $B/vceicreasune/art-ep.jpg || true
+          curl -sfL -o assets/ep2/thumb.jpg $B/2piwrn8dkg7n/art-ep.jpg || true
+          ls -la assets/*
+          git config user.name github-actions; git config user.email actions@github.com
+          git add assets && git commit -m "마음 연결 컷 이미지" && git push
