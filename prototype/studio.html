@@ -3281,7 +3281,7 @@ function sbPanel(c){
  <p class="sblab">그림 속 글씨 메모</p><textarea data-sb="notes" rows="1" style="min-height:38px" placeholder="없으면 비워 두세요">${esc(s.notes||'')}</textarea>
  <label class="sbok"><input type="checkbox" data-sb="ok"${s.ok?' checked':''}> 콘티 확인 — 이 컷 구성 OK</label>
  <p class="sblab">이미지 프롬프트</p><textarea data-sb="prompt" placeholder="확인한 뒤 「이미지 프롬프트 만들기」를 누르거나 직접 적어도 돼요">${esc(s.prompt||'')}</textarea>
- <div class="row" style="margin-top:6px"><button class="btn sm pri" data-act="sb-gen" data-scope="cut">${ic('wand',13)}${s.prompt?'다시 만들기':'이미지 프롬프트 만들기'}</button><button class="btn sm" data-act="sb-copy"${s.prompt?'':' disabled'}>${ic('copy',13)}복사</button></div>
+ <div class="row" style="margin-top:6px;flex-wrap:wrap">${s.prompt?`<button class="btn sm pri" data-act="sb-ai-one" title="적힌 프롬프트 그대로 이 컷 그림을 그려요 · 한글로 적어도 돼요">${ic('wand',13)}이 프롬프트로 그리기</button><button class="btn sm" data-act="sb-gen" data-scope="cut" title="장면 · 대사를 보고 AI가 프롬프트를 새로 써요 (영어) · 그림은 그대로예요">✦ AI로 프롬프트 다시 쓰기</button>`:`<button class="btn sm pri" data-act="sb-gen" data-scope="cut">${ic('wand',13)}이미지 프롬프트 만들기</button>`}<button class="btn sm" data-act="sb-copy"${s.prompt?'':' disabled'}>${ic('copy',13)}복사</button></div>${s.prompt?'<p class="note" style="margin:6px 0 0">프롬프트를 고친 뒤 「이 프롬프트로 그리기」를 누르면 그림이 바뀌어요. 한글로 적어도 돼요.</p>':''}
 ${(()=>{const R=sbRefsFor(c);return R.length?`<p class="sblab">같이 넣을 참고 이미지 <small>이미지 AI에 프롬프트와 함께 붙여 넣으세요</small></p><div class="refg ro">${R.map(r=>`<a class="refi" href="${urlOf(r.k)||'#'}" target="_blank" rel="noopener" title="${esc(r.lab)} · 새 창에서 열기"><img src="${urlOf(r.k)||''}" alt=""><span>${esc(r.lab)}</span></a>`).join('')}</div>`:`<p class="note" style="margin:8px 0 0">그림체 · 인물 설정에 참고 이미지를 넣으면 이 컷에 맞는 것을 골라 보여 줘요.</p>`;})()}
  ${s.cands&&s.cands.length?`<p class="sblab">AI 후보 <small>${esc(s.aiModel||aiDefModel())} · 예시</small></p><div class="sbcand">${s.cands.map((k2,i)=>`<button class="${s.img===k2?'on':''}" data-act="sb-cand" data-k="${k2}" title="후보 ${i+1} 쓰기"><img src="${urlOf(k2)||''}" alt=""><span>${i+1}</span></button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-act="sb-ai-one">${ic('wand',13)}이 컷 다시 만들기</button></div>`:''}
  <p class="sblab">그림</p><div class="row"><button class="btn sm" data-act="sb-img">${ic('imgplus',13)}${s.img?'이미지 바꾸기':'이미지 넣기'}</button>${s.img?`<button class="btn sm ghost" data-act="sb-img-del">빼기</button>`:''}${s.img?`<button class="btn sm" data-act="rtab" data-t="adjust">${ic('sliders',13)}보정</button>`:''}</div>
@@ -3330,7 +3330,7 @@ async function sbGen(cuts){
  }
  progEnd();
  if(out.size&&SM)txtAiUse(1);
- if(out.size)mutate(()=>{for(const[id,p]of out){const c=cutById(id);if(c){sbHistPush(c,'AI 다시 만들기 전');c.sb.prompt=p;c.sb.ok=true;}}});if($('#mWork'))wkRender();
+ if(out.size)mutate(()=>{for(const[id,p]of out){const c=cutById(id);if(c){sbHistPush(c,'AI 다시 만들기 전');c.sb.prompt=p;c.sb.pAi=p;c.sb.ok=true;}}});if($('#mWork'))wkRender();
  if(err&&err!=='cancelled')toast((SM_ERR[err]||'프롬프트를 만들지 못했어요')+(out.size?` · ${out.size}컷은 만들어 뒀어요`:''));
  else toast(out.size?`${out.size}컷의 이미지 프롬프트를 만들었어요 · 컷을 눌러 다듬고 복사해 이미지를 만드세요`:'만든 이미지 프롬프트가 없어요');
 }
@@ -4075,7 +4075,8 @@ async function sbAct(act,b){
   case'sb-reroll':SBo.rnd={};sbSummary();break;
   case'sb-lyrow':sbLyOpen(b,+b.dataset.n);break;
   case'sb-ok-all':{const L=e.cuts.filter(x=>x.sb);const all=L.every(x=>x.sb.ok);L.forEach(x=>baseCache.delete(x.id));mutate(()=>L.forEach(x=>x.sb.ok=!all));toast(all?'확인을 모두 풀었어요':`${L.length}컷을 확인했어요 · 이제 「이미지 프롬프트 만들기」로 프롬프트를 만들 수 있어요`);break;}
-  case'sb-gen':{let L;if(b.dataset.scope==='cut'){if(!c||!c.sb)return;L=[c];}
+  case'sb-gen':{let L;if(b.dataset.scope==='cut'){if(!c||!c.sb)return;L=[c];
+    if(String(c.sb.prompt||'').trim()&&c.sb.prompt!==c.sb.pAi&&!await confirmBox({title:'직접 쓴 프롬프트를 AI가 다시 쓸까요?',body:'AI가 장면 · 대사를 보고 영어 프롬프트를 새로 써요. 지금 적힌 내용은 바뀌고(「기록」에 남아요), 그림은 그대로예요. 적은 내용으로 그림을 바꾸려면 「이 프롬프트로 그리기」를 눌러 주세요.',ok:'AI로 다시 쓰기',danger:false}))return;}
    else{const all=e.cuts.filter(x=>x.sb),sel=all.filter(x=>selected.has(x.id)),T=sel.length?sel:all;L=T.filter(x=>!x.sb.prompt);
     if(!L.length&&T.length){if(!await confirmBox({title:'프롬프트를 다시 만들까요?',body:`${sel.length?`고른 ${T.length}컷`:`${T.length}컷 모두`} 프롬프트가 있어요. 다시 만들면 직접 고친 프롬프트도 바뀌어요. (Ctrl+Z로 되돌릴 수 있어요)`,ok:'다시 만들기',danger:false}))return;L=T;}}
    if(L&&L.length)sbGen(L);break;}
