@@ -163,7 +163,9 @@ export default function NotesClient() {
   const recommend = async () => {
     setBusy('rec');
     try {
-      const d = (await askAi(recPrompt(topic.trim(), '', ideas.filter((x) => !isCats(x)).map((x) => x.title).filter(Boolean)))) as { ideas?: Rec[] };
+      // 주제 칸이 비어 있으면 위 「떠오른 이야기」 칸에 적은 말(예: 무협으로 만들어줘)을 주제로 써요
+      const t = topic.trim() || line.trim();
+      const d = (await askAi(recPrompt(t, '', ideas.filter((x) => !isCats(x)).map((x) => x.title).filter(Boolean)))) as { ideas?: Rec[] };
       const list = (d?.ideas || []).filter((x) => x && x.title && x.line).slice(0, 10);
       if (!list.length) throw new AiFail('추천을 받지 못했어요 · 다시 해 주세요');
       setRecs(list);
@@ -276,7 +278,7 @@ export default function NotesClient() {
               <button className="nt-btn pri" onClick={addLine} disabled={!line.trim()}>담기</button>
             </div>
             <div className="nt-ai">
-              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="주제나 장르 (선택) 예) 편의점 스릴러, 반려견 코미디" aria-label="추천 주제" onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) recommend(); }} />
+              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="주제나 장르 예) 무협, 편의점 스릴러, 반려견 코미디 · 비우면 위 칸 내용으로" aria-label="추천 주제" onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) recommend(); }} />
               <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천 10개'}</button>
             </div>
             <small className="nt-aihint">AI 추천은 한 번에 글 AI 1회를 써요</small>

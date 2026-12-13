@@ -21,8 +21,10 @@ export async function askAi(prompt: string): Promise<unknown> {
   return j.data;
 }
 
-export const recPrompt = (topic: string, genre: string, avoid: string[]) => `You are a veteran Korean webtoon planner. Suggest 10 fresh webtoon story ideas in Korean${topic ? ` built around this theme: "${topic}"` : ''}${genre ? ` in this genre: ${genre}` : ''}.
-Each idea must differ clearly from the others in setting, protagonist and hook. Avoid clichés and anything that copies a well-known work (for example 전천당 · 불편한 편의점 style "mysterious shop grants a wish").
+export const recPrompt = (topic: string, genre: string, avoid: string[]) => `You are a veteran Korean webtoon planner. Suggest 10 fresh webtoon story ideas in Korean${genre ? ` in this genre: ${genre}` : ''}.
+${topic ? `The creator's request: "${topic}"
+This request is the most important rule. If it names a genre or setting (for example 무협 = martial-arts world of sects, swordsmen, inner energy and old East Asian towns; 로판 = romance fantasy; 회귀 = regression), EVERY one of the 10 ideas must clearly belong to it — its world, characters and conflicts — and its genre field must include it. Vary the ideas inside that genre instead of leaving it.
+` : ''}Each idea must differ clearly from the others in setting, protagonist and hook. Avoid clichés and anything that copies a well-known work (for example 전천당 · 불편한 편의점 style "mysterious shop grants a wish").
 Make them work as short vertical webtoons a beginner can draw: few characters, one or two places, a hook you can show in the first panel, and room for a twist.
 ${avoid.length ? `The creator already has these, so do not repeat them: ${avoid.slice(0, 40).join(', ')}.` : ''}
 For each idea: title (2-14 characters), line (one or two sentences: who, what unusual situation, what is at stake — end on something the reader wants to know), genre (1-2 words separated by ·), hook (one short sentence on why it works as a webtoon).
