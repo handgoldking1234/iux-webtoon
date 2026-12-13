@@ -89,6 +89,14 @@
 .nt-star{position:absolute;top:10px;right:10px;width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--faint);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .nt-star.on{color:#f5b301}
 .nt-star:hover{background:var(--soft);color:#f5b301}
+/* 카드 바로 가기: 고정 · 지우기 (아래 오른쪽) */
+.nt-acts{position:absolute;right:8px;bottom:6px;display:flex;gap:2px}
+.nt-ab{width:28px;height:28px;border:0;border-radius:8px;background:transparent;color:var(--faint);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.nt-ab:hover{background:var(--soft);color:var(--ink2)}
+.nt-ab.on{color:var(--accText)}
+.nt-ab.del:hover{color:#e5484d}
+.nt-ab:focus-visible,.nt-star:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.nt-item .nt-f{padding-right:64px}
 
 /* 리스트 — 왼쪽 목록 + 오른쪽 고치는 칸 */
 .nt-rows{display:flex;flex-direction:column;gap:8px}

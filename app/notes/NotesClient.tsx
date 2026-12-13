@@ -327,6 +327,10 @@ export default function NotesClient() {
                           <span className="nt-f">{x.grp && <><span className="nt-dot" style={{ background: catColor(x.grp) }} />{x.grp} · </>}{when(atOf(x))}{x.body.story ? ' · 스토리 있음' : ''}{x.body.made ? ' · 웹툰으로 만듦' : ''}</span>
                         </button>
                         <button className={`nt-star${x.star ? ' on' : ''}`} aria-pressed={x.star} aria-label={x.star ? '중요 빼기' : '중요 표시'} onClick={() => patch(x.id, (y) => ({ ...y, star: !y.star }), true)}><Ic n="star" size={16} fill={x.star} /></button>
+                        <div className="nt-acts">
+                          <button className={`nt-ab${x.body.pin ? ' on' : ''}`} aria-pressed={!!x.body.pin} aria-label={x.body.pin ? '고정 풀기' : '맨 위에 고정'} title={x.body.pin ? '고정 풀기' : '맨 위에 고정'} onClick={() => patch(x.id, (y) => ({ ...y, body: { ...y.body, pin: !y.body.pin } }), true)}><Ic n="pin" size={15} fill={!!x.body.pin} /></button>
+                          <button className="nt-ab del" aria-label="지우기" title="지우기" onClick={() => remove(x.id)}><Ic n="trash" size={15} /></button>
+                        </div>
                       </li>
                     );
                   })}
