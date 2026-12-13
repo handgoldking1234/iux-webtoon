@@ -58,6 +58,8 @@ figure[data-stuview]{cursor:zoom-in}
 @media(max-width:440px){.renf{grid-template-columns:1fr}#mRen .foot{flex-wrap:wrap}#mRen .foot .note{flex-basis:100%;margin:0 0 4px!important}}
 .mdlsel{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;margin:0 8px 0 0}.mdlsel>span{display:inline-flex;align-items:center;gap:4px;font-weight:600;white-space:nowrap}.mdlsel select{height:34px;padding:0 34px 0 10px;border-radius:8px;border:1px solid var(--line,#ddd);background-color:var(--bg,#fff);color:inherit;font-size:13px;max-width:100%}.mdlsel small{flex-basis:100%;color:var(--mut,#888);font-size:12px}.wkbar .mdlsel{flex-basis:100%;margin-bottom:6px}.mdlsel.ez{margin:14px 0 4px}
 .rotq{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0 4px}.rotq .btn{flex:1;min-width:0;padding:0 6px}
+.sbput{height:28px;padding:0 10px;font-size:12px;margin-right:4px;white-space:nowrap}.csbf{display:flex;flex-direction:column;gap:10px;margin:12px 0 8px}.csbf label{display:flex;flex-direction:column;gap:4px;font-size:12px}.csbf input,.csbf textarea{border:1px solid var(--line,#ddd);border-radius:10px;padding:8px 12px;background:var(--bg2,transparent);color:inherit;font:inherit;font-size:14px;box-sizing:border-box;width:100%}.csbf input{height:40px}.csbno{max-width:120px}
+@media(max-width:640px){.sbput{padding:0 8px}.sbput svg{display:none}}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -4394,6 +4396,7 @@ function makeCard(c){
   <span class="num"></span>
   <div class="meta"><span class="fname"></span><span class="orig"></span></div>
   <div class="acts">
+   <button class="btn sm sbput" data-act="cut-sb" hidden title="이 컷에 장면 설명 · 그림 프롬프트를 넣어 콘티 컷으로 만들어요">${ic('list',13)}콘티 넣기</button>
    <button class="btn icon ghost sm" data-act="up" aria-label="위로" title="위로">${ic('up',15)}</button>
    <button class="btn icon ghost sm" data-act="down" aria-label="아래로" title="아래로">${ic('down',15)}</button>
    <button class="btn icon ghost sm" data-act="ed-open" aria-label="그림 편집" title="그림 편집 열기 (브러시·선택·보정) · 컷을 두 번 눌러도 돼요">${ic('brush',15)}</button>
@@ -4431,6 +4434,7 @@ function renderStrip(){
   const{W0,H0}=dims(c);
   el.querySelector('.num').textContent=pad(i+1,2);
   {const fn=fname(e,i,c),tt=cutTitle(c),fe=el.querySelector('.fname');fe.textContent=tt||fn;fe.classList.toggle('ttl',!!tt);fe.title=tt?tt+'\n파일 이름: '+fn:fn;}
+  {const sp=el.querySelector('.sbput');if(sp)sp.hidden=!!c.sb||c.kind==='gif'||c.kind==='cover';}
   el.querySelector('.orig').textContent=c.sb?`콘티 S#${c.sb.no} · ${SBL[sbStat(c.sb)]} · ${W0}×${H0}`+(c.items&&c.items.length?` · 글자 ${c.items.length}`:''):(specOf(c)?specOf(c).label+(specOf(c).grp==='ms'?'':' · 규격'):c.kind==='blank'?'빈 컷':'원본 '+(c.name||'-'))+` · ${W0}×${H0}`+(c.items&&c.items.length?` · 글자 ${c.items.length}`:'')+(c.kind==='gif'?' · 움직이는 GIF':'');
   el.querySelector('.chk').checked=selected.has(c.id);el.classList.toggle('isimg',c.kind!=='blank');
   el.classList.toggle('active',activeCut===c.id&&view==='edit');
@@ -4566,7 +4570,7 @@ function iaBoxT(T){const im=T.key&&loadedImgs.get(T.key);if(!im)return null;cons
  const s0=f.fit==='contain'?Math.min(T.BW/iw,T.BH/ih):Math.max(T.BW/iw,T.BH/ih),sc=s0*(f.scale||1),dw=iw*sc,dh=ih*sc;
  const HH=T.HH||T.BH;return{l:((T.BW-dw)/2+(f.ix||0)*T.BW)/T.BW*100,t:((T.oy||0)+(T.BH-dh)/2+(f.iy||0)*T.BH)/HH*100,w:dw/T.BW*100,h:dh/HH*100};}
 function iaDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelectorAll('.iabtn,.iabox,.bkbtns,.sbbar').forEach(n=>n.remove());
- if(view==='edit'&&c.kind==='blank'&&!c.sb&&!(c.items||[]).length){const ov=el.querySelector('.ov');if(ov)ov.insertAdjacentHTML('beforeend',`<div class="bkbtns"><button class="frbtn" data-act="blank-ly" data-cid="${c.id}">${ic('layout',13)}레이아웃 고르기</button><button class="frbtn" data-act="rep" data-id="${c.id}" title="이 빈 컷을 이미지 컷으로 바꿔요 · 파일을 끌어다 놓아도 돼요">${ic('imgplus',13)}이미지 넣기</button></div>`);}el.querySelectorAll('.iaon').forEach(n=>n.classList.remove('iaon'));
+ if(view==='edit'&&c.kind==='blank'&&!c.sb&&!(c.items||[]).length){const ov=el.querySelector('.ov');if(ov)ov.insertAdjacentHTML('beforeend',`<div class="bkbtns"><button class="frbtn" data-act="blank-ly" data-cid="${c.id}">${ic('layout',13)}레이아웃 고르기</button><button class="frbtn" data-act="rep" data-id="${c.id}" title="이 빈 컷을 이미지 컷으로 바꿔요 · 파일을 끌어다 놓아도 돼요">${ic('imgplus',13)}이미지 넣기</button><button class="frbtn" data-act="cut-sb" data-cid="${c.id}">${ic('list',13)}콘티 넣기</button></div>`);}el.querySelectorAll('.iaon').forEach(n=>n.classList.remove('iaon'));
  const it=c.items.find(i=>i.id===activeItem);
  if(IA&&IA!=='sb'&&(!it||IA!==it.id))IA=null;if(IA==='sb'&&(activeItem||!c.sb||!c.sb.img))IA=null;
  if(c.sb&&c.sb.img&&!activeItem){const ov=el.querySelector('.ov');if(ov){
@@ -6934,6 +6938,26 @@ function segSync(){$$('#mScript [data-act=sc-mode]').forEach(b=>b.setAttribute('
 var PK_TN={speech:'말풍선',thought:'속마음',shout:'외침',whisper:'속삭임',narration:'나레이션',caption:'자막',sfx:'효과음',text:'텍스트'};
 var balOf=c=>(c.items||[]).filter(x=>!x.frame&&(BOXED.has(x.type)||x.type==='sfx')&&String(x.text||'').trim());
 var PKST=0;function pkSyncSoon(){clearTimeout(PKST);PKST=setTimeout(pkSyncAll,600);}
+/** 콘티 없는 컷에 콘티 넣기 — 장면 설명 · 그림 프롬프트 · S# 번호 (말풍선은 그대로 콘티 대사가 돼요) */
+function cutSbOpen(c){const e=ep();if(!c||c.sb)return;const used=new Set(e.cuts.filter(x=>x.sb).map(x=>+x.sb.no)),nos=[...used];let no=(nos.length?Math.max(...nos):0)+1;
+ const B=balOf(c).filter(x=>String(x.text||'').trim()),fr=(c.items||[]).filter(x=>x.frame&&frameEmpty(x));
+ let m=$('#mCutSb');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mCutSb';m.style.zIndex=1300;
+ m.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="csbT" style="max-width:480px"><h3 id="csbT">${e.cuts.indexOf(c)+1}번 컷에 콘티 넣기</h3><p class="sub">장면을 적으면 콘티 컷이 돼요. AI로 그리기 · 콘티 받기 · 화 만들기에 이 컷도 들어가요.</p>
+ <div class="csbf"><label class="csbno"><span>S# 번호</span><input id="csbNo" type="number" min="1" max="999" value="${no}"></label>
+ <label><span>장면 설명 <b style="color:#d33">*</b></span><textarea id="csbScene" rows="3" placeholder="예) 미용실에서 나온 엄마가 거울 보듯 머리를 넘기며 웃는다"></textarea></label>
+ <label><span>그림 프롬프트 <small class="note">비워 두면 나중에 AI로 만들어요 · 영어 권장</small></span><textarea id="csbPr" rows="3" placeholder="예) A middle-aged Korean mom with a fresh perm, smiling proudly outside a hair salon, medium shot"></textarea></label></div>
+ <p class="note">${B.length?`대사: 이 컷 말풍선 ${B.length}개가 그대로 콘티 대사가 돼요`:'대사는 말풍선을 넣으면 콘티에 같이 들어가요'}${fr.length?` · 빈 칸 ${fr.length}개는 그림 자리로 바뀌어요`:''}</p>
+ <div class="foot"><button class="btn" data-csb="x">취소</button><button class="btn pri" data-csb="go" disabled>콘티 넣기</button></div></div>`;
+ document.body.appendChild(m);m.hidden=false;const S1=$('#csbScene'),G=m.querySelector('[data-csb=go]'),N=$('#csbNo');const upd=()=>{G.disabled=!S1.value.trim();N.style.borderColor=used.has(+N.value)?'#d33':'';};S1.addEventListener('input',upd);N.addEventListener('input',upd);setTimeout(()=>S1.focus(),30);
+ m.addEventListener('click',ev=>{const b=ev.target.closest('[data-csb]');if(ev.target===m||(b&&b.dataset.csb==='x')){m.remove();return;}if(!b||b.dataset.csb!=='go')return;
+  const n=Math.max(1,Math.min(999,Math.round(+N.value||no)));if(used.has(n)){toast(`S#${n}는 이미 있어요 · 다른 번호를 적어 주세요`);N.focus();return;}
+  const scene=S1.value.trim(),prompt=$('#csbPr').value.trim();
+  mutate(()=>{c.sb={no:n,scene,notes:'',ok:!!prompt,prompt,img:null,fit:'cover'};
+   // 빈 칸(레이아웃)은 그림 자리로 — 칸 하나면 그 위아래를 말풍선 자리로 남겨요
+   if(fr.length){if(fr.length===1){const f=fr[0],H=c.h||dims(c).H0;const t=Math.round(f.y*H),bb=Math.round((1-f.y-f.h)*H);if(t>8||bb>8)c.sb.pad={t:Math.max(0,t),b:Math.max(0,bb)};}c.items=c.items.filter(x=>!fr.includes(x));}
+   if(e.pack&&Array.isArray(e.pack.cuts)&&!e.pack.cuts.some(x=>+x.no===n)){e.pack.cuts.push({no:n,scene,notes:'',lines:[],prompt});e.pack.cuts.sort((a,b)=>a.no-b.no);}});
+  PKSIG.delete(c.id);baseCache.delete(c.id);sigs.delete(c.id);m.remove();renderAll();toast(`${e.cuts.indexOf(c)+1}번 컷을 콘티 S#${n}으로 만들었어요${prompt?'':' · 그림 프롬프트는 콘티 창에서 AI로 만들 수 있어요'}`,4000);});}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-sb"]');if(!b)return;ev.stopPropagation();ev.preventDefault();const id=b.dataset.cid||(b.closest('.cut')&&b.closest('.cut').dataset.id);cutSbOpen(cutById(id));},true);
 /* 퀵 툴바 회전: 바르게 · ±5° · ±15° */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-rotq]');if(!b)return;ev.stopPropagation();const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it)return;const v=+b.dataset.rotq;
  mutate(()=>{it.rot=v===0?0:Math.max(-180,Math.min(180,Math.round((it.rot||0)+v)));});sigs.delete(c.id);baseCache.delete(c.id);renderStrip();renderOverlay(c.id);if(typeof qpRender==='function')qpRender();},true);
