@@ -89,3 +89,25 @@ export function readPublicUrl(path: string): string {
   if (r2ReadReady()) return `${env.r2.publicUrl}/${path.split('/').map(encodeURIComponent).join('/')}`;
   return `${env.supabaseUrl}/storage/v1/object/public/${env.readBucket}/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
+
+/* ───────── 갤러리 그림 — 작품 원본과 같은 비공개 저장소에 두고, 공개 그림만 서버가 잠깐 쓰는 주소를 내줘요
+   (비공개로 바꾸면 주소를 알아도 못 봐요) */
+export async function putPrivate(path: string, body: ArrayBuffer | Uint8Array, type: string): Promise<void> {
+  if (r2Ready()) {
+    const r = await r2().fetch(r2Url(path), { method: 'PUT', body: body as BodyInit, headers: { 'content-type': type } });
+    if (!r.ok) throw new Error('r2 put ' + r.status);
+    return;
+  }
+  const { error } = await supabaseAdmin().storage.from(env.bucket).upload(path, body, { contentType: type, upsert: true });
+  if (error) throw new Error(error.message);
+}
+export async function signPrivate(path: string, ttl = 3600): Promise<string | null> {
+  if (r2Ready()) return r2Sign(path, 'GET', ttl);
+  const { data } = await supabaseAdmin().storage.from(env.bucket).createSignedUrl(path, ttl);
+  return data?.signedUrl || null;
+}
+export async function removePrivate(paths: string[]): Promise<void> {
+  if (!paths.length) return;
+  if (r2Ready()) { await Promise.all(paths.map((p) => r2().fetch(r2Url(p), { method: 'DELETE' }).catch(() => null))); return; }
+  await supabaseAdmin().storage.from(env.bucket).remove(paths);
+}

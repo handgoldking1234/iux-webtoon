@@ -38,6 +38,7 @@ export default async function Account({ searchParams }: { searchParams: Promise<
             <h2>회원 정보</h2>
             <dl className="kv"><dt>이메일</dt><dd>{p.email}</dd><dt>로그인</dt><dd>{{ email: '이메일', google: 'Google', kakao: '카카오', local: '로컬' }[p.provider || 'email'] || p.provider}</dd><dt>등급</dt><dd><span className={`pill ${p.plan === 'free' ? 'p-gray' : 'p-ok'}`}>{PLAN[p.plan]}</span>{me.isAdmin && <span className="pill p-dark" style={{ marginLeft: 6 }}>관리자</span>}</dd><dt>작품</dt><dd>{works}개</dd><dt>가입</dt><dd>{me.mode === 'local' ? '—' : new Date(p.created_at).toLocaleDateString('ko-KR')}</dd></dl>
             <AccountClient part="profile" name={p.name || ''} proNotify={p.pro_notify} reset={!!sp.reset} local={me.mode !== 'cloud'} />
+            {me.mode === 'cloud' && <p className="muted" style={{ fontSize: 13, marginTop: 12 }}>AI로 만든 그림은 갤러리에 {p.gallery_public === false ? '비공개로 저장돼요' : '공개로 올라가요'}. <a href="/read/gallery?tab=mine" style={{ textDecoration: 'underline' }}>갤러리 › 내 그림</a>에서 공개 · 비공개를 바꿀 수 있어요.</p>}
           </div>
           <div className="card">
             <h2>AI 사용량</h2>

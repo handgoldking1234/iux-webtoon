@@ -5,7 +5,7 @@ import { readHref, RESERVED } from '@/lib/read/config';
 import { Ic } from './Icons';
 import { k } from './k';
 
-const MENU: [string, string][] = [['', '홈'], ['daily', '요일연재'], ['free', '자유연재'], ['rank', '랭킹']];
+const MENU: [string, string][] = [['', '홈'], ['daily', '요일연재'], ['free', '자유연재'], ['rank', '랭킹'], ['gallery', '갤러리']];
 
 export default function Gnb({ signedIn }: { signedIn: boolean }) {
   const p = usePathname() || '/read';

@@ -16,6 +16,7 @@ export type Profile = {
   status: 'active' | 'suspended';
   bonus_images: number;
   pro_notify: boolean;
+  gallery_public?: boolean;   // 갤러리: 새로 만드는 그림 기본 공개
   created_at: string;
   last_seen_at: string | null;
 };

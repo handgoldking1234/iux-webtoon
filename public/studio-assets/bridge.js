@@ -296,7 +296,11 @@
       return fetch('/api/ai/image', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), prompt: prompt, width: Math.round(W), height: Math.round(H), model: model, res: res, refs: R.filter(Boolean) }) });
     }).then(function (r) {
       var q = r.headers.get('x-wb-quota'); if (q) try { setQuota(JSON.parse(q)); } catch (_) {}
-      if (r.ok && (r.headers.get('content-type') || '').indexOf('image/') === 0) return r.blob().then(slim);
+      if (r.ok && (r.headers.get('content-type') || '').indexOf('image/') === 0) {
+        // 처음 한 번만: 만든 그림이 갤러리에 공개로 올라간다고 알려요
+        try { if (r.headers.get('x-wb-gallery') === 'public' && !localStorage.getItem('wb-gallery-told')) { localStorage.setItem('wb-gallery-told', '1'); setTimeout(function () { say('만든 그림은 갤러리에 공개로 올라가요 · 비공개는 갤러리 › 내 그림에서 바꿀 수 있어요'); }, 1200); } } catch (_) {}
+        return r.blob().then(slim);
+      }
       return r.json().catch(function () { return {}; }).then(function (j) {
         var m = { budget_exceeded: '이번 달 AI 사용량이 많아 잠시 멈췄어요', image_quota: 'AI 이미지를 다 썼어요', not_configured: '이미지 AI가 아직 연결되지 않았어요', blocked: 'AI가 이 장면은 그릴 수 없다고 했어요 · 설명을 바꿔 보세요', suspended: '이용이 정지된 계정이에요' }[j.code];
         say((m || j.message || '이미지를 만들지 못했어요') + ' · 사용 횟수는 줄지 않았어요');

@@ -22,7 +22,7 @@ export type Age = (typeof AGES)[number][0];
 export const ageLabel = (a: string) => (a === 'all' ? '전체 이용가' : `${a}세 이용가`);
 
 /** 주소에서 쓰는 고정 경로 — 작품 id로 쓸 수 없어요 */
-export const RESERVED = new Set(['api', 'daily', 'free', 'rank', 'publish', 'policy', 'my', 'search']);
+export const RESERVED = new Set(['api', 'daily', 'free', 'rank', 'publish', 'policy', 'my', 'search', 'gallery']);
 /** 그림 규격 */
 export const CUT_WIDTH = 690;
 export const MAX_CUTS = 120;
