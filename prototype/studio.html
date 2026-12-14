@@ -76,6 +76,7 @@ figure[data-stuview]{cursor:zoom-in}
 .sbmore{margin:4px 0 8px}.sbmore>summary{cursor:pointer;font-weight:700;font-size:13px;padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px}.sbmore>summary::before{content:'▸';display:inline-block;transition:transform .15s}.sbmore[open]>summary::before{transform:rotate(90deg)}.sbmore>summary small{font-weight:400;color:var(--mut,#888)}.sbmore>summary::-webkit-details-marker{display:none}
 .sbsplits{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}.sbquick .sbsplit{width:100%;background:transparent;padding:0 6px;white-space:nowrap}.sbsplit small{color:var(--mut,#888);font-weight:400;margin-left:2px}
 .pnseg{display:flex;gap:4px;flex:1}.pnseg button{flex:1;height:30px;border:1px solid var(--line,#ddd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}.pnseg button[aria-pressed=true]{border-color:var(--acc,#1db954);color:var(--acc,#1db954);font-weight:700}
+.sbbalfix{width:100%;margin-top:6px}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3298,7 +3299,7 @@ function sbFlowHTML(e){
 function sbPanel(c){
  const s=c.sb,d=dims(c),st=sbStat(s);
  return `<div class="sec sbsec" data-sk="m-sb"><h2>콘티 · S#${s.no}<span class="sbpill ${st}">${SBL[st]}</span></h2>
- ${s.img?`<div class="sbquick"><p class="sblab">${ic('wand',13)}이 컷에서 바꿀 것 <small>지금 그림과 앞 컷을 보고, 적은 것만 바꿔요 · 1장</small></p><textarea data-wkfix="${c.id}" rows="2" maxlength="200" placeholder="예) 박이준 앞머리를 누가 막 자른 것처럼 삐뚤빠뚤하게"></textarea><button class="btn sm pri" data-act="wk-fix" data-cid="${c.id}">${ic('wand',12)}고치기 · 1장</button><div class="sbsplits"><button class="btn sm sbsplit" data-act="cut-split" data-cid="${c.id}" title="배경과 인물을 따로 떼어 레이어로 만들어요 · 배경에서 인물을 지우고 빈 곳을 채워요">${ic('layers',12)}인물 · 배경 나누기 <small>3장</small></button></div></div>`:''}
+ ${s.img?`<div class="sbquick"><p class="sblab">${ic('wand',13)}이 컷에서 바꿀 것 <small>지금 그림과 앞 컷을 보고, 적은 것만 바꿔요 · 1장</small></p><textarea data-wkfix="${c.id}" rows="2" maxlength="200" placeholder="예) 박이준 앞머리를 누가 막 자른 것처럼 삐뚤빠뚤하게"></textarea><button class="btn sm pri" data-act="wk-fix" data-cid="${c.id}">${ic('wand',12)}고치기 · 1장</button>${balOf(c).length?`<button class="btn sm sbbalfix" data-act="bal-fix" data-cid="${c.id}" title="그림 속 얼굴을 찾아, 얼굴을 가린 말풍선만 빈 곳으로 옮기고 꼬리를 말하는 사람 쪽으로 돌려요">${ic('msg',12)}말풍선 자리 다시 잡기 <small>무료</small></button>`:''}<div class="sbsplits"><button class="btn sm sbsplit" data-act="cut-split" data-cid="${c.id}" title="배경과 인물을 따로 떼어 레이어로 만들어요 · 배경에서 인물을 지우고 빈 곳을 채워요">${ic('layers',12)}인물 · 배경 나누기 <small>3장</small></button></div></div>`:''}
  <details class="sbmore"${(!s.img||SBMORE)?' open':''}><summary>장면 · 프롬프트 · 참고 그림 <small>자세히</small></summary>
  <p class="sblab">장면</p><textarea data-sb="scene" rows="3">${esc(s.scene)}</textarea>
  <p class="sblab">그림 속 효과 <small style="font-weight:400;opacity:.7">그림을 만들 때 같이 그려요</small></p><select data-sb="fx" class="sbfxsel">${['',...Object.keys(SB_FX)].map(k=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${k||'없음'}</option>`).join('')}</select>
@@ -3952,7 +3953,7 @@ async function sbAiGen(T,asked){
    else{c.sb.cands=r.ks;c.sb.img=r.ks[0];}
    baseCache.delete(c.id);sigs.delete(c.id);}
   st.aiUsed=(st.aiUsed||0)+used;});
- renderStrip();renderEps();renderInspector();
+ renderStrip();renderEps();renderInspector();setTimeout(()=>balAuto(res.filter(r=>!r.fr).map(r=>r.c)),50);
  const nf=res.filter(r=>r.fr).reduce((a,r)=>a+r.fr.length,0);
  toast(`${res.length}컷에 이미지를 넣었어요${nf?` · 칸 ${nf}개에 한 장씩`:''}${nc>1&&res.some(r=>!r.fr)?' · 컷을 눌러 오른쪽에서 다른 후보를 고를 수 있어요':''}${Math.max(0,AI_FREE-st.aiUsed)>9000?'':` · 맛보기 ${Math.max(0,AI_FREE-st.aiUsed)}장 남음`}`);}
 function sbAllText(e){return e.cuts.filter(c=>c.sb&&c.sb.prompt).map(c=>`S#${c.sb.no} — ${c.sb.scene}\n${c.sb.prompt}`).join('\n\n');}
@@ -7020,6 +7021,45 @@ async function cutSplit(c,mode){mode=mode==='cut'?'cut':'layers';if(!c||!c.sb||!
  if(fg[0]){activeItem=fg[0].id;renderOverlay(c.id);try{renderInspector();}catch(_){}}
  toast(mode==='cut'?`${fg[0]?fg[0].name:'인물'}을(를) 레이어로 떼었어요 · 끌어서 옮기거나 크기를 바꿔 보세요`:`배경 + 레이어 ${fg.length}개로 나눴어요 · 인물을 눌러 옮기거나 크기를 바꿔 보세요`,5000);}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-split"],[data-act="cut-cutout"]');if(!b)return;ev.stopPropagation();ev.preventDefault();cutSplit(cutById(b.dataset.cid||activeCut),b.dataset.act==='cut-cutout'?'cut':'layers');},true);
+/* ───────── 말풍선 자리 다시 잡기 — 그림을 넣은 뒤, 얼굴을 가린 말풍선만 빈 곳으로 · 꼬리는 말하는 사람 쪽으로 ───────── */
+function sbImgRect(c){const im=c.sb&&c.sb.img&&loadedImgs.get(c.sb.img);if(!im)return null;const B=sbBox(c),f=c.sb,iw=im.naturalWidth,ih=im.naturalHeight;
+ const sc=(f.fit==='contain'?Math.min(B.W/iw,B.H/ih):Math.max(B.W/iw,B.H/ih))*(f.scale||1),dw=iw*sc,dh=ih*sc;
+ return{x:B.l+(B.W-dw)/2+(f.ix||0)*B.W,y:B.t+(B.H-dh)/2+(f.iy||0)*B.H,w:dw,h:dh,B};}
+async function sbSmall(c,max){const im=await loadImg(c.sb.img),k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);return{mime:'image/jpeg',data:cv.toDataURL('image/jpeg',.82).split(',')[1]};}
+function balWho(c,it){const e=ep(),pc=((e.pack&&e.pack.cuts)||[]).find(x=>c.sb&&+x.no===+c.sb.no),q=t=>String(t||'').replace(/\s+/g,'').trim(),l=pc&&(pc.lines||[]).find(l=>q(pkTx(l))===q(it.text));return l?String(l.who||'').trim():'';}
+/* 얼굴 자리(컷 px)를 받아 말풍선을 옮겨요 — 그대로 둔 말풍선 수를 돌려줘요 */
+function balPlace(c,F,K){const d=dims(c),W=d.W0,H=d.H0,ar=r=>Math.max(0,r.w)*Math.max(0,r.h),
+  ov=(a,b)=>ar({w:Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x),h:Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)}),pad=(r,p)=>({x:r.x-p,y:r.y-p,w:r.w+2*p,h:r.h+2*p});
+ const L=balOf(c),R=new Map(L.map(it=>[it,{x:it.x*W,y:it.y*H,w:it.w*W,h:it.h*H}])),FP=F.map(f=>pad(f,8)),moved=[];
+ const hits=r=>FP.reduce((a,f)=>a+ov(r,f),0);
+ for(const it of L){const r=R.get(it);if(hits(r)<ar(r)*.02)continue;
+  const others=L.filter(o=>o!==it).map(o=>pad(R.get(o),6));let best=null;
+  for(let y=8;y<=H-r.h-8;y+=10)for(let x=8;x<=W-r.w-8;x+=10){const q={x,y,w:r.w,h:r.h},a=ar(q);
+   const s=1000*hits(q)/a+400*others.reduce((t,o)=>t+ov(q,o),0)/a+60*K.reduce((t,k)=>t+ov(q,k),0)/a+Math.hypot(x-r.x,y-r.y)/W;if(!best||s<best.s)best={s,x,y};}
+  if(best){r.x=best.x;r.y=best.y;moved.push(it);}}
+ for(const it of L){const r=R.get(it);it.x=r.x/W;it.y=r.y/H;
+  if(!(TAILED.has(it.type)&&it.tail&&it.tail.on)||!F.length)continue;
+  const who=balWho(c,it),cx=r.x+r.w/2,cy=r.y+r.h/2,dist=f=>Math.hypot(f.x+f.w/2-cx,f.y+f.h/2-cy);
+  const f=(who&&F.find(f=>f.who&&(f.who.includes(who)||who.includes(f.who))))||F.slice().sort((a,b)=>dist(a)-dist(b))[0];
+  const tx=f.mx!=null?f.mx:f.x+f.w/2,ty=f.my!=null?f.my:f.y+f.h*.7,dx=tx-cx,dy=ty-cy,D=Math.hypot(dx,dy)||1;
+  /* 꼬리 끝은 말풍선 가장자리에서 조금 나와 얼굴 앞에서 멈춰요 */
+  const edge=Math.min(Math.abs(r.w/2/(dx/D||1e-6)),Math.abs(r.h/2/(dy/D||1e-6))),inF=(x,y)=>x>f.x-6&&x<f.x+f.w+6&&y>f.y-6&&y<f.y+f.h+6;let reach=clamp(D-Math.max(f.w,f.h)*.5,edge+30,edge+110);while(reach>edge+24&&inF(cx+dx/D*reach,cy+dy/D*reach))reach-=6;const px=cx+dx/D*reach,py=cy+dy/D*reach;
+  it.tail.x=clamp(px/W,0,1);it.tail.y=clamp(py/H,0,1);it.tail.bend=(dx>0)===(dy>0)?-.25:.25;}
+ return moved.length;}
+async function balFix(c,quiet){if(!c||!c.sb||!c.sb.img||!balOf(c).length)return;
+ try{await loadImg(c.sb.img);}catch(_){return;}const R=sbImgRect(c);if(!R)return;
+ const names=(S.settings.sbCharList||[]).map(x=>x.name).filter(Boolean);let res=null;
+ if(window.__WB&&__WB.faces){if(!quiet)prog('얼굴 자리를 찾는 중…');try{res=await __WB.faces(await sbSmall(c,640),names,c);}finally{if(!quiet)progEnd();}if(!res)return;}
+ else{await new Promise(r=>setTimeout(r,300));res={faces:[{x:.33,y:.22,w:.34,h:.3,who:'',mouth:[.5,.45]}],keep:[]};}
+ /* 그림 비율 → 컷 px, 칸 밖으로 나간 부분은 잘라요 */
+ const B=R.B,toC=f=>{const x0=Math.max(B.l,R.x+f.x*R.w),y0=Math.max(B.t,R.y+f.y*R.h),x1=Math.min(B.l+B.W,R.x+(f.x+f.w)*R.w),y1=Math.min(B.t+B.H,R.y+(f.y+f.h)*R.h);return x1-x0>4&&y1-y0>4?{x:x0,y:y0,w:x1-x0,h:y1-y0,who:f.who||'',mx:f.mouth?R.x+f.mouth[0]*R.w:null,my:f.mouth?R.y+f.mouth[1]*R.h:null}:null;};
+ const F=(res.faces||[]).map(toC).filter(Boolean),K=(res.keep||[]).map(toC).filter(Boolean);
+ let n=0;mutate(()=>{n=balPlace(c,F,K);});baseCache.delete(c.id);sigs.delete(c.id);renderStrip();if(activeCut===c.id){renderOverlay(c.id);renderInspector();}
+ if(!quiet)toast(!F.length?'그림에서 얼굴을 찾지 못해 그대로 뒀어요':n?`얼굴을 가린 말풍선 ${n}개를 옮겼어요 · 꼬리도 말하는 사람 쪽으로 · 되돌리기 Ctrl+Z`:'얼굴을 가린 말풍선이 없어요 · 꼬리만 말하는 사람 쪽으로 맞췄어요');
+ return n;}
+/* AI로 그림을 그린 뒤 자동으로 — 설정에서 끌 수 있어요 */
+async function balAuto(cuts){if(S.settings.balAuto===false)return;const L=cuts.filter(c=>c.sb&&c.sb.img&&balOf(c).length);if(!L.length)return;let n=0;for(const c of L){try{n+=(await balFix(c,true))||0;}catch(_){}}if(n)toast(`얼굴을 가린 말풍선 ${n}개를 빈 곳으로 옮겼어요 · 되돌리기 Ctrl+Z`);}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="bal-fix"]');if(!b)return;ev.stopPropagation();ev.preventDefault();balFix(cutById(b.dataset.cid));},true);
 /* 그림 칸: 테두리 · 좌우 여백 — 이 컷만 바꾸고, 다음부터 새 컷도 같은 값 */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-sbpanel]');if(!b)return;ev.stopPropagation();ev.preventDefault();const c=cutById(activeCut);if(!c||!c.sb)return;const k=b.dataset.sbpanel,v=+b.dataset.v;
  mutate(()=>{c.sb.panel={...sbFrame(c),[k]:v};});baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderOverlay(c.id);renderInspector();},true);
