@@ -75,6 +75,7 @@ figure[data-stuview]{cursor:zoom-in}
 .sbquick{margin:4px 0 12px;padding:10px;border:1px solid var(--acc,#1db954);border-radius:12px;background:color-mix(in srgb,var(--acc,#1db954) 6%,transparent)}.sbquick .sblab{margin-top:0}.sbquick textarea{width:100%;box-sizing:border-box;margin-bottom:8px}.sbquick .btn{width:100%}
 .sbmore{margin:4px 0 8px}.sbmore>summary{cursor:pointer;font-weight:700;font-size:13px;padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px}.sbmore>summary::before{content:'▸';display:inline-block;transition:transform .15s}.sbmore[open]>summary::before{transform:rotate(90deg)}.sbmore>summary small{font-weight:400;color:var(--mut,#888)}.sbmore>summary::-webkit-details-marker{display:none}
 .sbsplits{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}.sbquick .sbsplit{width:100%;background:transparent;padding:0 6px;white-space:nowrap}.sbsplit small{color:var(--mut,#888);font-weight:400;margin-left:2px}
+.pnseg{display:flex;gap:4px;flex:1}.pnseg button{flex:1;height:30px;border:1px solid var(--line,#ddd);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}.pnseg button[aria-pressed=true]{border-color:var(--acc,#1db954);color:var(--acc,#1db954);font-weight:700}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -2411,9 +2412,11 @@ function tailCtl(it){const t=it.tail,m=!t.on?'off':t.straight||Math.abs(t.bend||
 function tailDir(c,it,d){const D=dims(c),gx=60/D.W0,gy=60/D.H0;const fx=d.includes('w')?.22:d.includes('e')?.78:.5;const x=d==='w'?it.x-gx:d==='e'?it.x+it.w+gx:it.x+it.w*fx;const y=d.startsWith('n')?it.y-gy:d.startsWith('s')?it.y+it.h+gy:it.y+it.h*.5;it.tail.x=clamp(x,0,1);it.tail.y=clamp(y,0,1);it.tail.on=true;}
 function sbStat(s){return s.img?'img':s.prompt?'prompt':s.ok?'ok':'draft';}
 function ratioStr(w,h){const L=[[1,1],[3,4],[4,3],[2,3],[3,2],[4,5],[5,4],[9,16],[16,9],[1,2],[2,1],[9,21]];const r=Math.log(w/h);let best=L[0],d=9;for(const p of L){const x=Math.abs(Math.log(p[0]/p[1])-r);if(x<d){d=x;best=p;}}return best.join(':');}
-function sbBox(c){const d=dims(c),p=(c.sb&&c.sb.pad)||{},t=clamp(+p.t||0,0,Math.max(0,d.H0-40)),b=clamp(+p.b||0,0,Math.max(0,d.H0-40-t));return{W:d.W0,H:d.H0-t-b,t,b,H0:d.H0};}
+/* 그림 칸(레이아웃) — 그림은 바탕이 아니라 테두리 있는 칸 안에. side=좌우 여백(%), bw=테두리 두께(px, 690 기준) */
+function sbFrame(c){const s=c&&c.sb;if(!s)return{side:0,bw:0};const d=S.settings.sbPanel===false?{side:0,bw:0}:{side:0,bw:3};const P=s.panel||{};return{side:clamp(+(P.side??d.side)||0,0,15),bw:clamp(+(P.bw??d.bw)||0,0,12)};}
+function sbBox(c){const d=dims(c),p=(c.sb&&c.sb.pad)||{},t=clamp(+p.t||0,0,Math.max(0,d.H0-40)),b=clamp(+p.b||0,0,Math.max(0,d.H0-40-t)),P=sbFrame(c),l=Math.round(d.W0*P.side/100);return{W:d.W0-2*l,H:d.H0-t-b,t,b,H0:d.H0,l,W0:d.W0,bw:P.bw};}
 /* 세로 한 컷 — 그림 위·아래 흰 여백에 말풍선을 걸쳐 놓아요 (그림은 여백 사이에만 그려요) */
-function cutAiry(c,size){if(!c.sb||c.kind!=='blank'||(c.items||[]).some(x=>x.frame))return;const B0=sbBox(c),W=B0.W,old=B0.H0;
+function cutAiry(c,size){if(!c.sb||c.kind!=='blank'||(c.items||[]).some(x=>x.frame))return;const B0=sbBox(c),W=B0.W0||B0.W,old=B0.H0;
  const T=(c.items||[]).filter(x=>BOXED.has(x.type)&&String(x.text||'').trim());if(size==='넓게'&&T.length>1)size='';let ih=B0.H;if(size==='넓게')ih=Math.round(W*3/4);else if(size==='길게')ih=Math.round(W*16/9);
  if(!T.length&&ih===B0.H&&!B0.t&&!B0.b)return;
  /* 글 상자는 가볍게: 자막은 작은 꼬리표, 나레이션은 상자 없는 글, 소개는 그림 아래 구석에 작게, 외침은 너무 크지 않게 */
@@ -2443,7 +2446,11 @@ async function airyFix(e){const L=airyNeed(e);if(!L.length){toast('말풍선 자
  if(!await confirmBox({title:`${L.length}컷에 말풍선 자리를 만들까요?`,body:'그림 칸 위아래에 말풍선이 들어갈 자리를 만들어서, 말풍선이 그림을 가리지 않게 해요. 그림은 다시 그리지 않고 칸에 맞춰 보여요(위아래가 조금 잘릴 수 있어요). 「기록」에 남고 Ctrl+Z로 되돌릴 수 있어요.',ok:'자리 만들기',danger:false}))return;
  await verMark('말풍선 자리 만들기 전');mutate(()=>{L.forEach(c=>cutAiry(c,c.sb.size||''));});if($('#mWork'))wkRender();toast(`${L.length}컷에 말풍선 자리를 만들었어요`);}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="wk-airy"]');if(!b)return;ev.stopPropagation();ev.preventDefault();airyFix((typeof wkEp==='function'&&$('#mWork')&&wkEp())||ep());},true);
-async function drawSb(ctx,c,W,H,out){const p=c.sb.pad;if(!p||!(p.t||p.b))return drawSbIn(ctx,c,W,H,out);const B=sbBox(c),k=H/B.H0,t=Math.round(B.t*k),h=Math.round(B.H*k);ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);ctx.save();ctx.beginPath();ctx.rect(0,t,W,h);ctx.clip();ctx.translate(0,t);try{await drawSbIn(ctx,c,W,h,out);}finally{ctx.restore();}}
+async function drawSb(ctx,c,W,H,out){const p=c.sb.pad,B=sbBox(c);if((!p||!(p.t||p.b))&&!B.l&&!B.bw)return drawSbIn(ctx,c,W,H,out);
+ const k=H/B.H0,t=Math.round(B.t*k),h=Math.round(B.H*k),l=Math.round(B.l*W/B.W0),w=W-2*l;if(t||l||B.b){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);}
+ ctx.save();ctx.beginPath();ctx.rect(l,t,w,h);ctx.clip();ctx.translate(l,t);try{await drawSbIn(ctx,c,w,h,out);}finally{ctx.restore();}
+ /* 칸 테두리 — 그림이 있을 때 (빈 콘티는 점선 칸이 따로 보여요) */
+ if(B.bw&&c.sb.img){const lw=Math.max(1,B.bw*W/B.W0);ctx.save();ctx.strokeStyle='#111111';ctx.lineWidth=lw;ctx.strokeRect(l+lw/2,t+lw/2,w-lw,h-lw);ctx.restore();}}
 async function drawSbIn(ctx,c,W,H,out){
  const s=c.sb;
  if(s.img){try{const im=await loadImg(s.img);const nw=im.naturalWidth,nh=im.naturalHeight;const r=(s.fit==='contain'?Math.min(W/nw,H/nh):Math.max(W/nw,H/nh))*(s.scale||1);const w=nw*r,h=nh*r;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const src=s.adj?adjImg({img:s.img,adj:s.adj},im):im;ctx.drawImage(src,(W-w)/2+(s.ix||0)*W,(H-h)/2+(s.iy||0)*H,w,h);return;}catch(_){}}
@@ -3303,7 +3310,7 @@ ${(()=>{const R=sbRefsFor(c);return R.length?`<p class="sblab">같이 넣을 참
  </details>
  ${s.cands&&s.cands.length?`<p class="sblab">AI 후보 <small>${esc(s.aiModel||aiDefModel())} · 예시</small></p><div class="sbcand">${s.cands.map((k2,i)=>`<button class="${s.img===k2?'on':''}" data-act="sb-cand" data-k="${k2}" title="후보 ${i+1} 쓰기"><img src="${urlOf(k2)||''}" alt=""><span>${i+1}</span></button>`).join('')}</div><div class="row" style="margin-top:6px"><button class="btn sm" data-act="sb-ai-one">${ic('wand',13)}이 컷 다시 만들기</button></div>`:''}
  <p class="sblab">그림</p><div class="row"><button class="btn sm" data-act="sb-img">${ic('imgplus',13)}${s.img?'이미지 바꾸기':'이미지 넣기'}</button>${s.img?`<button class="btn sm ghost" data-act="sb-img-del">빼기</button>`:''}${s.img?`<button class="btn sm" data-act="rtab" data-t="adjust">${ic('sliders',13)}보정</button>`:''}</div>
- ${s.img?`<div class="fld" style="margin-top:8px"><span>맞추기</span><select data-sb="fit"><option value="cover"${s.fit!=='contain'?' selected':''}>꽉 채우기</option><option value="contain"${s.fit==='contain'?' selected':''}>전체 보이기</option></select></div><div class="fld"><span>확대</span><div class="rng"><input type="range" data-sb="scale" min="10" max="400" step="1" value="${Math.round((s.scale||1)*100)}"><input type="number" class="rnum" data-sb="scale" min="5" max="2000" value="${Math.round((s.scale||1)*100)}"><span class="unit">%</span></div></div><div class="fld"><span>위치</span><div class="clr"><label>좌우 <input type="number" class="rnum" data-sb="ix" value="${Math.round((s.ix||0)*100)}"></label><label>상하 <input type="number" class="rnum" data-sb="iy" value="${Math.round((s.iy||0)*100)}"></label></div></div><p class="note">컷을 고른 상태에서 이미지를 바로 끌면 위치가 옮겨져요.</p><div class="row"><button class="btn sm pri" data-act="ia-sb">${ic('imgplus',13)}마우스로 크기 · 위치 맞추기</button><button class="btn sm ghost" data-act="sb-fit-reset">처음대로</button></div>`:''}
+ ${s.img?(()=>{const P=sbFrame(c),seg=(k,L)=>`<div class="pnseg">${L.map(([v,l])=>`<button type="button" data-sbpanel="${k}" data-v="${v}" aria-pressed="${P[k]===v}">${l}</button>`).join('')}</div>`;return `<div class="pnbox"><p class="sblab" style="margin:10px 0 4px">그림 칸 <small>그림은 칸 안에, 말풍선은 칸 밖·경계에</small></p><div class="fld"><span>테두리</span>${seg('bw',[[0,'없음'],[2,'얇게'],[3,'보통'],[5,'굵게']])}</div><div class="fld"><span>좌우 여백</span>${seg('side',[[0,'없음'],[3,'조금'],[6,'넓게']])}</div></div>`;})():''}${s.img?`<div class="fld" style="margin-top:8px"><span>맞추기</span><select data-sb="fit"><option value="cover"${s.fit!=='contain'?' selected':''}>꽉 채우기</option><option value="contain"${s.fit==='contain'?' selected':''}>전체 보이기</option></select></div><div class="fld"><span>확대</span><div class="rng"><input type="range" data-sb="scale" min="10" max="400" step="1" value="${Math.round((s.scale||1)*100)}"><input type="number" class="rnum" data-sb="scale" min="5" max="2000" value="${Math.round((s.scale||1)*100)}"><span class="unit">%</span></div></div><div class="fld"><span>위치</span><div class="clr"><label>좌우 <input type="number" class="rnum" data-sb="ix" value="${Math.round((s.ix||0)*100)}"></label><label>상하 <input type="number" class="rnum" data-sb="iy" value="${Math.round((s.iy||0)*100)}"></label></div></div><p class="note">컷을 고른 상태에서 이미지를 바로 끌면 위치가 옮겨져요.</p><div class="row"><button class="btn sm pri" data-act="ia-sb">${ic('imgplus',13)}마우스로 크기 · 위치 맞추기</button><button class="btn sm ghost" data-act="sb-fit-reset">처음대로</button></div>`:''}
  <p class="note">이 박스 비율 ${ratioStr(sbBox(c).W,sbBox(c).H)} (${sbBox(c).W}×${sbBox(c).H}px)로 이미지를 만들면 잘리지 않아요. 이미지 파일을 컷 위로 끌어다 놓아도 들어가요.</p></div>`;
 }
 function sbPromptInput(e,part){
@@ -4597,11 +4604,11 @@ let IA=null;
 function iaFill(it){const i=frameImgIdx(it);return i<0?null:it.fills[i];}
 /* 대상: 칸(fill) 또는 콘티 박스(c.sb) → {f, BW, BH, host} */
 function iaTarget(c){if(!c)return null;const el=cardEls.get(c.id);if(!el)return null;const d=dims(c);
- if(IA==='sb'){if(!c.sb||!c.sb.img)return null;const B=sbBox(c);return{f:c.sb,BW:B.W,BH:B.H,oy:B.t,HH:B.H0,host:el.querySelector('.ov'),key:c.sb.img};}
+ if(IA==='sb'){if(!c.sb||!c.sb.img)return null;const B=sbBox(c);return{f:c.sb,BW:B.W,BH:B.H,oy:B.t,ox:B.l,WW:B.W0,HH:B.H0,host:el.querySelector('.ov'),key:c.sb.img};}
  const it=c.items.find(i=>i.id===IA);const f=it&&iaFill(it);if(!f)return null;return{f,BW:it.w*d.W0,BH:it.h*d.H0,host:el.querySelector(`.ov .hb[data-item="${it.id}"]`),key:f.img};}
 function iaBoxT(T){const im=T.key&&loadedImgs.get(T.key);if(!im)return null;const f=T.f,iw=im.naturalWidth,ih=im.naturalHeight;
  const s0=f.fit==='contain'?Math.min(T.BW/iw,T.BH/ih):Math.max(T.BW/iw,T.BH/ih),sc=s0*(f.scale||1),dw=iw*sc,dh=ih*sc;
- const HH=T.HH||T.BH;return{l:((T.BW-dw)/2+(f.ix||0)*T.BW)/T.BW*100,t:((T.oy||0)+(T.BH-dh)/2+(f.iy||0)*T.BH)/HH*100,w:dw/T.BW*100,h:dh/HH*100};}
+ const HH=T.HH||T.BH,WW=T.WW||T.BW;return{l:((T.ox||0)+(T.BW-dw)/2+(f.ix||0)*T.BW)/WW*100,t:((T.oy||0)+(T.BH-dh)/2+(f.iy||0)*T.BH)/HH*100,w:dw/WW*100,h:dh/HH*100};}
 function iaDecorate(c){const el=cardEls.get(c.id);if(!el)return;el.querySelectorAll('.iabtn,.iabox,.bkbtns,.sbbar').forEach(n=>n.remove());
  if(view==='edit'&&c.kind==='blank'&&!c.sb&&!(c.items||[]).length){const ov=el.querySelector('.ov');if(ov)ov.insertAdjacentHTML('beforeend',`<div class="bkbtns"><button class="frbtn" data-act="blank-ly" data-cid="${c.id}">${ic('layout',13)}레이아웃 고르기</button><button class="frbtn" data-act="rep" data-id="${c.id}" title="이 빈 컷을 이미지 컷으로 바꿔요 · 파일을 끌어다 놓아도 돼요">${ic('imgplus',13)}이미지 넣기</button><button class="frbtn" data-act="cut-sb" data-cid="${c.id}">${ic('list',13)}콘티 넣기</button></div>`);}el.querySelectorAll('.iaon').forEach(n=>n.classList.remove('iaon'));
  const it=c.items.find(i=>i.id===activeItem);
@@ -4636,7 +4643,7 @@ function iaStart(sx,sy,tg,auto){const c=cutById(activeCut),T=iaTarget(c);if(!T||
  const f=T.f,r=T.host.getBoundingClientRect(),o={ix:f.ix||0,iy:f.iy||0,sc:f.scale||1},h=tg.closest&&tg.closest('.iah');
  const box=iaBoxT(T)||{l:0,t:0,w:100,h:100},cx=r.left+(box.l+box.w/2)/100*r.width,cy=r.top+(box.t+box.h/2)/100*r.height,d0=Math.hypot(sx-cx,sy-cy)||1;let moved=false;
  const mv=e=>{if(IAPINCH)return;if(!moved){moved=true;pushHist();}
-  if(h)f.scale=clamp(o.sc*Math.hypot(e.clientX-cx,e.clientY-cy)/d0,.05,20);else{let ddx=e.clientX-sx,ddy=e.clientY-sy;if(e.shiftKey){if(Math.abs(ddx)>=Math.abs(ddy))ddy=0;else ddx=0;}f.ix=o.ix+ddx/r.width;f.iy=o.iy+ddy/r.height;}
+  if(h)f.scale=clamp(o.sc*Math.hypot(e.clientX-cx,e.clientY-cy)/d0,.05,20);else{let ddx=e.clientX-sx,ddy=e.clientY-sy;if(e.shiftKey){if(Math.abs(ddx)>=Math.abs(ddy))ddy=0;else ddx=0;}f.ix=o.ix+ddx/(r.width*T.BW/(T.WW||T.BW));f.iy=o.iy+ddy/(r.height*T.BH/(T.HH||T.BH));}
   baseCache.delete(c.id);renderStrip();};
  const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);if(LP)LP=null;document.body.classList.remove('lp-on');if(auto){IA=null;renderOverlay(c.id);}if(moved){save();renderInspector();}};
  addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);return true;}
@@ -7007,12 +7014,15 @@ async function cutSplit(c,mode){mode=mode==='cut'?'cut':'layers';if(!c||!c.sb||!
  const s=c.sb,nw=im.naturalWidth,nh=im.naturalHeight,r=(s.fit==='contain'?Math.min(B.W/nw,B.H/nh):Math.max(B.W/nw,B.H/nh))*(s.scale||1),w=nw*r,h=nh*r,x0=(B.W-w)/2+(s.ix||0)*B.W,y0=(B.H-h)/2+(s.iy||0)*B.H;
  const keys=L.map((b,i)=>{if(!b)return null;const k='lay_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{sno:s.no,model:mode==='cut'?'인물만 떼기':'레이어 나누기',prompt:i?`레이어 · ${names[i-1]||'인물 '+i}`:'레이어 · 배경'});return k;});
  const st=S.settings;if(!W)st.aiUsed=(st.aiUsed||0)+keys.filter(Boolean).length;
- const fg=keys.slice(1).map((k,i)=>{const it=newItem('image',0);it.blob=k;it.name=(names[i]||(keys.length>2?`인물 ${i+1}`:'인물')).slice(0,30);it.x=x0/d.W0;it.y=(B.t+y0)/d.H0;it.w=w/d.W0;it.h=h/d.H0;return it;});
+ const fg=keys.slice(1).map((k,i)=>{const it=newItem('image',0);it.blob=k;it.name=(names[i]||(keys.length>2?`인물 ${i+1}`:'인물')).slice(0,30);it.x=(B.l+x0)/d.W0;it.y=(B.t+y0)/d.H0;it.w=w/d.W0;it.h=h/d.H0;return it;});
  mutate(()=>{if(keys[0]){s.cands=[src,...(s.cands||[])].filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);s.img=keys[0];s.split=true;}fg.forEach(it=>putBelowText(c.items,it));});
  baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderOverlay(c.id);try{renderInspector();}catch(_){}
  if(fg[0]){activeItem=fg[0].id;renderOverlay(c.id);try{renderInspector();}catch(_){}}
  toast(mode==='cut'?`${fg[0]?fg[0].name:'인물'}을(를) 레이어로 떼었어요 · 끌어서 옮기거나 크기를 바꿔 보세요`:`배경 + 레이어 ${fg.length}개로 나눴어요 · 인물을 눌러 옮기거나 크기를 바꿔 보세요`,5000);}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-split"],[data-act="cut-cutout"]');if(!b)return;ev.stopPropagation();ev.preventDefault();cutSplit(cutById(b.dataset.cid||activeCut),b.dataset.act==='cut-cutout'?'cut':'layers');},true);
+/* 그림 칸: 테두리 · 좌우 여백 — 이 컷만 바꾸고, 다음부터 새 컷도 같은 값 */
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-sbpanel]');if(!b)return;ev.stopPropagation();ev.preventDefault();const c=cutById(activeCut);if(!c||!c.sb)return;const k=b.dataset.sbpanel,v=+b.dataset.v;
+ mutate(()=>{c.sb.panel={...sbFrame(c),[k]:v};});baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderOverlay(c.id);renderInspector();},true);
 /* 퀵 툴바 회전: 바르게 · ±5° · ±15° */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-rotq]');if(!b)return;ev.stopPropagation();const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it)return;const v=+b.dataset.rotq;
  mutate(()=>{it.rot=v===0?0:Math.max(-180,Math.min(180,Math.round((it.rot||0)+v)));});sigs.delete(c.id);baseCache.delete(c.id);renderStrip();renderOverlay(c.id);if(typeof qpRender==='function')qpRender();},true);
