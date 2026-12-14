@@ -18,11 +18,12 @@ export async function POST(req: Request) {
   const names = (Array.isArray(b.names) ? b.names : []).map((x: unknown) => String(x || '').slice(0, 40)).filter(Boolean);
   const g = await aiGate(me.profile, me.isAdmin, 'image');
   if (g.block) return err(...g.block);
-  if (!me.isAdmin && g.quota.image.limit - g.quota.image.used < 2) return err('image_quota', '레이어로 나누려면 AI 이미지가 2장 이상 남아 있어야 해요', 402);
+  const mode = b.mode === 'cut' ? 'cut' : 'layers', res = b.res === '2K' ? '2K' : '1K';
+  if (!me.isAdmin && mode === 'layers' && g.quota.image.limit - g.quota.image.used < 2) return err('image_quota', '레이어로 나누려면 AI 이미지가 2장 이상 남아 있어야 해요', 402);
   try {
-    const r = await geminiLayers({ mime: img.mime, data: img.data }, names, +b.width || 768, +b.height || 1024);
+    const r = await geminiLayers({ mime: img.mime, data: img.data }, names, +b.width || 768, +b.height || 1024, { res, mode });
     const n = r.layers.length;
-    await logUsage(me.profile, { kind: 'image', model: r.model, units: n, cost_krw: (imageCostKrw(r.model, '2K') ?? g.settings.cost.image) * n }, usageCtx(b.ctx, 'image', '레이어 나누기 · ' + names.join(', ')));
+    await logUsage(me.profile, { kind: 'image', model: r.model, units: n, cost_krw: (imageCostKrw(r.model, r.res) ?? g.settings.cost.image) * n }, usageCtx(b.ctx, 'image', (mode === 'cut' ? '인물만 떼기 · ' : '레이어 나누기 · ') + r.res + ' · ' + names.join(', ')));
     const quota = { ...g.quota, image: { ...g.quota.image, used: g.quota.image.used + n } };
     // 2K PNG 여러 장은 4.5MB 응답 한도를 넘을 수 있어서, 흘려 보내요
     const bytes = new TextEncoder().encode(JSON.stringify({ model: r.model, layers: r.layers, quota })), CH = 256 * 1024;

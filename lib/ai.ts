@@ -205,7 +205,8 @@ export const modelOf = (engine: 'claude' | 'openai' | 'gemini', pro = false) => 
 
 /** 나노바나나 3 레이어 분리 — 컷 그림 한 장을 [배경, 인물1, 인물2 …] 투명 PNG 레이어로 (2K, 같은 캔버스 · 같은 위치)
  *  Interactions API를 먼저 쓰고, 안 되면 generateContent로 한 번 더 해요 */
-export async function geminiLayers(img: { mime: string; data: string }, names: string[], w: number, h: number) {
+export async function geminiLayers(img: { mime: string; data: string }, names: string[], w: number, h: number, opt: { res?: string; mode?: 'layers' | 'cut' } = {}) {
+  const res = opt.res === '2K' ? '2K' : '1K', cut = opt.mode === 'cut';
   if (!env.geminiKey) throw new AiError('not_configured', '이미지 AI 키가 없어요', 503);
   const model = process.env.GEMINI_LAYER_MODEL || 'gemini-nano-banana-3';
   const fg = names.filter(Boolean).slice(0, 4);
@@ -214,7 +215,8 @@ export async function geminiLayers(img: { mime: string; data: string }, names: s
     ...(fg.length ? fg.map((n, i) => `Layer ${i + 1} — ${n} alone on a fully transparent background, at exactly the same position, size, pose and expression as in the original`) : ['Layer 1 — every person or character, alone on a fully transparent background, at exactly the same position, size and pose']),
   ];
   if (list.length < 3) list.push(`Layer ${list.length} — any remaining small foreground objects on a transparent background (leave it empty if there are none)`);
-  const prompt = `Decompose this webtoon panel into ${list.length} full-canvas PNG layers that line up exactly with the original canvas, in this order:\n${list.join(';\n')}.\nDo not redraw, restyle, move or resize anything. Keep the original line work and colouring. No text.`;
+  const who = fg.length ? fg.join(' and ') : 'the main character';
+  const prompt = cut ? `Cut out ${who} from this webtoon panel onto a fully transparent background. Keep the exact same position, size, pose, expression, line work and colours as in the original, on the same full canvas. Remove everything else (background, furniture, other people, props). No text.` : `Decompose this webtoon panel into ${list.length} full-canvas PNG layers that line up exactly with the original canvas, in this order:\n${list.join(';\n')}.\nDo not redraw, restyle, move or resize anything. Keep the original line work and colouring. No text.`;
   const base = process.env.GEMINI_BASE_URL || 'https://generativelanguage.googleapis.com';
   const out: { mime: string; data: string }[] = [];
   const fail = async (r: Response) => {
@@ -226,7 +228,7 @@ export async function geminiLayers(img: { mime: string; data: string }, names: s
     const r = await fetch(`${base}/v1beta/interactions`, {
       method: 'POST',
       headers: { 'x-goog-api-key': env.geminiKey, 'content-type': 'application/json', 'Api-Revision': process.env.GEMINI_API_REVISION || '2026-05-20' },
-      body: JSON.stringify({ model, input: [{ type: 'image', mime_type: img.mime, data: img.data }, { type: 'text', text: prompt }], generation_config: { thinking_level: 'low' }, response_format: { type: 'image', mime_type: 'image/png', image_size: '2K' } }),
+      body: JSON.stringify({ model, input: [{ type: 'image', mime_type: img.mime, data: img.data }, { type: 'text', text: prompt }], generation_config: { thinking_level: 'minimal' }, response_format: { type: 'image', mime_type: 'image/png', image_size: res, ...(cut ? { background: 'transparent' } : {}) } }),
     });
     await fail(r);
     if (r.ok) {
@@ -236,12 +238,13 @@ export async function geminiLayers(img: { mime: string; data: string }, names: s
     }
   } catch (e) { if (e instanceof AiError) throw e; }
   // 2) generateContent로 한 번 더
-  if (out.length < 2) {
+  const need = cut ? 1 : 2;
+  if (out.length < need) {
     out.length = 0;
     const r = await fetch(`${base}/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
       method: 'POST',
       headers: { 'x-goog-api-key': env.geminiKey, 'content-type': 'application/json' },
-      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mime, data: img.data } }, { text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: nearestRatio(w, h, true), imageSize: '2K' } } }),
+      body: JSON.stringify({ contents: [{ role: 'user', parts: [{ inline_data: { mime_type: img.mime, data: img.data } }, { text: prompt }] }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: nearestRatio(w, h, true), imageSize: res } } }),
     });
     await fail(r);
     if (r.ok) {
@@ -249,6 +252,6 @@ export async function geminiLayers(img: { mime: string; data: string }, names: s
       for (const p of j?.candidates?.[0]?.content?.parts || []) { const d = p.inline_data || p.inlineData; if (d?.data) out.push({ mime: d.mime_type || d.mimeType || 'image/png', data: d.data }); }
     } else if (r.status === 400) throw new AiError('blocked', 'AI가 이 그림은 나눌 수 없다고 했어요', 400);
   }
-  if (out.length < 2) throw new AiError('layers_failed', '레이어로 나누지 못했어요 · 사용 횟수는 줄지 않았어요', 502);
-  return { model, layers: out.slice(0, 6) };
+  if (out.length < need) throw new AiError('layers_failed', cut ? '인물을 떼어 내지 못했어요 · 사용 횟수는 줄지 않았어요' : '레이어로 나누지 못했어요 · 사용 횟수는 줄지 않았어요', 502);
+  return { model, res, layers: out.slice(0, cut ? 1 : 6) };
 }

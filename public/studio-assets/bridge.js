@@ -306,11 +306,11 @@
     }).catch(function () { say('이미지를 만들지 못했어요 · 네트워크를 확인해 주세요'); return null; });
   }
   /* 컷 그림을 배경 · 인물 레이어로 — 원본 그대로(줄이지 않고) 보내고, 2K 투명 PNG 레이어를 받아요 */
-  function layers(key, names, W, H, cut) {
+  function layers(key, names, W, H, cut, opt) {
     var map = (typeof blobs !== 'undefined' && blobs) || new Map(), b = map.get(key);
     if (!b) return Promise.resolve(null);
     return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res({ mime: b.type || 'image/png', data: String(fr.result).split(',')[1] }); }; fr.readAsDataURL(b); }).then(function (img) {
-      return fetch('/api/ai/layers', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), image: img, names: names || [], width: Math.round(W), height: Math.round(H) }) });
+      return fetch('/api/ai/layers', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), image: img, names: names || [], width: Math.round(W), height: Math.round(H), mode: (opt && opt.mode) || 'layers', res: (opt && opt.res) || '1K' }) });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
         if (j.quota) try { setQuota(j.quota); } catch (_) {}

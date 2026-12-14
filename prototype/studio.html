@@ -74,7 +74,7 @@ figure[data-stuview]{cursor:zoom-in}
 .sbstale{display:flex;gap:8px;align-items:flex-start;margin:8px 0 2px;padding:8px 10px;border-radius:10px;background:#fff4e0;color:#7a4b00;font-size:12.5px;line-height:1.5}.sbstale svg{flex:none;margin-top:2px}html[data-theme=dark] .sbstale{background:#3a2a10;color:#ffd79a}
 .sbquick{margin:4px 0 12px;padding:10px;border:1px solid var(--acc,#1db954);border-radius:12px;background:color-mix(in srgb,var(--acc,#1db954) 6%,transparent)}.sbquick .sblab{margin-top:0}.sbquick textarea{width:100%;box-sizing:border-box;margin-bottom:8px}.sbquick .btn{width:100%}
 .sbmore{margin:4px 0 8px}.sbmore>summary{cursor:pointer;font-weight:700;font-size:13px;padding:8px 0;list-style:none;display:flex;align-items:center;gap:6px}.sbmore>summary::before{content:'▸';display:inline-block;transition:transform .15s}.sbmore[open]>summary::before{transform:rotate(90deg)}.sbmore>summary small{font-weight:400;color:var(--mut,#888)}.sbmore>summary::-webkit-details-marker{display:none}
-.sbquick .sbsplit{margin-top:6px;background:transparent}
+.sbsplits{display:grid;grid-template-columns:1fr;gap:6px;margin-top:6px}.sbquick .sbsplit{width:100%;background:transparent;padding:0 6px;white-space:nowrap}.sbsplit small{color:var(--mut,#888);font-weight:400;margin-left:2px}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3291,7 +3291,7 @@ function sbFlowHTML(e){
 function sbPanel(c){
  const s=c.sb,d=dims(c),st=sbStat(s);
  return `<div class="sec sbsec" data-sk="m-sb"><h2>콘티 · S#${s.no}<span class="sbpill ${st}">${SBL[st]}</span></h2>
- ${s.img?`<div class="sbquick"><p class="sblab">${ic('wand',13)}이 컷에서 바꿀 것 <small>지금 그림과 앞 컷을 보고, 적은 것만 바꿔요 · 1장</small></p><textarea data-wkfix="${c.id}" rows="2" maxlength="200" placeholder="예) 박이준 앞머리를 누가 막 자른 것처럼 삐뚤빠뚤하게"></textarea><button class="btn sm pri" data-act="wk-fix" data-cid="${c.id}">${ic('wand',12)}고치기 · 1장</button><button class="btn sm sbsplit" data-act="cut-split" data-cid="${c.id}" title="배경과 인물을 따로 떼어 레이어로 만들어요 · 인물은 끌어서 옮기고 크기를 바꿀 수 있어요">${ic('layers',12)}인물 · 배경 나누기</button></div>`:''}
+ ${s.img?`<div class="sbquick"><p class="sblab">${ic('wand',13)}이 컷에서 바꿀 것 <small>지금 그림과 앞 컷을 보고, 적은 것만 바꿔요 · 1장</small></p><textarea data-wkfix="${c.id}" rows="2" maxlength="200" placeholder="예) 박이준 앞머리를 누가 막 자른 것처럼 삐뚤빠뚤하게"></textarea><button class="btn sm pri" data-act="wk-fix" data-cid="${c.id}">${ic('wand',12)}고치기 · 1장</button><div class="sbsplits"><button class="btn sm sbsplit" data-act="cut-split" data-cid="${c.id}" title="배경과 인물을 따로 떼어 레이어로 만들어요 · 배경에서 인물을 지우고 빈 곳을 채워요">${ic('layers',12)}인물 · 배경 나누기 <small>3장</small></button></div></div>`:''}
  <details class="sbmore"${(!s.img||SBMORE)?' open':''}><summary>장면 · 프롬프트 · 참고 그림 <small>자세히</small></summary>
  <p class="sblab">장면</p><textarea data-sb="scene" rows="3">${esc(s.scene)}</textarea>
  <p class="sblab">그림 속 효과 <small style="font-weight:400;opacity:.7">그림을 만들 때 같이 그려요</small></p><select data-sb="fx" class="sbfxsel">${['',...Object.keys(SB_FX)].map(k=>`<option value="${k}"${(s.fx||'')===k?' selected':''}>${k||'없음'}</option>`).join('')}</select>
@@ -6992,22 +6992,27 @@ function cutSbOpen(c){const e=ep();if(!c||c.sb)return;const used=new Set(e.cuts.
   PKSIG.delete(c.id);baseCache.delete(c.id);sigs.delete(c.id);m.remove();renderAll();toast(`${e.cuts.indexOf(c)+1}번 컷을 콘티 S#${n}으로 만들었어요${prompt?'':' · 그림 프롬프트는 콘티 창에서 AI로 만들 수 있어요'}`,4000);});}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-sb"]');if(!b)return;ev.stopPropagation();ev.preventDefault();const id=b.dataset.cid||(b.closest('.cut')&&b.closest('.cut').dataset.id);cutSbOpen(cutById(id));},true);
 /** 인물 · 배경 나누기 — 나노바나나 3 레이어 분리. 배경은 컷 그림 자리에, 인물은 같은 자리에 이미지 레이어로 얹어요 (2K라 키워도 덜 깨져요) */
-async function cutSplit(c){if(!c||!c.sb||!c.sb.img){toast('먼저 이 컷의 그림을 만들어 주세요');return;}
- const names=sbCast(c).chars.map(ch=>ch.name).slice(0,4),n=Math.max(3,names.length+1),W=window.__WB;
+var SPLIT_HI=false;document.addEventListener('change',ev=>{if(ev.target&&ev.target.id==='splitHi')SPLIT_HI=ev.target.checked;},true);
+async function cutSplit(c,mode){mode=mode==='cut'?'cut':'layers';if(!c||!c.sb||!c.sb.img){toast('먼저 이 컷의 그림을 만들어 주세요');return;}
+ const names=sbCast(c).chars.map(ch=>ch.name).slice(0,4),n=mode==='cut'?1:Math.max(3,names.length+1),W=window.__WB;SPLIT_HI=false;
  if(W&&W.boot&&W.boot.aiNeed){W.aiBlocked();return;}
- if(!await confirmBox({title:'인물과 배경을 나눌까요?',body:`이 컷 그림을 <b>배경</b>${names.length?`과 <b>${esc(names.join(', '))}</b>`:'과 <b>인물</b>'} 레이어로 나눠요.<br>· 레이어 수만큼 그림이 쓰여요 (보통 ${n}장)<br>· 1~2분쯤 걸려요<br>· 인물은 끌어서 옮기고 크기를 바꿀 수 있어요 (2K로 받아서 키워도 덜 깨져요)<br>· 원래 그림은 후보에 남아요`,ok:'나누기',danger:false}))return;
- const d=dims(c),B=sbBox(c),src=c.sb.img;prog(`S#${c.sb.no} 인물 · 배경 나누는 중`);progSet(.2,'나노바나나 3가 레이어를 나누는 중 · 1~2분');
- let L=null;try{if(W&&W.layers)L=await W.layers(src,names,B.W,B.H,c.sb.no);else{await new Promise(r=>setTimeout(r,500));const b0=blobs.get(src);L=b0?[b0,b0]:null;}}catch(_){L=null;}
- progEnd();if(!L||L.length<2)return;
+ const who=names.length?esc(names.join(', ')):'인물',hi=`<label style="display:flex;gap:6px;align-items:center;margin-top:8px"><input type="checkbox" id="splitHi"> 2K로 받기 <small style="color:#888">크게 키울 때 · 1장에 약 68원 (보통 1K 약 45원)</small></label>`;
+ if(!await confirmBox(mode==='cut'?{title:`${who}만 떼어 낼까요?`,body:`${who}을(를) 투명 배경으로 떼어 레이어로 얹어요.<br>· 그림 <b>1장</b>이 쓰여요<br>· 배경 속 원래 인물은 그대로 남아요 — 크기·자리를 크게 바꾸면 뒤에 겹쳐 보일 수 있어요<br>· 배경에서 인물까지 지우려면 「인물 · 배경 나누기」를 써 주세요${hi}`,ok:'떼어 내기',danger:false}:{title:'인물과 배경을 나눌까요?',body:`이 컷 그림을 <b>배경</b>과 <b>${who}</b> 레이어로 나눠요. 배경에서는 인물을 지우고 빈 곳을 채워요.<br>· 레이어 수만큼 그림이 쓰여요 (보통 <b>${n}장</b>, 약 ${n*45}원)<br>· 1~2분쯤 걸려요<br>· 원래 그림은 후보에 남아요${hi}`,ok:'나누기',danger:false}))return;
+ const res=SPLIT_HI?'2K':'1K';
+ const d=dims(c),B=sbBox(c),src=c.sb.img;prog(`S#${c.sb.no} ${mode==='cut'?'인물 떼는 중':'인물 · 배경 나누는 중'}`);progSet(.2,mode==='cut'?'나노바나나 3가 인물을 떼어 내는 중':'나노바나나 3가 레이어를 나누는 중 · 1~2분');
+ let L=null;try{if(W&&W.layers)L=await W.layers(src,names,B.W,B.H,c.sb.no,{mode,res});else{await new Promise(r=>setTimeout(r,500));const b0=blobs.get(src);L=b0?(mode==='cut'?[b0]:[b0,b0]):null;}}catch(_){L=null;}
+ progEnd();if(!L||L.length<(mode==='cut'?1:2))return;
+ if(mode==='cut')L=[null,...L];/* 떼기: 배경은 그대로, 레이어만 얹어요 */
  const im=await loadImg(src).catch(()=>null);if(!im){toast('그림을 읽지 못했어요');return;}
  const s=c.sb,nw=im.naturalWidth,nh=im.naturalHeight,r=(s.fit==='contain'?Math.min(B.W/nw,B.H/nh):Math.max(B.W/nw,B.H/nh))*(s.scale||1),w=nw*r,h=nh*r,x0=(B.W-w)/2+(s.ix||0)*B.W,y0=(B.H-h)/2+(s.iy||0)*B.H;
- const keys=L.map((b,i)=>{const k='lay_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{sno:s.no,model:'레이어 나누기',prompt:i?`레이어 · ${names[i-1]||'인물 '+i}`:'레이어 · 배경'});return k;});
- const st=S.settings;if(!W)st.aiUsed=(st.aiUsed||0)+keys.length;
+ const keys=L.map((b,i)=>{if(!b)return null;const k='lay_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{sno:s.no,model:mode==='cut'?'인물만 떼기':'레이어 나누기',prompt:i?`레이어 · ${names[i-1]||'인물 '+i}`:'레이어 · 배경'});return k;});
+ const st=S.settings;if(!W)st.aiUsed=(st.aiUsed||0)+keys.filter(Boolean).length;
  const fg=keys.slice(1).map((k,i)=>{const it=newItem('image',0);it.blob=k;it.name=(names[i]||(keys.length>2?`인물 ${i+1}`:'인물')).slice(0,30);it.x=x0/d.W0;it.y=(B.t+y0)/d.H0;it.w=w/d.W0;it.h=h/d.H0;return it;});
- mutate(()=>{s.cands=[src,...(s.cands||[])].filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);s.img=keys[0];s.split=true;fg.forEach(it=>putBelowText(c.items,it));});
+ mutate(()=>{if(keys[0]){s.cands=[src,...(s.cands||[])].filter((x,i,a)=>a.indexOf(x)===i).slice(0,8);s.img=keys[0];s.split=true;}fg.forEach(it=>putBelowText(c.items,it));});
  baseCache.delete(c.id);sigs.delete(c.id);renderStrip();renderOverlay(c.id);try{renderInspector();}catch(_){}
- toast(`배경 + 레이어 ${fg.length}개로 나눴어요 · 인물을 눌러 옮기거나 크기를 바꿔 보세요`,5000);}
-document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-split"]');if(!b)return;ev.stopPropagation();ev.preventDefault();cutSplit(cutById(b.dataset.cid||activeCut));},true);
+ if(fg[0]){activeItem=fg[0].id;renderOverlay(c.id);try{renderInspector();}catch(_){}}
+ toast(mode==='cut'?`${fg[0]?fg[0].name:'인물'}을(를) 레이어로 떼었어요 · 끌어서 옮기거나 크기를 바꿔 보세요`:`배경 + 레이어 ${fg.length}개로 나눴어요 · 인물을 눌러 옮기거나 크기를 바꿔 보세요`,5000);}
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-split"],[data-act="cut-cutout"]');if(!b)return;ev.stopPropagation();ev.preventDefault();cutSplit(cutById(b.dataset.cid||activeCut),b.dataset.act==='cut-cutout'?'cut':'layers');},true);
 /* 퀵 툴바 회전: 바르게 · ±5° · ±15° */
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-rotq]');if(!b)return;ev.stopPropagation();const c=cutById(activeCut),it=c&&(c.items||[]).find(x=>x.id===activeItem);if(!it)return;const v=+b.dataset.rotq;
  mutate(()=>{it.rot=v===0?0:Math.max(-180,Math.min(180,Math.round((it.rot||0)+v)));});sigs.delete(c.id);baseCache.delete(c.id);renderStrip();renderOverlay(c.id);if(typeof qpRender==='function')qpRender();},true);
