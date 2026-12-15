@@ -262,11 +262,11 @@
   function imgLeft() { var q = boot.quota.image; return boot.isAdmin ? 9999 : Math.max(0, q.limit - q.used); }
 
   /* ---------- 이미지 AI (Gemini · 나노바나나) ---------- */
-  function shrink(blob) {
+  function shrink(blob, big) {
     return createImageBitmap(blob).then(function (bm) {
-      var s = Math.min(1, 768 / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
-      c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-      return new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.85); });
+      var s = Math.min(1, (big ? 1536 : 768) / Math.max(bm.width, bm.height)), c = document.createElement('canvas');
+      c.width = Math.round(bm.width * s); c.height = Math.round(bm.height * s); var x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(bm, 0, 0, c.width, c.height);
+      return new Promise(function (res) { c.toBlob(res, 'image/jpeg', big ? 0.93 : 0.85); });
     }).then(function (b) {
       return new Promise(function (res) { var fr = new FileReader(); fr.onload = function () { res({ mime: 'image/jpeg', data: String(fr.result).split(',')[1] }); }; fr.readAsDataURL(b); });
     });
@@ -276,7 +276,7 @@
     if (!b || b.size < 900 * 1024 || typeof createImageBitmap !== 'function') return b;
     return createImageBitmap(b).then(function (bm) {
       var c = document.createElement('canvas'); c.width = bm.width; c.height = bm.height; c.getContext('2d').drawImage(bm, 0, 0);
-      return new Promise(function (res) { c.toBlob(function (w) { if (w && w.type === 'image/webp' && w.size < b.size) return res(w); c.toBlob(function (j) { res(j && j.size < b.size ? j : b); }, 'image/jpeg', 0.92); }, 'image/webp', 0.92); });
+      return new Promise(function (res) { c.toBlob(function (w) { if (w && w.type === 'image/webp' && w.size < b.size) return res(w); c.toBlob(function (j) { res(j && j.size < b.size ? j : b); }, 'image/jpeg', 0.95); }, 'image/webp', 0.96); });
     }).catch(function () { return b; });
   }
   /** 지금 어디서 쓰는 AI인지 — 작품 · 회차 · 컷 (관리자 사용 내역에 남아요) */
@@ -292,7 +292,9 @@
     var refs = (refKeys || []).filter(function (k, i, a) { return k && a.indexOf(k) === i && map.has(k); }).slice(0, 6);
     var model = '', res = '';
     try { var am = S.settings.aiModel || (typeof aiDefModel === 'function' ? aiDefModel() : '나노바나나 3'); model = am.indexOf('GPT') >= 0 ? 'gpt' : am.indexOf('Pro') >= 0 ? 'pro' : am.indexOf('2.1') >= 0 ? 'v21' : ''; res = S.settings.sbRes === undefined ? '1K' : (S.settings.sbRes || ''); if (window.WB_RES) res = window.WB_RES; } catch (_) {}
-    return Promise.all(refs.map(function (k) { return shrink(map.get(k)).catch(function () { return null; }); })).then(function (R) {
+    /* 고치기는 첫 그림(지금 컷 그림)을 크게 보내요 — 작게 보내면 고칠수록 흐려져요 */
+    var edit = /^Edit the first attached image/.test(prompt || '');
+    return Promise.all(refs.map(function (k, i) { return shrink(map.get(k), edit && i === 0).catch(function () { return null; }); })).then(function (R) {
       return fetch('/api/ai/image', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), prompt: prompt, width: Math.round(W), height: Math.round(H), model: model, res: res, refs: R.filter(Boolean) }) });
     }).then(function (r) {
       var q = r.headers.get('x-wb-quota'); if (q) try { setQuota(JSON.parse(q)); } catch (_) {}

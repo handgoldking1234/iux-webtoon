@@ -4661,7 +4661,7 @@ function flush(){rafId=0;const ids=[...pending];pending.clear();for(const id of 
 async function drawCard(c){
  const el=cardEls.get(c.id);if(!el)return;const cv=el.querySelector('canvas');if(!cv)return;
  const tok=(drawTok.get(c.id)||0)+1;drawTok.set(c.id,tok);
- const{W0}=dims(c);const target=Math.min(W0,Math.round(690*Math.min(window.devicePixelRatio||1,2)));
+ const{W0}=dims(c);/* 화면 배율(125~200%)만큼 크게 그려야 흐리지 않아요 · 카드가 화면에 보이는 폭 기준 */const cw=(el.querySelector('canvas')||{}).clientWidth||W0,dpr=Math.min(window.devicePixelRatio||1,2),target=Math.max(W0,Math.min(1600,Math.round(Math.max(cw,W0)*dpr)));
  const off=await renderCut(c,target,null,true);
  if(drawTok.get(c.id)!==tok)return;
  cv.width=off.width;cv.height=off.height;cv.getContext('2d').drawImage(off,0,0);
