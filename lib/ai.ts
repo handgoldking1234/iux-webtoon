@@ -93,6 +93,31 @@ Answer JSON only: {"faces":[{"x":0.0,"y":0.0,"w":0.0,"h":0.0,"who":"","mouth":[0
   return { model: env.claudeModelPrompt, data: pickJson(text), inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
 }
 
+/** 그림 점검 AI — 컷 그림을 등장인물 그림 · 이번 화 설정과 비교해 틀린 곳을 찾아요 (그린 뒤 자동 점검) */
+export async function claudeCheck(imgs: { mime: string; data: string }[], brief: string) {
+  if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);
+  const ask = `You are the continuity checker of a Korean webtoon studio. The FIRST image is the panel to check. ${imgs.length > 1 ? 'The other images are references (character sheets / cast lineup with name labels / an earlier panel of the same place) — they show how characters must look.' : ''}
+${brief}
+Find only clear, visible continuity mistakes a reader would notice: a character's outfit, outfit colour, hairstyle or hair accessory differs from the references or the episode outfit; footwear that breaks a rule (e.g. shoes indoors at home); a broken story rule; an obvious extra or missing character; text or speech bubbles drawn inside the picture; a badly malformed face or hand. Ignore small style differences, camera angle, lighting, expression and pose. Never report something you are unsure about.
+Answer JSON only: {"issues":[{"what":"(Korean, short and plain, e.g. 해미 옷이 시트와 달라요 — 원피스 대신 멜빵바지여야 해요)","fix":"(English edit instruction for an image editor that fixes only this, e.g. Change Haemi's pink dress into the yellow T-shirt and denim overalls from her sheet)"}]} — at most 3 issues, an empty list when the panel is fine.`;
+  const r = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
+    method: 'POST',
+    headers: { 'x-api-key': env.anthropicKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({
+      model: env.claudeModelPrompt,
+      max_tokens: 1200,
+      system: 'You check webtoon panels for continuity mistakes. Answer with valid JSON only — no markdown fences, no commentary.',
+      messages: [{ role: 'user', content: [...imgs.map((img) => ({ type: 'image', source: { type: 'base64', media_type: img.mime, data: img.data } })), { type: 'text', text: ask }] }],
+    }),
+  });
+  if (r.status === 429) throw new AiError('rate_limited', 'AI 요청이 몰려서 잠시 막혔어요 · 1분쯤 뒤에 다시 해 주세요', 429);
+  if (r.status === 529 || r.status === 503) throw new AiError('busy', 'AI가 잠시 붐벼요 · 조금 뒤에 다시 해 주세요', 503);
+  if (!r.ok) throw new AiError('upstream_error', `Claude ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const j = await r.json();
+  const text = (j.content || []).filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('');
+  return { model: env.claudeModelPrompt, data: pickJson(text), inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
+}
+
 /** 글 AI(스트림) — 쓰는 대로 글자만 흘려보내요. 끝나면 onDone으로 쓴 양을 알려 줘요 */
 export async function claudeTextStream(prompt: string, onDone: (u: { inTokens: number; outTokens: number }) => void | Promise<void>): Promise<ReadableStream<Uint8Array>> {
   if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);

@@ -328,6 +328,12 @@
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.ok && Array.isArray(j.faces)) return j; say(j.message || '얼굴 자리를 찾지 못했어요'); return null; }); })
       .catch(function () { say('얼굴 자리를 찾지 못했어요 · 네트워크를 확인해 주세요'); return null; });
   }
+  /* 그린 뒤 자동 점검 — 작은 그림들과 이번 화 설정을 보내 틀린 곳을 받아요 (사용 횟수는 그대로) */
+  function check(img, refs, brief, cut) {
+    return fetch('/api/ai/check', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), image: img, refs: refs || [], brief: brief || '' }) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return r.ok && Array.isArray(j.issues) ? j : null; }); })
+      .catch(function () { return null; });
+  }
   function style() { try { return S.settings.sbStyle || SB_STYLE; } catch (_) { return ''; } }
   function refPrompt(kind, o) {
     if (kind === 'ch') return 'Character reference sheet for a Korean webtoon. Character: ' + o.name + '. Full-body front view, side view, back view and three facial expressions (neutral, smile, angry) on a plain light-grey background, consistent design across views. Appearance: ' + (o.look || 'infer from the name') + '. ' + (o.outfit ? 'Fixed outfit: ' + o.outfit + '. ' : '') + 'Art style: ' + style() + '. No text, no labels.';
@@ -804,7 +810,7 @@
     boot: boot, dbSuffix: cloud ? ':' + uid : '',
     abortAI: abortAI,
     sync: sync, pushWorks: pushWorks, deleteProject: deleteProject, putBlob: putBlob, getBlob: getBlob,
-    txtAi: txtAi, imgLeft: imgLeft, image: image, layers: layers, faces: faces, refPrompt: refPrompt, sbPrompt: sbPrompt, refsFor: refsFor,
+    txtAi: txtAi, imgLeft: imgLeft, image: image, layers: layers, faces: faces, check: check, refPrompt: refPrompt, sbPrompt: sbPrompt, refsFor: refsFor,
     publish: publish, aiBlocked: aiBlocked, noImageKey: noImageKey,
   };
 })();
