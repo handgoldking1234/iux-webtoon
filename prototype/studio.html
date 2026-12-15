@@ -3756,7 +3756,7 @@ function ezRender(){const m=$('#mEasy');if(!m)return;const e=ezEp(),P=plan(),st=
   ${bibChip()}
   ${EZ.recs.length?`<div class="ezrecs">${EZ.recs.map((r,i)=>`<button type="button" class="ezrec" data-ez="pick" data-v="${i}"><b>${esc(r.title)}</b><small>${esc(r.genre)}</small><span>${esc(r.story)}</span></button>`).join('')}</div>`:''}
   <details class="ezmore"${(st.sbCharList||[]).some(c=>(c.refs||[]).length)?' open':''}><summary>${ic('user',13)}내가 그린 인물 올리기 · 그림 모델 <small>선택</small></summary>${ezCharBox()}${mdlSel('ez')}</details>
-  ${(()=>{const N=ezN(),pre=EZ_SIZES.some(x=>x[0]===N);return `<p class="ezlab">분량 <small>컷 하나에 AI 이미지 1장</small></p><div class="ezsizes">${EZ_SIZES.map(([n,l,d])=>`<button type="button" class="ezsize" data-ez="size" data-v="${n}" aria-pressed="${N===n}"><b>${l}</b><span>${n}컷</span><small>${d}</small><small class="ezimg">그림 약 ${n+ezSheetNeed()}장</small></button>`).join('')}<label class="ezsize ezown${pre?'':' on'}"><b>직접 정하기</b><span><input type="number" id="ezN" min="2" max="80" step="1" inputmode="numeric" value="${N}" aria-label="컷 수">컷</span><small>2~80컷</small></label></div><p class="ezuse">${ezUseLine(N)}</p>${hasStory?'':'<p class="note ezhow">「그림까지 한 번에 만들기」는 ① 스토리를 먼저 보여 드리고 ② 등장인물 얼굴 · 옷을 정한 뒤 ③ 처음 2컷을 그려 「이렇게 그릴까요?」를 한 번 물어요. 괜찮으면 나머지를 이어서 그려요. 그림값은 ③부터 들어요.</p>'}`;})()}
+  ${(()=>{const N=ezN(),pre=EZ_SIZES.some(x=>x[0]===N);return `<p class="ezlab">분량 <small>컷 하나에 AI 이미지 1장</small></p><div class="ezsizes">${EZ_SIZES.map(([n,l,d])=>`<button type="button" class="ezsize" data-ez="size" data-v="${n}" aria-pressed="${N===n}"><b>${l}</b><span>${n}컷</span><small>${d}</small><small class="ezimg">그림 약 ${n+ezSheetNeed()}장</small></button>`).join('')}<label class="ezsize ezown${pre?'':' on'}"><b>직접 정하기</b><span><input type="number" id="ezN" min="2" max="80" step="1" inputmode="numeric" value="${N}" aria-label="컷 수">컷</span><small>2~80컷</small></label></div><p class="ezuse">${ezUseLine(N)}</p>${hasStory?'':'<p class="note ezhow">「그림까지 한 번에 만들기」는 ① 스토리를 먼저 보여 드리고 ② 등장인물 얼굴 · 옷을 정한 뒤 ③ 컷을 끝까지 그려요. 다 그리면 AI가 점검해서 틀린 컷만 「한 번에 고치기」로 고칠 수 있어요. 그림값은 ②부터 들어요.</p>'}`;})()}
   <p class="ezlab">그림체</p><div class="ezstyles">${SB_PRESETS.map(([n,v],i)=>{const x=SB_PRESET_EX[i]||{};return `<button type="button" class="ezsty" data-ez="style" data-v="${i}" aria-pressed="${cur===v}">${x.img?`<img src="${x.img}" alt="">`:''}<span>${esc(n)}</span></button>`;}).join('')}</div>`;
   foot=`<button type="button" class="btn ghost" data-ez="skip">직접 만들래요</button><span class="ezsp"></span>${hasStory?`<button type="button" class="btn" data-ez="step" data-v="2">스토리 보기</button>`:''}${hasStory?`<button type="button" class="btn pri" data-ez="write">${ic('wand',14)}이 이야기로 다시 쓰기</button>`:`<button type="button" class="btn" data-ez="write">콘티까지만</button><button type="button" class="btn pri" data-ez="all">${ic('wand',14)}그림까지 한 번에 만들기</button>`}`;}
  else if(EZ.step===2){const free=Math.max(0,EZ_FREE-(z.rev||0));
@@ -3909,15 +3909,9 @@ async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
  if(cancelFlag)return;
  const G=T.slice(0,m),np=G.filter(c=>!c.sb.prompt);if(np.length)await sbGen(np);
  const D=G.filter(c=>c.sb.prompt);if(!D.length){toast('그림 프롬프트가 없어 컷 그림을 만들지 못했어요');return;}
- /* 처음 2컷만 먼저 — 「이렇게 그릴까요?」를 한 번 묻고 나머지를 그려요. 틀린 방향으로 장 수를 다 쓰지 않게 */
+ /* 끝까지 이어서 그려요 — 멈추려면 진행 창의 「중지」 · 다 그린 뒤 자동 점검으로 틀린 컷만 고쳐요 */
  EZ_BATCH=true;try{
- if(D.length>3&&!redo&&!L.some(c=>sbHasImg(c))){await sbAiGen(D.slice(0,2),true);if(cancelFlag)return;const F=D.slice(0,2).filter(c=>sbHasImg(c));if(!F.length)return;
-  const sh=(S.settings.sbSheet||[])[0],GK=[...(CAST&&sh?[sh]:[]),...F.map(c=>c.sb.img)],GL=[...(CAST&&sh?['등장인물']:[]),...F.map(c=>`S#${c.sb.no}`)];window.EZ_GATE={ks:GK,ls:GL};
-  const th=k=>k&&urlOf(k)?`<button type="button" class="ezgz" data-gview="${GK.indexOf(k)}" title="눌러서 크게 보기"><img src="${urlOf(k)}" alt=""><i>${ic('eye',12)}</i></button>`:'';
-  const go=await confirmBox({title:'이렇게 그릴까요?',body:`<div class="ezgate">${CAST&&sh?`<figure>${th(sh)}<figcaption>등장인물</figcaption></figure>`:''}${F.map(c=>`<figure>${th(c.sb.img)}<figcaption>S#${c.sb.no}</figcaption></figure>`).join('')}</div><small class="ezgzn">그림을 누르면 크게 볼 수 있어요</small><br>얼굴 · 옷 · 그림체가 마음에 들면 나머지 <b>${D.length-2}컷</b>을 같은 모습으로 이어서 그려요.<br><small>마음에 안 들면 「여기서 멈추기」를 누르고, 컷을 눌러 오른쪽 「이 컷에서 바꿀 것」에 고칠 점을 적어 주세요. 멈춰도 나머지 장 수는 쓰지 않아요.</small>`,ok:`나머지 ${D.length-2}컷 그리기`,cancel:'여기서 멈추기',danger:false});
-  if(!go){toast('처음 2컷만 그렸어요 · 나머지는 「그림 그리기」로 이어서 그릴 수 있어요');return;}
-  await sbAiGen(D.slice(2),true);}
- else await sbAiGen(D,true);
+ await sbAiGen(D,true);
  }finally{EZ_BATCH=false;}
  await new Promise(r=>setTimeout(r,120));await chkAuto(D,false);
  const done=D.filter(c=>sbHasImg(c)).length;if(done){requestAnimationFrame(()=>{const f=cardEls.get(D[0].id);if(f)f.scrollIntoView({block:'start',behavior:'smooth'});});}}
