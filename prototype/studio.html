@@ -86,6 +86,7 @@ figure[data-stuview]{cursor:zoom-in}
 .chkbad .orig{color:#c77700;font-weight:700}body.tapping .ov{cursor:crosshair!important;outline:3px dashed #ff1f1f;outline-offset:-3px}.asksheet{max-width:420px;width:calc(100% - 32px);padding:18px;display:flex;flex-direction:column;gap:10px}.asksheet h3{margin:0;font-size:16px}.askimg{width:100%;max-height:44vh;object-fit:contain;border-radius:8px;border:1px solid var(--line)}.asksheet textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical;background:transparent;color:inherit}.askft{display:flex;justify-content:flex-end;gap:8px}
 .sbquick .chkbox .btn,.sbquick .chkrow .btn{width:auto;flex:none}.sbquick .chkbox li span{writing-mode:horizontal-tb;word-break:keep-all}
 .ezhintn{margin:0;font-size:11px}
+#mImgV{z-index:1500}.ezgz{display:block;position:relative;width:100%;padding:0;border:0;background:none;cursor:zoom-in}.ezgz i{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:2px 4px;display:flex}.ezgz i svg{width:12px;height:12px}.ezgzn{color:var(--muted)}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3911,8 +3912,9 @@ async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
  /* 처음 2컷만 먼저 — 「이렇게 그릴까요?」를 한 번 묻고 나머지를 그려요. 틀린 방향으로 장 수를 다 쓰지 않게 */
  EZ_BATCH=true;try{
  if(D.length>3&&!redo&&!L.some(c=>sbHasImg(c))){await sbAiGen(D.slice(0,2),true);if(cancelFlag)return;const F=D.slice(0,2).filter(c=>sbHasImg(c));if(!F.length)return;
-  const sh=(S.settings.sbSheet||[])[0],th=k=>k&&urlOf(k)?`<img src="${urlOf(k)}" alt="">`:'';
-  const go=await confirmBox({title:'이렇게 그릴까요?',body:`<div class="ezgate">${CAST&&sh?`<figure>${th(sh)}<figcaption>등장인물</figcaption></figure>`:''}${F.map(c=>`<figure>${th(c.sb.img)}<figcaption>S#${c.sb.no}</figcaption></figure>`).join('')}</div>얼굴 · 옷 · 그림체가 마음에 들면 나머지 <b>${D.length-2}컷</b>을 같은 모습으로 이어서 그려요.<br><small>마음에 안 들면 「여기서 멈추기」를 누르고, 컷을 눌러 오른쪽 「이 컷에서 바꿀 것」에 고칠 점을 적어 주세요. 멈춰도 나머지 장 수는 쓰지 않아요.</small>`,ok:`나머지 ${D.length-2}컷 그리기`,cancel:'여기서 멈추기',danger:false});
+  const sh=(S.settings.sbSheet||[])[0],GK=[...(CAST&&sh?[sh]:[]),...F.map(c=>c.sb.img)],GL=[...(CAST&&sh?['등장인물']:[]),...F.map(c=>`S#${c.sb.no}`)];window.EZ_GATE={ks:GK,ls:GL};
+  const th=k=>k&&urlOf(k)?`<button type="button" class="ezgz" data-gview="${GK.indexOf(k)}" title="눌러서 크게 보기"><img src="${urlOf(k)}" alt=""><i>${ic('eye',12)}</i></button>`:'';
+  const go=await confirmBox({title:'이렇게 그릴까요?',body:`<div class="ezgate">${CAST&&sh?`<figure>${th(sh)}<figcaption>등장인물</figcaption></figure>`:''}${F.map(c=>`<figure>${th(c.sb.img)}<figcaption>S#${c.sb.no}</figcaption></figure>`).join('')}</div><small class="ezgzn">그림을 누르면 크게 볼 수 있어요</small><br>얼굴 · 옷 · 그림체가 마음에 들면 나머지 <b>${D.length-2}컷</b>을 같은 모습으로 이어서 그려요.<br><small>마음에 안 들면 「여기서 멈추기」를 누르고, 컷을 눌러 오른쪽 「이 컷에서 바꿀 것」에 고칠 점을 적어 주세요. 멈춰도 나머지 장 수는 쓰지 않아요.</small>`,ok:`나머지 ${D.length-2}컷 그리기`,cancel:'여기서 멈추기',danger:false});
   if(!go){toast('처음 2컷만 그렸어요 · 나머지는 「그림 그리기」로 이어서 그릴 수 있어요');return;}
   await sbAiGen(D.slice(2),true);}
  else await sbAiGen(D,true);
@@ -7089,6 +7091,7 @@ async function cutSplit(c,mode){mode=mode==='cut'?'cut':'layers';if(!c||!c.sb||!
  if(fg[0]){activeItem=fg[0].id;renderOverlay(c.id);try{renderInspector();}catch(_){}}
  toast(mode==='cut'?`${fg[0]?fg[0].name:'인물'}을(를) 레이어로 떼었어요 · 끌어서 옮기거나 크기를 바꿔 보세요`:`배경 + 레이어 ${fg.length}개로 나눴어요 · 인물을 눌러 옮기거나 크기를 바꿔 보세요`,5000);}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="cut-split"],[data-act="cut-cutout"]');if(!b)return;ev.stopPropagation();ev.preventDefault();cutSplit(cutById(b.dataset.cid||activeCut),b.dataset.act==='cut-cutout'?'cut':'layers');},true);
+document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-gview]');if(!b||!window.EZ_GATE)return;ev.preventDefault();ev.stopPropagation();const G=window.EZ_GATE;plImgView(G.ks,+b.dataset.gview||0,'이렇게 그릴까요? · 크게 보기');},true);
 /* ───────── 그린 뒤 자동 점검 — 옷 · 규칙 · 글자처럼 눈에 띄는 오류를 찾아 「확인 필요」로 표시하고, 버튼 하나로 고쳐요 ───────── */
 async function smallOf(k,max){const im=await loadImg(k),z=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*z);cv.height=Math.round(im.naturalHeight*z);const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.drawImage(im,0,0,cv.width,cv.height);return{mime:'image/jpeg',data:cv.toDataURL('image/jpeg',.8).split(',')[1]};}
 function chkBrief(c){const x=sbCast(c),B=(epOf(c)||{}).bible||{},W=B.wardrobe||{},wOf=ch=>{const k=Object.keys(W).find(n=>n===ch.name||n.includes(ch.name)||ch.name.includes(n));return k?W[k]:'';};
