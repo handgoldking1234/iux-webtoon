@@ -3926,7 +3926,7 @@ async function ezCuts(){const e=ezEp();if(!(e.syn||'').trim())return;const had=e
  if(!ezOk())return;{const r=ezSplitDo(e);if(r)toast(ezSplitMsg(r),7000);}EZ.busy=true;ezProg(`${e.num}화 컷을 만드는 중`,'장면을 컷으로 나누고 프롬프트 · 말풍선을 쓰는 중',60);
  try{const pk=await ezPack(e);clearInterval(EZ.pt);progSet(.97,'원고에 컷을 놓는 중…');
   if(ep()!==e)switchEp(e.id);
-  mutate(()=>{if(had.length)e.cuts=e.cuts.filter(c=>!c.sb);if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};if(pk.bible)e.bible=pk.bible;});
+  CUT_DEL_OK=Date.now();mutate(()=>{if(had.length)e.cuts=e.cuts.filter(c=>!c.sb);if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};if(pk.bible)e.bible=pk.bible;});
   SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where='here';SBo.ly=SBo.ly||'one';sbApply();wkCutSizes(e);
   if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}
   txtAiUse(1);ezProgEnd();EZ.step=3;}catch(x){ezErr(x);}
@@ -4296,8 +4296,8 @@ const snap=()=>JSON.stringify(S.episodes);
 function pushHist(){hist.push(snap());if(hist.length>80)hist.shift();fut.length=0;updUndo();}
 function updUndo(){$('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.length;}
 function restore(json){S.episodes=JSON.parse(json);if(!ep())S.cur=S.episodes[0]?.id;if(!cutById(activeCut)){activeCut=null;activeItem=null;}renderAll();save();updUndo();}
-function undo(){if(!hist.length)return;fut.push(snap());restore(hist.pop());toast('되돌렸어요');}
-function redo(){if(!fut.length)return;hist.push(snap());restore(fut.pop());}
+function undo(){if(!hist.length)return;const n0=(ep()||{cuts:[]}).cuts.length;fut.push(snap());CUT_DEL_OK=Date.now();restore(hist.pop());const n1=(ep()||{cuts:[]}).cuts.length;toast(n1<n0?`되돌리기로 컷 ${n0-n1}개가 빠졌어요 · 다시 하려면 Ctrl+Shift+Z`:'되돌렸어요');}
+function redo(){if(!fut.length)return;hist.push(snap());CUT_DEL_OK=Date.now();restore(fut.pop());}
 function mutate(fn){pushHist();fn();renderAll();save();}
 /* 화면이 위로 튀지 않게: 스크롤 자리를 기억했다가 다시 그린 뒤 되돌려요 */
 function keepScroll(fn){const L=[];const add=n=>{for(;n;n=n.parentElement)if(n.scrollTop)L.push([n,n.scrollTop]);};add($('#insp'));add($('#strip'));const se=document.scrollingElement;if(se&&se.scrollTop)L.push([se,se.scrollTop]);fn();const back=()=>L.forEach(([n,t])=>{if(n.isConnected&&Math.abs(n.scrollTop-t)>2)n.scrollTop=t;});back();/* 그림을 다시 불러오는 사이 높이가 줄었다 돌아오면 그때도 제자리로 */requestAnimationFrame(()=>{back();requestAnimationFrame(back);});/* 2초 동안 지켜보다가, 사람이 직접 스크롤하면 그만둬요 */let live=true;const stop=()=>{live=false;};['wheel','touchmove','keydown'].forEach(t=>window.addEventListener(t,stop,{once:true,passive:true,capture:true}));for(let ms=80;ms<=2000;ms+=80)setTimeout(()=>{if(live)back();},ms);}
@@ -4324,7 +4324,11 @@ function idbOpen(){return new Promise((res,rej)=>{try{const r=indexedDB.open('we
 function idb(store,mode,fn){return new Promise((res,rej)=>{try{const tx=db.transaction(store,mode);const st=tx.objectStore(store);const rq=fn(st);tx.oncomplete=()=>res(rq&&rq.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error);}catch(e){rej(e);}});}
 let saveT=null;
 function saveState(t,ok){const el=$('#saveSt');if(!el)return;el.textContent=t;el.classList.toggle('bad',!ok);el.hidden=!!ok;el.title=ok?t:t+' · 눌러서 프로젝트 파일로 저장';}
-function save(){pkSyncSoon();if(db)saveState('저장 중…',true);clearTimeout(saveT);saveT=setTimeout(persistNow,400);}
+let CUT_DEL_OK=0,CUT_IDS=null;
+function cutWatch(){try{const now=new Map();(S.episodes||[]).forEach(e=>now.set(e.id,new Set(e.cuts.map(c=>c.id))));if(CUT_IDS&&Date.now()-CUT_DEL_OK>2500){let gone=0;CUT_IDS.forEach((set,id)=>{const n=now.get(id);if(n)set.forEach(x=>{if(!n.has(x))gone++;});});
+  if(gone){toast(`컷 ${gone}개가 사라졌어요 · 지운 게 아니라면 Ctrl+Z(되돌리기)나 왼쪽 「기록」에서 되돌려 주세요`,8000);try{const L=JSON.parse(localStorage.getItem('wcs-vanish')||'[]');L.push({at:new Date().toISOString(),gone,stack:String(new Error().stack).slice(0,1500)});localStorage.setItem('wcs-vanish',JSON.stringify(L.slice(-10)));}catch(_){}console.warn('[컷 사라짐]',gone,new Error().stack);}}
+ CUT_IDS=now;}catch(_){}}
+function save(){cutWatch();pkSyncSoon();if(db)saveState('저장 중…',true);clearTimeout(saveT);saveT=setTimeout(persistNow,400);}
 /* 같은 작품을 다른 탭에서 고쳤을 때 — 이 탭이 옛 내용으로 덮어쓰지 않게 저장을 멈추고 새로고침을 권해요 */
 var TABG={id:Math.random().toString(36).slice(2),stale:null,ch:null};
 try{TABG.ch=new BroadcastChannel('barowebtoon-save');TABG.ch.onmessage=ev=>{const m=ev.data||{};if(m.tab===TABG.id||!m.wid||m.wid!==WID)return;TABG.stale=WID;tabStaleShow();};}catch(_){}
@@ -8136,7 +8140,7 @@ document.addEventListener('click',async ev=>{
    mutate(()=>{c.kind='blank';c.h=Math.max(20,Math.round(d.H0*W/Math.max(1,d.W0)));delete c.cw;delete c.blob;delete c.w;c.color=c.padColor||'#ffffff';c.padT=0;c.padB=0;c.adj=zeroAdj();c.name='빈 컷';});
    const el=cardEls.get(c.id);if(el){el.remove();cardEls.delete(c.id);}sigs.delete(c.id);baseCache.delete(c.id);qpClose&&qpClose();renderStrip();renderInspector();toast('이미지를 뺐어요 · 말풍선 · 칸은 그대로예요 (Ctrl+Z로 되돌리기)');break;}
   case'dup':{const i=e.cuts.findIndex(x=>x.id===cid);const n=cloneCut(c);mutate(()=>e.cuts.splice(i+1,0,n));toast('복제했어요');break;}
-  case'del':if(!arm(b,'삭제?'))break;mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);if(activeCut===cid){activeCut=null;activeItem=null;}});toast('컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요');break;
+  case'del':if(!arm(b,'삭제?'))break;CUT_DEL_OK=Date.now();mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);if(activeCut===cid){activeCut=null;activeItem=null;}});toast('컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요');break;
   case'dl':{if(c&&specOf(c)&&specOf(c).grp!=='ms'){const bl=await specBlob(c);if(bl)saveFile(specFile(c),bl);break;}const i=e.cuts.indexOf(c);const bl=await exportCut(c);if(bl)saveFile(fname(e,i,c),bl);break;}
   case'gif-open':openGif();break;case'gif-build':runGif();break;
   case'gif-play':if(!$('#gPvImg').hidden)break;pv.playing=!pv.playing;if(pv.playing&&!S.settings.gifLoop&&pv.i%pv.frames.length===pv.frames.length-1)pv.i=0;startPv();break;
@@ -8252,7 +8256,7 @@ document.addEventListener('click',async ev=>{
   case'sel-none':selected.clear();renderStrip();renderInspector();updSel();break;
   case'sel-del':{const ids=e.cuts.filter(x=>selected.has(x.id)).map(x=>x.id);if(!ids.length)break;const all=ids.length===e.cuts.length;
    if(!await confirmBox({title:all?'이 회차의 컷을 모두 삭제할까요?':`고른 ${ids.length}컷을 삭제할까요?`,body:'말풍선 · 레이어까지 함께 지워져요. 바로 뒤에 Ctrl+Z로 되돌릴 수 있어요.',ok:all?'전체 삭제':'삭제'}))break;
-   mutate(()=>{e.cuts=e.cuts.filter(x=>!selected.has(x.id));});if(ids.includes(activeCut)){activeCut=null;activeItem=null;}selected.clear();renderAll();toast(`${ids.length}컷을 삭제했어요 · Ctrl+Z로 되돌리기`);break;}
+   CUT_DEL_OK=Date.now();mutate(()=>{e.cuts=e.cuts.filter(x=>!selected.has(x.id));});if(ids.includes(activeCut)){activeCut=null;activeItem=null;}selected.clear();renderAll();toast(`${ids.length}컷을 삭제했어요 · Ctrl+Z로 되돌리기`);break;}
   case'fmt':S.settings.fmt=b.dataset.f;save();renderAll();break;
   case'w690':S.settings.width=690;save();renderAll();break;case'w0':S.settings.width=0;save();renderAll();break;
   case'est':{if(!e||!e.cuts.length){toast('컷이 없어요');break;}const o=$('#estOut');o.textContent='계산 중…';const k=Math.min(3,e.cuts.length);let sum=0,cnt=0;for(let i=0;i<k;i++){const x=e.cuts[i];if(x.kind==='gif')continue;const bl=await exportCut(x);sum+=bl.size;cnt++;}
@@ -8278,7 +8282,7 @@ let lastTypeAt=0;['input','compositionstart','compositionupdate','compositionend
 document.addEventListener('keydown',ev=>{
  const typing=ev.target.matches('input,textarea,select')||!!ev.target.isContentEditable;
  if((ev.key==='Backspace'||ev.key==='Delete')&&(ev.isComposing||ev.keyCode===229||Date.now()-lastTypeAt<8000))return;
- if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!typing){ev.preventDefault();ev.shiftKey?redo():undo();return;}
+ if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!typing){ev.preventDefault();if(!ev.shiftKey&&Date.now()-lastTypeAt<8000){toast('글자를 고친 바로 뒤라 작품 되돌리기를 막았어요 · 글자만 되돌리려면 글자 칸을 누르고 Ctrl+Z');return;}ev.shiftKey?redo():undo();return;}
  if(ev.key==='Escape'){if(!$('#mGif').hidden||!$('#mMerge').hidden||!$('#mScript').hidden){closeModals();return;}if(view==='read'){setView('edit');return;}if(activeItem){activeItem=null;renderOverlay(activeCut);renderInspector();}else if(activeCut)setActive(null,null);return;}
  if(!$('#mGif').hidden){if(typing)return;const gi=G.items.find(i=>i.id===G.sel);if(!gi||!gEditable())return;
   if(ev.key==='Delete'||ev.key==='Backspace'){ev.preventDefault();G.items.splice(G.items.indexOf(gi),1);G.sel=null;gAfterItem();return;}
@@ -8291,7 +8295,7 @@ document.addEventListener('keydown',ev=>{
   if([...selected].some(id=>e.cuts.some(x=>x.id===id))){ev.preventDefault();const x=document.createElement('button');x.dataset.act='sel-del';x.hidden=true;document.body.appendChild(x);x.click();x.remove();return;}
   if(cc&&e.cuts.includes(cc)){ev.preventDefault();if(ev.repeat||document.getElementById('mConfirm'))return;const cid=cc.id,i=e.cuts.indexOf(cc)+1;
    /* 컷 통째로 지우기는 꼭 물어봐요 — 글자를 고치다 입력칸 밖에서 지우기 키가 눌려 컷이 사라지는 일이 없게 */
-   confirmBox({title:`${pad(i,2)}번 컷을 지울까요?`,body:'컷 안의 그림 · 말풍선이 함께 지워져요. 말풍선만 지우려면 말풍선을 눌러 고른 뒤 지우세요.',ok:'컷 지우기'}).then(ok=>{if(!ok||!e.cuts.some(x=>x.id===cid))return;mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);if(activeCut===cid){activeCut=null;activeItem=null;}});renderAll();toast(`${pad(i,2)}번 컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요`);});return;}}}
+   confirmBox({title:`${pad(i,2)}번 컷을 지울까요?`,body:'컷 안의 그림 · 말풍선이 함께 지워져요. 말풍선만 지우려면 말풍선을 눌러 고른 뒤 지우세요.',ok:'컷 지우기'}).then(ok=>{if(!ok||!e.cuts.some(x=>x.id===cid))return;CUT_DEL_OK=Date.now();mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);if(activeCut===cid){activeCut=null;activeItem=null;}});renderAll();toast(`${pad(i,2)}번 컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요`);});return;}}}
  if(it&&ev.key.startsWith('Arrow')){ev.preventDefault();const st=ev.shiftKey?.02:.004;const dx=ev.key==='ArrowLeft'?-st:ev.key==='ArrowRight'?st:0,dy=ev.key==='ArrowUp'?-st:ev.key==='ArrowDown'?st:0;if(!ev.repeat)pushHist();it.x+=dx;it.y+=dy;it.tail.x+=dx;it.tail.y+=dy;posOverlay(cc);schedule(cc.id);save();}
 });
 document.addEventListener('dblclick',ev=>{if(!ED.on&&ev.target.closest('#strip .cut-media')&&!ev.target.closest('.hb')&&view==='edit'){edOpen(cutById(ev.target.closest('.cut').dataset.id));return;}if(ev.target.closest('#gOv .hb')){const t=$('#gText');if(t){t.focus();t.select();}return;}if(ev.target.closest('.hb')){const t=$('#itText');if(t){$('#insp').classList.add('open');t.focus();t.select();}}});
