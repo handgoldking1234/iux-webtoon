@@ -3717,11 +3717,12 @@ function ezSceneNote(e){const t=String(e.syn||''),N=ezN(),n=(t.match(/^\s*\d+\.\
 function ezScenes(n){return n<=4?n:n<=10?Math.max(4,Math.round(n*.7)):Math.min(18,Math.round(n/2.2));}
 function ezLeft(){return window.__WB?__WB.imgLeft():Math.max(0,AI_FREE-(S.settings.aiUsed||0));}
 /* 한 번에 만들 때 시트가 필요한 주인공 (최대 2명) — 아직 인물이 없으면 AI가 정할 2명으로 어림해요 */
+let EZ_BATCH=false;
 function ezSheetChars(T){const C=(S.settings.sbCharList||[]).filter(c=>c.name);if(!C.length)return null;let L=C;
  if(T&&T.length){const n=new Map();T.forEach(c=>{try{sbCast(c).chars.forEach(ch=>n.set(ch.id,(n.get(ch.id)||0)+1));}catch(_){}});if(n.size)L=C.filter(c=>n.has(c.id)).sort((a,b)=>n.get(b.id)-n.get(a.id));}
  return L.filter(c=>!(c.refs||[]).length);}
 /* 등장인물 그림 계획 — 시트 없는 사람이 2명 이하면 한 명씩, 3명 이상이면 주인공 한 장 + 「등장인물 모두 한 장」 (장 수는 그대로 2장) */
-function ezSheetPlan(T){const L=ezSheetChars(T)||[];if(L.length<=2)return{one:L,cast:null};let A=(S.settings.sbCharList||[]).filter(c=>c.name);
+function ezSheetPlan(T){const st=S.settings,sh0=(st.sbSheet||[])[0],cv=new Set(!sh0?[]:st.sbCastIds?st.sbCastIds:(()=>{try{return libList().some(x=>x.k===sh0&&x.ref==='cast')?(st.sbCharList||[]).map(c=>c.id):[];}catch(_){return [];}})()),L=(ezSheetChars(T)||[]).filter(c=>!cv.has(c.id));if(L.length<=2)return{one:L,cast:null};let A=(S.settings.sbCharList||[]).filter(c=>c.name);
  if(T&&T.length){const n=new Map();T.forEach(c=>{try{sbCast(c).chars.forEach(ch=>n.set(ch.id,(n.get(ch.id)||0)+1));}catch(_){}});if(n.size)A=A.filter(c=>n.has(c.id)).sort((a,b)=>n.get(b.id)-n.get(a.id));}
  return{one:[L[0]],cast:A.slice(0,8)};}
 function ezSheetNeed(){const P=ezSheetPlan();return P.one.length+(P.cast?1:0)||(ezSheetChars()?0:2);}
@@ -3734,7 +3735,7 @@ async function castSheet(L,B){const st=S.settings;if(!L||L.length<2)return null;
  let b=null;try{b=await sbMockImg(1600,900,777+L.length,3,window.__WB&&castPrompt(L,B),refs);}catch(_){}
  if(!b){progEnd();return null;}if(!window.__WB)b=await stuMockLabel(b,`등장인물 · ${L.map(c=>c.name).join(' · ')}`,'ch');
  const k='ai_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{model:st.aiModel||aiDefModel(),name:'등장인물_한장.png',ref:'cast'});
- st.sbSheet=[k,...(st.sbSheet||[]).filter(x=>x!==k)].slice(0,4);st.aiUsed=(st.aiUsed||0)+1;save();progEnd();return k;}
+ st.sbSheet=[k,...(st.sbSheet||[]).filter(x=>x!==k)].slice(0,4);st.sbCastIds=L.map(c=>c.id);st.aiUsed=(st.aiUsed||0)+1;save();progEnd();return k;}
 function ezUseLine(n,plain){const W=window.__WB,left=ezLeft(),s=ezSheetNeed(),tot=n+s,parts=s?`등장인물 그림 ${s}장 + 컷 ${n}장`:`컷 ${n}장`;
  if(W&&W.boot&&(W.boot.aiNeed==='login'||W.boot.aiNeed==='setup'))return `그림 <b>${tot}</b>장이 필요해요 <small>(${parts})</small> · 로그인하면 맛보기 ${AI_FREE}장`;
  if(left>9000)return `그림 <b>${tot}</b>장을 만들어요 <small>(${parts})</small>`;
@@ -3908,12 +3909,15 @@ async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
  const G=T.slice(0,m),np=G.filter(c=>!c.sb.prompt);if(np.length)await sbGen(np);
  const D=G.filter(c=>c.sb.prompt);if(!D.length){toast('그림 프롬프트가 없어 컷 그림을 만들지 못했어요');return;}
  /* 처음 2컷만 먼저 — 「이렇게 그릴까요?」를 한 번 묻고 나머지를 그려요. 틀린 방향으로 장 수를 다 쓰지 않게 */
- if(D.length>3&&!redo){await sbAiGen(D.slice(0,2),true);if(cancelFlag)return;const F=D.slice(0,2).filter(c=>sbHasImg(c));if(!F.length)return;
+ EZ_BATCH=true;try{
+ if(D.length>3&&!redo&&!L.some(c=>sbHasImg(c))){await sbAiGen(D.slice(0,2),true);if(cancelFlag)return;const F=D.slice(0,2).filter(c=>sbHasImg(c));if(!F.length)return;
   const sh=(S.settings.sbSheet||[])[0],th=k=>k&&urlOf(k)?`<img src="${urlOf(k)}" alt="">`:'';
   const go=await confirmBox({title:'이렇게 그릴까요?',body:`<div class="ezgate">${CAST&&sh?`<figure>${th(sh)}<figcaption>등장인물</figcaption></figure>`:''}${F.map(c=>`<figure>${th(c.sb.img)}<figcaption>S#${c.sb.no}</figcaption></figure>`).join('')}</div>얼굴 · 옷 · 그림체가 마음에 들면 나머지 <b>${D.length-2}컷</b>을 같은 모습으로 이어서 그려요.<br><small>마음에 안 들면 「여기서 멈추기」를 누르고, 컷을 눌러 오른쪽 「이 컷에서 바꿀 것」에 고칠 점을 적어 주세요. 멈춰도 나머지 장 수는 쓰지 않아요.</small>`,ok:`나머지 ${D.length-2}컷 그리기`,cancel:'여기서 멈추기',danger:false});
   if(!go){toast('처음 2컷만 그렸어요 · 나머지는 「그림 그리기」로 이어서 그릴 수 있어요');return;}
   await sbAiGen(D.slice(2),true);}
  else await sbAiGen(D,true);
+ }finally{EZ_BATCH=false;}
+ await new Promise(r=>setTimeout(r,120));await chkAuto(D,false);
  const done=D.filter(c=>sbHasImg(c)).length;if(done){requestAnimationFrame(()=>{const f=cardEls.get(D[0].id);if(f)f.scrollIntoView({block:'start',behavior:'smooth'});});}}
 async function ezNext(){const e=ezEp(),n=(+e.num||0)+1;let x=S.episodes.find(y=>y.kind!=='cover'&&+y.num===n);
  if(!x){x={id:uid(),num:n,title:`${n}화`,cuts:[]};mutate(()=>{S.episodes.push(x);});}
@@ -4014,7 +4018,7 @@ async function sbAiGen(T,asked){
    else{c.sb.cands=r.ks;c.sb.img=r.ks[0];}
    baseCache.delete(c.id);sigs.delete(c.id);}
   st.aiUsed=(st.aiUsed||0)+used;});
- renderStrip();renderEps();renderInspector();setTimeout(async()=>{const L=res.filter(r=>!r.fr).map(r=>r.c);await balAuto(L);await chkAuto(L,false);},50);
+ renderStrip();renderEps();renderInspector();setTimeout(async()=>{const L=res.filter(r=>!r.fr).map(r=>r.c);await balAuto(L);if(!EZ_BATCH)await chkAuto(L,false);},50);
  const nf=res.filter(r=>r.fr).reduce((a,r)=>a+r.fr.length,0);
  toast(`${res.length}컷에 이미지를 넣었어요${nf?` · 칸 ${nf}개에 한 장씩`:''}${nc>1&&res.some(r=>!r.fr)?' · 컷을 눌러 오른쪽에서 다른 후보를 고를 수 있어요':''}${Math.max(0,AI_FREE-st.aiUsed)>9000?'':` · 맛보기 ${Math.max(0,AI_FREE-st.aiUsed)}장 남음`}`);}
 function sbAllText(e){return e.cuts.filter(c=>c.sb&&c.sb.prompt).map(c=>`S#${c.sb.no} — ${c.sb.scene}\n${c.sb.prompt}`).join('\n\n');}
@@ -6784,7 +6788,9 @@ function epExtrasPanel(e){const C=coverEp();const hasT=C&&C.cuts.some(x=>x.role=
  return `<div class="sec" data-sk="ep-extra"><h2>표지 · 간지</h2><div class="tgrid"><button class="tbtn${hasO?' done':''}" data-act="spec-add" data-k="opening" data-ep="${e.id}">${ic(hasO?'check':'plus',13)}<span>오프닝 간지</span></button><button class="tbtn${hasE?' done':''}" data-act="spec-add" data-k="ending" data-ep="${e.id}">${ic(hasE?'check':'plus',13)}<span>엔딩 컷</span></button><button class="tbtn${hasT?' done':''}" data-act="spec-add" data-k="thumb" data-ep="${e.id}">${ic(hasT?'check':'plus',13)}<span>회차 대표 이미지</span></button><button class="tbtn" data-act="spec-add" data-k="share" data-ep="${e.id}">${ic('plus',13)}<span>SNS 공유용</span></button></div>
  <p class="note">오프닝 간지·엔딩 컷은 원고 맨 앞·맨 뒤 컷으로 들어가고, 회차 대표 이미지·SNS 공유용은 맨 위 「표지 · 썸네일」에 모여요.</p></div>`;}
 /* 확인 모달 */
-function confirmBox({title,body,ok='삭제',danger=true,cancel='취소'}){return new Promise(res=>{let m=$('#mConfirm');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mConfirm';
+let CB_Q=Promise.resolve();
+function confirmBox(o){const p=CB_Q.then(()=>confirmBox0(o));CB_Q=p.catch(()=>{});return p;}
+function confirmBox0({title,body,ok='삭제',danger=true,cancel='취소'}){return new Promise(res=>{let m=$('#mConfirm');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mConfirm';
  m.innerHTML=`<div class="sheet cfsheet" role="alertdialog" aria-modal="true" aria-labelledby="cfT" aria-describedby="cfB"><h3 id="cfT">${esc(title)}</h3><p class="sub" id="cfB" style="margin-bottom:0">${body}</p><div class="foot"><button class="btn" data-cf="0">${esc(cancel)}</button><button class="btn ${danger?'danger':'pri'}" data-cf="1">${esc(ok)}</button></div></div>`;
  document.body.appendChild(m);const prev=document.activeElement;const done=v=>{m.remove();if(prev&&prev.focus)try{prev.focus();}catch(_){}res(v);};
  m.addEventListener('click',ev=>{const b=ev.target.closest('[data-cf]');if(b){ev.stopPropagation();done(b.dataset.cf==='1');return;}if(ev.target===m)done(false);});
