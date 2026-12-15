@@ -85,6 +85,7 @@ figure[data-stuview]{cursor:zoom-in}
 .chkbox{margin-top:8px;border:1px solid #f0b33c;background:rgba(240,179,60,.08);border-radius:10px;padding:8px 10px}.chkbox ul{margin:4px 0 6px;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}.chkbox li{display:flex;gap:6px;align-items:center;font-size:12px;line-height:1.4}.chkbox li span{flex:1;min-width:0}.chkbox li .btn{flex:none}.chkrow{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.chklist{margin:0 0 8px;padding-left:18px;font-size:13px;line-height:1.5}
 .chkbad .orig{color:#c77700;font-weight:700}body.tapping .ov{cursor:crosshair!important;outline:3px dashed #ff1f1f;outline-offset:-3px}.asksheet{max-width:420px;width:calc(100% - 32px);padding:18px;display:flex;flex-direction:column;gap:10px}.asksheet h3{margin:0;font-size:16px}.askimg{width:100%;max-height:44vh;object-fit:contain;border-radius:8px;border:1px solid var(--line)}.asksheet textarea{width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:8px;resize:vertical;background:transparent;color:inherit}.askft{display:flex;justify-content:flex-end;gap:8px}
 .sbquick .chkbox .btn,.sbquick .chkrow .btn{width:auto;flex:none}.sbquick .chkbox li span{writing-mode:horizontal-tb;word-break:keep-all}
+.ezhintn{margin:0;font-size:11px}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -3688,11 +3689,11 @@ function ezClose(){const m=$('#mEasy');if(m)m.remove();}
 /* 빈 새 작품을 열면 먼저 띄워요 — 「직접 만들래요」를 누른 작품은 다시 띄우지 않아요 */
 function ezAuto(){try{const P=plan();if(S.settings.ezSkip||(P.idea||'').trim()||(P.logline||'').trim())return;if(S.episodes.some(e=>e.cuts.length||(e.syn||'').trim()||e.pack))return;if((S.settings.sbCharList||[]).some(c=>c.name))return;ezOpen();}catch(_){}}
 /* 분량: 컷 하나 = AI 이미지 1장. 기본은 인스타툰 8컷(무료 맛보기 10장으로 1편 완성) */
-const EZ_HINTS=[['mood','분위기',['웃긴','따뜻한','설레는','긴장감 있는','감동적인','무서운']],['end','결말',['해피엔딩','반전','여운 있게','다음 화에 계속']],['lead','주인공',['어린이','10대','20~30대','어른','동물']]];
-const EZ_HINT_EN={'웃긴':'funny','따뜻한':'warm, heart-warming','설레는':'romantic, fluttering','긴장감 있는':'tense, suspenseful','감동적인':'moving, emotional','무서운':'scary','해피엔딩':'a happy ending','반전':'a twist ending','여운 있게':'a quiet, lingering ending','다음 화에 계속':'a cliffhanger that continues next episode','어린이':'a child','10대':'a teenager','20~30대':'an adult in their 20s-30s','어른':'a middle-aged or older adult','동물':'an animal'};
-function ezHints(){const P=plan();return P.hints=P.hints||{};}
-function ezHintBox(){const H=ezHints(),idea=(plan().idea||'').trim();return `<div class="ezhints">${EZ_HINTS.map(([k,l,L])=>`<div class="ezhint"><span>${l}</span>${L.map(v=>`<button type="button" class="ezchip" data-ez="hint" data-k="${k}" data-v="${esc(v)}" aria-pressed="${H[k]===v}">${esc(v)}</button>`).join('')}</div>`).join('')}${idea&&idea.length<40?'<p class="note ezshort">조금 더 적어 주면 상상한 이야기에 더 가까워져요 — 주인공은 누구인지, 어디서 무슨 일이 생기는지, 어떻게 끝나는지</p>':''}</div>`;}
-function ezHintLine(){const H=ezHints(),o=[H.mood&&`mood: ${EZ_HINT_EN[H.mood]||H.mood}`,H.end&&`ending: ${EZ_HINT_EN[H.end]||H.end}`,H.lead&&`the lead is ${EZ_HINT_EN[H.lead]||H.lead}`].filter(Boolean);return o.length?`\nThe creator chose (these override any rule above): ${o.join('; ')}.`:'';}
+const EZ_HINTS=[['mood','분위기',['웃긴','엉뚱한','따뜻한','귀여운','설레는','신나는','잔잔한 일상','짠한','슬픈','감동적인','긴장감 있는','미스터리한','무서운','통쾌한']],['end','결말',['해피엔딩','빵 터지는 마무리','훈훈하게','감동 마무리','교훈이 남게','반전','열린 결말','여운 있게','새드엔딩','다음 화에 계속']],['lead','주인공',['어린이','10대','20~30대','어른','노인','동물']]];
+const EZ_HINT_EN={'엉뚱한':'quirky, absurd','귀여운':'cute','신나는':'exciting, upbeat','잔잔한 일상':'calm slice-of-life','짠한':'bittersweet','슬픈':'sad','미스터리한':'mysterious','통쾌한':'satisfying, cathartic','빵 터지는 마무리':'end on a big laugh','훈훈하게':'a heart-warming ending','감동 마무리':'a touching ending','교훈이 남게':'an ending that leaves a small lesson','열린 결말':'an open ending','새드엔딩':'a sad ending','노인':'an elderly person','웃긴':'funny','따뜻한':'warm, heart-warming','설레는':'romantic, fluttering','긴장감 있는':'tense, suspenseful','감동적인':'moving, emotional','무서운':'scary','해피엔딩':'a happy ending','반전':'a twist ending','여운 있게':'a quiet, lingering ending','다음 화에 계속':'a cliffhanger that continues next episode','어린이':'a child','10대':'a teenager','20~30대':'an adult in their 20s-30s','어른':'a middle-aged or older adult','동물':'an animal'};
+function ezHints(){const P=plan(),H=P.hints=P.hints||{};Object.keys(H).forEach(k=>{if(!Array.isArray(H[k]))H[k]=H[k]?[H[k]]:[];});return H;}
+function ezHintBox(){const H=ezHints(),idea=(plan().idea||'').trim();return `<div class="ezhints"><p class="note ezhintn">여러 개 골라도 돼요 · 고른 것을 섞어서 써요</p>${EZ_HINTS.map(([k,l,L])=>`<div class="ezhint"><span>${l}</span>${L.map(v=>`<button type="button" class="ezchip" data-ez="hint" data-k="${k}" data-v="${esc(v)}" aria-pressed="${(H[k]||[]).includes(v)}">${esc(v)}</button>`).join('')}</div>`).join('')}${idea&&idea.length<40?'<p class="note ezshort">조금 더 적어 주면 상상한 이야기에 더 가까워져요 — 주인공은 누구인지, 어디서 무슨 일이 생기는지, 어떻게 끝나는지</p>':''}</div>`;}
+function ezHintLine(){const H=ezHints(),en=a=>(a||[]).map(v=>EZ_HINT_EN[v]||v).join(' + '),o=[(H.mood||[]).length&&`mood (blend all of these): ${en(H.mood)}`,(H.end||[]).length&&`ending (combine these): ${en(H.end)}`,(H.lead||[]).length&&`main characters include ${en(H.lead)}`].filter(Boolean);return o.length?`\nThe creator chose (these override any rule above): ${o.join('; ')}.`:'';}
 const EZ_SIZES=[[4,'4컷 만화','기승전결 한 편'],[8,'인스타툰','SNS용 짧은 한 편'],[16,'짧은 웹툰','도전만화 · 홍보툰'],[40,'연재 1화','정식 연재 분량']];
 function ezN(){const n=Math.round(+S.settings.ezCuts);return n>=2&&n<=80?n:8;}
 /* 스토리가 고른 컷 수보다 길 때 — 억지로 줄여 넣지 않고, 들어가는 장면까지만 이 화로 만들고 나머지는 다음 화로 넘겨요 */
@@ -3784,7 +3785,7 @@ async function ezClick(ev){const b=ev.target.closest('[data-ez]');if(!b||EZ.busy
  else if(a==='step'){EZ.step=+v;ezRender();}
  else if(a==='style'){const p=SB_PRESETS[+v];if(p){S.settings.sbStyle=p[1];save();ezRender();}}
  else if(a==='size'){S.settings.ezCuts=+v;save();ezRender();}
- else if(a==='hint'){const H=ezHints(),k=b.dataset.k;H[k]=H[k]===v?'':v;save();const bx=$('#mEasy .ezhints');if(bx)bx.outerHTML=ezHintBox();}
+ else if(a==='hint'){const H=ezHints(),k=b.dataset.k,L=H[k]=H[k]||[];const i=L.indexOf(v);if(i>=0)L.splice(i,1);else L.push(v);save();const bx=$('#mEasy .ezhints');if(bx)bx.outerHTML=ezHintBox();}
  else if(a==='pick'){const r=EZ.recs[+v];if(r){plan().idea=`${r.title}\n${r.story}`;save();ezRender();const t=$('#ezIdea');if(t)t.focus();}}
  else if(a==='rec')await ezRecommend();
  else if(a==='write'){EZ.auto=false;await ezWrite();}
