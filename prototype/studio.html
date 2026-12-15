@@ -4259,7 +4259,7 @@ async function sbAct(act,b){
   case'sel-up':{if(!selCuts().length){const e=ep(),cs=e?e.cuts.filter(c=>c.kind!=='gif'):[];if(!cs.length){toast('이 회차에 컷이 없어요 · 이미지를 끌어다 놓으면 컷이 생겨요');break;}cs.forEach(c=>selected.add(c.id));renderStrip();toast('이 화의 모든 컷을 골랐어요 · 일부만 바꾸려면 체크를 풀어 주세요',3500);}libOpen({selFill:1});break;}
   case'bal-all':balAll();break;
   case'sb-ai-one':{const c=cutById(activeCut);if(!c||!c.sb)break;if(sbStale(c.sb)&&!await confirmBox({title:'고친 장면이 프롬프트에 없어요',body:'장면 설명을 고쳤지만 이미지 프롬프트는 예전 그대로예요. 이대로 그리면 전과 비슷한 그림이 나오고 그림 1장이 쓰여요.<br><br>먼저 「AI로 프롬프트 다시 쓰기」를 누르면 고친 장면이 프롬프트에 들어가요.',ok:'그래도 지금 프롬프트로 그리기',danger:false}))break;await sbAiGen([c]);break;}
-  case'sb-cand':{const c=cutById(activeCut);if(!c||!c.sb)break;baseCache.delete(c.id);mutate(()=>{c.sb.img=t.dataset.k;});renderInspector();break;}
+  case'sb-cand':{const c=cutById(b.dataset.cid||activeCut),k=b.dataset.k;if(!c||!c.sb||!k)break;baseCache.delete(c.id);sigs.delete(c.id);mutate(()=>{c.sb.img=k;});renderStrip();renderInspector();toast('이 그림으로 바꿨어요');break;}
   case'sb-set':planOpen('art');break;
   case'sb-aiimg':aiImgOpen(null,{free:true});break;
   case'sb-prep':wkOpen('ch');break;
