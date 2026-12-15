@@ -8162,7 +8162,7 @@ document.addEventListener('click',async ev=>{
 let lastTypeAt=0;['input','compositionstart','compositionupdate','compositionend'].forEach(t=>document.addEventListener(t,e=>{const x=e.target;if(x&&x.matches&&(x.matches('input,textarea')||x.isContentEditable))lastTypeAt=Date.now();},true));
 document.addEventListener('keydown',ev=>{
  const typing=ev.target.matches('input,textarea,select')||!!ev.target.isContentEditable;
- if((ev.key==='Backspace'||ev.key==='Delete')&&(ev.isComposing||ev.keyCode===229||Date.now()-lastTypeAt<3000))return;
+ if((ev.key==='Backspace'||ev.key==='Delete')&&(ev.isComposing||ev.keyCode===229||Date.now()-lastTypeAt<8000))return;
  if((ev.ctrlKey||ev.metaKey)&&ev.key.toLowerCase()==='z'&&!typing){ev.preventDefault();ev.shiftKey?redo():undo();return;}
  if(ev.key==='Escape'){if(!$('#mGif').hidden||!$('#mMerge').hidden||!$('#mScript').hidden){closeModals();return;}if(view==='read'){setView('edit');return;}if(activeItem){activeItem=null;renderOverlay(activeCut);renderInspector();}else if(activeCut)setActive(null,null);return;}
  if(!$('#mGif').hidden){if(typing)return;const gi=G.items.find(i=>i.id===G.sel);if(!gi||!gEditable())return;
@@ -8174,7 +8174,9 @@ document.addEventListener('keydown',ev=>{
  if(it&&(ev.key==='Delete'||ev.key==='Backspace')){ev.preventDefault();mutate(()=>cc.items.splice(cc.items.indexOf(it),1));activeItem=null;renderOverlay(cc.id);renderInspector();return;}
  if(!it&&(ev.key==='Delete'||ev.key==='Backspace')&&!ED.on&&view!=='read'&&!document.querySelector('.modal:not([hidden])')&&!ev.target.closest('#eps,#insp')){const e=ep();if(e){
   if([...selected].some(id=>e.cuts.some(x=>x.id===id))){ev.preventDefault();const x=document.createElement('button');x.dataset.act='sel-del';x.hidden=true;document.body.appendChild(x);x.click();x.remove();return;}
-  if(cc&&e.cuts.includes(cc)){ev.preventDefault();const cid=cc.id,i=e.cuts.indexOf(cc)+1;mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);activeCut=null;activeItem=null;});renderAll();toast(`${pad(i,2)}번 컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요`);return;}}}
+  if(cc&&e.cuts.includes(cc)){ev.preventDefault();if(ev.repeat||document.getElementById('mConfirm'))return;const cid=cc.id,i=e.cuts.indexOf(cc)+1;
+   /* 컷 통째로 지우기는 꼭 물어봐요 — 글자를 고치다 입력칸 밖에서 지우기 키가 눌려 컷이 사라지는 일이 없게 */
+   confirmBox({title:`${pad(i,2)}번 컷을 지울까요?`,body:'컷 안의 그림 · 말풍선이 함께 지워져요. 말풍선만 지우려면 말풍선을 눌러 고른 뒤 지우세요.',ok:'컷 지우기'}).then(ok=>{if(!ok||!e.cuts.some(x=>x.id===cid))return;mutate(()=>{e.cuts=e.cuts.filter(x=>x.id!==cid);selected.delete(cid);if(activeCut===cid){activeCut=null;activeItem=null;}});renderAll();toast(`${pad(i,2)}번 컷을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요`);});return;}}}
  if(it&&ev.key.startsWith('Arrow')){ev.preventDefault();const st=ev.shiftKey?.02:.004;const dx=ev.key==='ArrowLeft'?-st:ev.key==='ArrowRight'?st:0,dy=ev.key==='ArrowUp'?-st:ev.key==='ArrowDown'?st:0;if(!ev.repeat)pushHist();it.x+=dx;it.y+=dy;it.tail.x+=dx;it.tail.y+=dy;posOverlay(cc);schedule(cc.id);save();}
 });
 document.addEventListener('dblclick',ev=>{if(!ED.on&&ev.target.closest('#strip .cut-media')&&!ev.target.closest('.hb')&&view==='edit'){edOpen(cutById(ev.target.closest('.cut').dataset.id));return;}if(ev.target.closest('#gOv .hb')){const t=$('#gText');if(t){t.focus();t.select();}return;}if(ev.target.closest('.hb')){const t=$('#itText');if(t){$('#insp').classList.add('open');t.focus();t.select();}}});
