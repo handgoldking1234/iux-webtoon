@@ -2941,7 +2941,12 @@ function pkLineFix(l){let ty=String(l.type||'말풍선').trim(),tx=String(l.text
  if(!tx.replace(/[\s.…·~\-—!?]/g,''))return null;
  if(ty==='나레이션'){const w=tx.replace(/[\s.…·,!~]/g,'');const r=w.match(/^([가-힣]{1,3}?)\1+$/)||(/^[가-힣]{1,3}$/.test(w)&&/[쿵쾅탁퍽딱팍철컥덜쾅뚝쿠]/.test(w)&&[0,w]);if(r)return{who:'',type:'효과음',text:r[1],pos:''};}
  return{who,type:ty==='효과음'&&SFX_KO[sy]?'효과음'+sy:ty,text:tx,pos:String(l.pos||'').trim()};}
-function pkNorm(r,N){const cuts=((r&&r.cuts)||[]).map((c,i)=>({no:+c.no||i+1,scene:String(c.scene||'').trim(),notes:String(c.notes||'').replace(/^\(|\)$/g,'').trim(),prompt:String(c.prompt||'').trim(),dir:(d=>({pos:String(d.pos||'').trim(),gaze:String(d.gaze||'').trim(),cam:String(d.cam||'').trim(),mood:String(d.mood||'').trim()}))(c.dir&&typeof c.dir==='object'?c.dir:{}),size:['넓게','길게'].includes(String(c.size||'').trim())?String(c.size).trim():'',fx:SB_FX[String(c.fx||'').trim()]?String(c.fx).trim():'',lines:(c.lines||[]).filter(l=>l&&String(l.text||'').trim()).map(pkLineFix).filter(Boolean)})).filter(c=>c.scene||c.prompt);return{syn:String((r&&r.syn)||'').trim(),title:String((r&&r.title)||'').trim().slice(0,30),cuts};}
+function pkNorm(r,N){const cuts=((r&&r.cuts)||[]).map((c,i)=>({no:+c.no||i+1,scene:String(c.scene||'').trim(),notes:String(c.notes||'').replace(/^\(|\)$/g,'').trim(),prompt:String(c.prompt||'').trim(),dir:(d=>({pos:String(d.pos||'').trim(),gaze:String(d.gaze||'').trim(),cam:String(d.cam||'').trim(),mood:String(d.mood||'').trim()}))(c.dir&&typeof c.dir==='object'?c.dir:{}),size:['넓게','길게'].includes(String(c.size||'').trim())?String(c.size).trim():'',fx:SB_FX[String(c.fx||'').trim()]?String(c.fx).trim():'',lines:(c.lines||[]).filter(l=>l&&String(l.text||'').trim()).map(pkLineFix).filter(Boolean)})).filter(c=>c.scene||c.prompt);return{syn:String((r&&r.syn)||'').trim(),title:String((r&&r.title)||'').trim().slice(0,30),cuts,bible:bibleNorm(r&&r.bible)};}
+/* 이번 화 설정(옷 · 규칙 · 소품) — 콘티 AI가 한 번 정하면 모든 컷 그림에 코드로 똑같이 붙여요 */
+function bibleNorm(b){if(!b||typeof b!=='object')return null;const W={};Object.entries(b.wardrobe&&typeof b.wardrobe==='object'?b.wardrobe:{}).forEach(([k,v])=>{k=String(k||'').trim();v=String(v||'').trim();if(k&&v)W[k.slice(0,30)]=v.slice(0,300);});
+ const L=a=>(Array.isArray(a)?a:[]).map(x=>String(x||'').trim()).filter(Boolean).slice(0,8).map(x=>x.slice(0,200));const o={wardrobe:W,rules:L(b.rules),props:L(b.props)};return Object.keys(W).length||o.rules.length||o.props.length?o:null;}
+function bibleMerge(L){L=L.filter(Boolean);if(!L.length)return null;const o={wardrobe:{},rules:[],props:[]};L.forEach(b=>{Object.entries(b.wardrobe).forEach(([k,v])=>{if(!o.wardrobe[k])o.wardrobe[k]=v;});b.rules.forEach(r=>{if(!o.rules.includes(r))o.rules.push(r);});b.props.forEach(r=>{if(!o.props.includes(r))o.props.push(r);});});o.rules=o.rules.slice(0,8);o.props=o.props.slice(0,8);return o;}
+function epOf(c){return S.episodes.find(x=>x.cuts.includes(c));}
 async function pkMake(e,N,full,part,dry){const st=S.settings,P=plan(),style=st.sbStyle||SB_STYLE;
  if(SM||dry){const PRM=`You are a Korean vertical-scroll webtoon writer and storyboard artist. Build the full production package for episode ${e.num}.
 ${planCtx(e)}
@@ -2952,13 +2957,14 @@ Then split the episode into ${N||'12-24 (choose what fits)'} panels numbered fro
 - When a character appears in one of their alternate looks (listed after 「다른 외형」), write the name as 이름(외형이름) — for example 해원(현대) — in both "scene" and "prompt", and describe that look instead of the usual one.
 - "dir": Korean staging notes for this panel — "pos": where each character stands and how they move (인물 위치 · 동선); "gaze": distance between the characters and where each one looks (거리 · 시선); "cam": shot size, camera angle and composition (카메라 구도); "mood": lighting and atmosphere (조명 · 분위기). The "prompt" must follow these notes.
 - "notes": Korean note for lettering drawn inside the image or a sound cue, or ""
-- "prompt": an English image-generation prompt for this single panel. Begin with the art style: ${style}. Then shot size and camera angle, each character by name restating their fixed look (hair, face, outfit) from the character list — write character names and location names exactly as given in Korean (never romanise or translate them; reference images are matched by these names), action and expression, location, time of day and lighting, mood. Never ask for text, speech bubbles or captions in the image.
+- "prompt": an English image-generation prompt for this single panel. Begin with the art style: ${style}. Then shot size and camera angle, each character by name restating their fixed look (hair, face, outfit) from the character list — write character names and location names exactly as given in Korean (never romanise or translate them; reference images are matched by these names), action and expression, location, time of day and lighting, mood. Keep every character's outfit identical across all panels of the episode unless the story changes it. Inside a Korean home nobody wears shoes (barefoot or socks). Never ask for text, speech bubbles or captions in the image.
 - "lines": 0-3 Korean lines as {"who":"speaker name or \"\"","type":"말풍선|생각|나레이션|자막|소개|방송|위압|효과음|외침|작게","text":"...","pos":"","style":""}. 자막 = place · time caption; 소개 = character intro box, text "이름\n역할 · 한 줄 설명" (first appearance of an important character only); 방송 = news · TV · announcement · phone voice; 위압 = a menacing or heavy line (use rarely); 효과음 = a sound word of 1-4 characters, with "style" one of 묵직|핏빛|푸른|불꽃|살기|코믹|떨림 that fits the moment. Keep each character's voice. A few silent panels are fine, but most panels carry at least one line so the reader never loses the thread. At most ${N?Math.max(4,Math.round(N*1.6)):'about 1.6 × the panel count of'} lines in total across all panels; when the story has more, keep the ones that carry the plot. Stage directions in parentheses inside a story line are not balloon text — move them into "scene". "(혼잣말)" or "(속마음)" means type 생각. Sounds such as 쿵 · 탁 are 효과음, not 나레이션. The first panel and each panel where the place or time changes has a 자막 line; each main character's first appearance has a 소개 line.
 - Continuity comes first: a reader must understand how every panel follows from the one before it. When the story holds more than fits, drop or merge whole scenes instead of thinning every scene, and never drop the lines that carry cause and effect — what the problem is, why the lead goes somewhere, what they try, why it fails, what they do next. When time or place jumps between two panels, bridge it with a 자막 or one short 나레이션 that says what happened in between (for example "이튿날 밤" or "매트는 하루 만에 찢어졌다"). Before answering, read only the lines in order and check the story still makes sense; fix any gap.
 - "size": "보통" for conversation panels, "넓게" for a short wide establishing or reaction beat, "길게" for a tall impact panel (an entrance, a reveal, a big action). Most panels are 보통; roughly one in five is 길게. The first panel of a new place is an establishing shot of that place.
 - "fx": an in-picture effect for this panel — one of ""|바람|비|눈|불꽃|연기|기운|충격|속도|빛|어둠|꽃잎. Leave "" for quiet conversation panels; use it on action and high-emotion panels. When set, the "prompt" must paint that effect into the picture.
+Also return "bible" — continuity facts the artist must keep identical in every panel, written in English: "wardrobe": {"<character name exactly as in the list>": "<this episode's outfit with colours, plus hair accessories and footwear>"} for every character who appears (if the character list gives an outfit, use it; change an outfit only when the story itself says they change clothes, and then say from which panel); "rules": 2-6 short visual rules a reader would notice if broken — setting, era, season, weather, time of day, cultural common sense (for example nobody wears shoes inside a Korean home), injuries or changes that persist; "props": recurring important objects with their look.
 Also give this episode a short Korean title (2-10 characters, no episode number).
-Answer JSON only: {"title":"","syn":"...","cuts":[{"no":1,"scene":"","dir":{"pos":"","gaze":"","cam":"","mood":""},"notes":"","prompt":"","lines":[]}]}`;if(dry)return PRM;const r=await SM.json(PRM,{cache:false});
+Answer JSON only: {"title":"","syn":"...","bible":{"wardrobe":{},"rules":[],"props":[]},"cuts":[{"no":1,"scene":"","dir":{"pos":"","gaze":"","cam":"","mood":""},"notes":"","prompt":"","lines":[]}]}`;if(dry)return PRM;const r=await SM.json(PRM,{cache:false});
   const o=pkNorm(r,N);if(!o.cuts.length)throw{code:'invalid_json'};return o;}
  await new Promise(r=>setTimeout(r,500));
  const src=((e.syn||'').trim()||(P.story||'').trim()||(P.logline||'').trim()||`${e.num}화 이야기`);const ss=src.split(/(?<=[.!?。…])\s+|\n+/).map(x=>x.replace(/^\d+[.)]\s*/,'').trim()).filter(Boolean);
@@ -2985,7 +2991,7 @@ async function pkRun(nums,N){nums=[...nums].sort((a,b)=>a-b);if(!nums.length){to
  mutate(()=>nums.forEach(n=>{if(!S.episodes.some(e=>e.kind!=='cover'&&+e.num===n))S.episodes.push({id:uid(),num:n,title:`${n}화`,cuts:[]});}));
  prog('회차 컷 구성 만드는 중');cancelFlag=false;let ok=0,err=null;
  for(let i=0;i<nums.length;i++){if(cancelFlag)break;const e=S.episodes.find(x=>x.kind!=='cover'&&+x.num===nums[i]);progSet(i/nums.length,`${e.num}화 · 스토리 → 콘티 → 이미지 프롬프트 → 말풍선 (${i+1}/${nums.length})`);
-  try{const pk=await pkMake(e,N);mutate(()=>{if(pk.syn&&!(e.syn||'').trim()){e.syn=pk.syn;e.synAi=pk.syn;}if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};});if(SM)txtAiUse(1);ok++;}catch(x){err=x&&x.code||'upstream_error';break;}}
+  try{const pk=await pkMake(e,N);mutate(()=>{if(pk.syn&&!(e.syn||'').trim()){e.syn=pk.syn;e.synAi=pk.syn;}if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};if(pk.bible)e.bible=pk.bible;});if(SM)txtAiUse(1);ok++;}catch(x){err=x&&x.code||'upstream_error';break;}}
  progEnd();renderEps();if($('#mPlan'))planRender();if(typeof renderAll==='function')renderAll();
  if(err&&err!=='cancelled')toast((SM_ERR[err]||'AI가 답하지 못했어요')+(ok?` · ${ok}화는 만들어 뒀어요`:' · 사용 횟수는 줄지 않았어요'));
  else if(ok)toast(`${ok}화 컷 구성을 만들었어요${SM?'':' (예시)'} · ${$('#mWork')?'② 콘티를 확인하고 「원고에 컷 만들기」를 눌러요':'화 만들기에서 콘티를 확인하고 원고에 컷을 만들어요'}${SM?` · 글 AI ${aiLeftLbl(txtAi().left,'',false)}`:''}`);}
@@ -3255,7 +3261,7 @@ async function sbAiFill(){const e=ep();if(!e||e.kind==='cover'){toast('회차를
  e.pack={...(prev||{}),cuts:C,at:Date.now()};selected.clear();T.forEach(c=>selected.add(c.id));SBo.where='sel';SBo.forEp=e.id;
  $('#sbTx').value=(()=>{const t=pkSbText(e);return t;})();sbSummary();
  try{sbApply();}finally{e.pack=prev;}
- mutate(()=>{T.forEach((c,i)=>{const fr=FR[i],fp=RF[i]||[],P=C[i];if(c.sb&&P.prompt){c.sb.prompt=P.prompt;c.sb.ok=true;}if(c.sb&&P.dir)c.sb.dir=P.dir;if(fr.length>1)fr.forEach((it,j)=>{if(fp[j])it.aiPrompt=fp[j];});baseCache.delete(c.id);sigs.delete(c.id);});});
+ mutate(()=>{if(o.bible)e.bible=o.bible;T.forEach((c,i)=>{const fr=FR[i],fp=RF[i]||[],P=C[i];if(c.sb&&P.prompt){c.sb.prompt=P.prompt;c.sb.ok=true;}if(c.sb&&P.dir)c.sb.dir=P.dir;if(fr.length>1)fr.forEach((it,j)=>{if(fp[j])it.aiPrompt=fp[j];});baseCache.delete(c.id);sigs.delete(c.id);});});
  save();toast(`${N}컷에 콘티를 채웠어요 · 레이아웃은 그대로예요 · 「이미지 만들기」로 ${FR.some(f=>f.length>1)?'칸마다 ':''}그림을 넣어요`);}
 function sbApply(){
  const P=sbSummary();if(!P.nums.length)return;const W=S.settings.width||690,R=SBR[SBo.ratio],H=Math.round(W*R[1]/R[0]);
@@ -3577,14 +3583,15 @@ const locTagLabel=(loc,k)=>{const g=(loc.tags||{})[k];if(!g)return '';return [(L
 /* 참고 그림 한 줄 규칙 — AI 그림을 만드는 모든 곳이 이 함수 하나를 써요.
    순서: 내가 고른 그림 → 인물 시트 → 배경 → 단체 시트(작품 기본) → 화풍 · 앞에서부터 3장이 붙어요.
    rx={add:[내가 넣은 그림],del:[뺀 그림]} */
+const REF_MAX=6;
 function refAll(chars,loc,txt,vmap,rx){rx=rx||{};const del=new Set(rx.del||[]),out=[];
  (rx.add||[]).forEach(k=>{if(blobs.has(k))out.push({k,l:'내가 고른 그림',t:'own'});});
  chars.forEach(c=>{const v=vmap&&vmap[c.id],k=(v&&(v.refs||[])[0])||(c.refs||[])[0];if(k)out.push({k,l:v?`${c.name}(${v.name})`:c.name,t:'ch',base:!!(v&&!(v.refs||[])[0])});});
  if(rx.prev&&blobs.has(rx.prev))out.push({k:rx.prev,l:rx.prevL||'앞 컷',t:'prev'});
  if(loc&&(loc.refs||[])[0]){const k=locRefFor(loc,txt);out.push({k,l:loc.name,t:'loc',tag:locTagLabel(loc,k)});}
- (S.settings.sbSheet||[]).slice(0,1).forEach(k=>out.push({k,l:'단체 시트',t:'base'}));
+ (S.settings.sbSheet||[]).slice(0,1).forEach(k=>out.push({k,l:'등장인물 모두',t:'base'}));
  (S.settings.sbStyleRefs||[]).slice(0,1).forEach(k=>out.push({k,l:'화풍',t:'style'}));
- const seen=new Set();let n=0;return out.filter(r=>r.k&&!seen.has(r.k)&&seen.add(r.k)).map(r=>{const off=del.has(r.k),use=!off&&n<3;if(use)n++;return{...r,off,use};});}
+ const seen=new Set();let n=0;return out.filter(r=>r.k&&!seen.has(r.k)&&seen.add(r.k)).map(r=>{const off=del.has(r.k),use=!off&&n<REF_MAX;if(use)n++;return{...r,off,use};});}
 function refPick(chars,loc,txt,vmap,rx){return refAll(chars,loc,txt,vmap,rx).filter(r=>r.use);}
 const rxOf=c=>(c&&c.sb&&c.sb.rx)||null;
 function stuRx(){if(STU.src==='sb'){const c=cutById(STU.cid);return c?rxPrev(c,stLocs().find(x=>x.id===STU.loc)||null):null;}return STU.rx||null;}
@@ -3620,16 +3627,29 @@ function imgPickDlg({title,sub}){return new Promise(res=>{const ov=document.crea
  ov.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();done(null);}});draw();});}
 /* full=true: 프롬프트에 외모가 안 적혀 있을 때만 인물 외모를 따로 붙여요(이미 적힌 프롬프트에 또 붙이면 중복) */
 function refGuide(R,chars,loc,full,vmap){vmap=vmap||{};return (full&&chars.length?`\nCharacters: ${chars.map(c=>{const v=vmap[c.id]||c;return `${c.name}${(v.look||c.look)?` — ${v.look||c.look}`:''}${(v.outfit||c.outfit)?`, outfit: ${v.outfit||c.outfit}`:''}`;}).join('; ')}`:'')+chars.filter(c=>vmap[c.id]).map(c=>{const v=vmap[c.id];return `\n${c.name} appears here in the alternate look 「${v.name}」: ${[v.look,v.outfit&&`outfit: ${v.outfit}`].filter(Boolean).join(', ')}${(v.refs||[])[0]?'':' — the attached sheet shows the usual look; keep the same face but change age, hair and outfit as described'}.`;}).join('')+(loc?`\nLocation: ${loc.name}${loc.desc?` — ${loc.desc}`:''}`:'')
- +(R.length?`\nAttached reference images, in this order: ${R.map((r,i)=>`${i+1}) ${r.t==='ch'?(r.base?`character sheet of ${r.l} in the usual look — keep the face identical`:`character sheet of ${r.l} — keep the face, hair and outfit identical`):r.t==='prev'?'the previous panel of this same scene — keep the same room, furniture and their positions, bedding and wall colours, lighting, colour palette and drawing style exactly; change only what this panel describes':r.t==='loc'?`background reference of ${r.l}${r.tag?` (${r.tag})`:''} — keep the place, its layout and props consistent`:r.t==='own'?'reference image chosen by the author — keep its characters, drawing style and colouring consistent':r.t==='base'?'group character sheet of this webtoon — keep every character\'s face, hair and outfit identical':'art-style reference — follow its line and colouring'}`).join('; ')}.`:'');}
+ +(R.length?`\nAttached reference images, in this order: ${R.map((r,i)=>`${i+1}) ${r.t==='ch'?(r.base?`character sheet of ${r.l} in the usual look — keep the face identical`:`character sheet of ${r.l} — keep the face, hair and outfit identical`):r.t==='prev'?'the previous panel of this same scene — keep the same room, furniture and their positions, bedding and wall colours, lighting, colour palette and drawing style exactly; change only what this panel describes':r.t==='loc'?`background reference of ${r.l}${r.tag?` (${r.tag})`:''} — keep the place, its layout and props consistent`:r.t==='own'?'reference image chosen by the author — keep its characters, drawing style and colouring consistent':r.t==='base'?'cast lineup sheet of this webtoon — each figure is labelled with the character\'s name; find each character in this panel by name and keep their face, hair, outfit and footwear identical':'art-style reference — follow its line and colouring'}`).join('; ')}.`:'');}
 /* 같은 장소의 바로 앞 컷 그림 — 방 · 가구 · 이불 색 · 빛 · 그림체를 이어 가게 참고로 붙여요 (참고 그림 줄에서 × 로 뺄 수 있어요) */
-function prevCutRef(c,loc){const e=S.episodes.find(x=>x.cuts.includes(c));if(!e)return null;const i=e.cuts.indexOf(c);
- for(let k=i-1;k>=0&&k>=i-6;k--){const p=e.cuts[k];if(!p.sb||!p.sb.img||!blobs.has(p.sb.img))continue;let pl=null;try{pl=sbCast(p).loc;}catch(_){}if(loc&&pl&&pl!==loc)return null;return{k:p.sb.img,l:`앞 컷 S#${p.sb.no}`};}return null;}
+/* 기준 컷 — 바로 앞 컷을 따라 그리면 작은 틀어짐이 컷마다 쌓여요. 그래서 같은 장소가 이어지는 구간의 「첫 그림」(또는 직접 고른 기준 컷)을 참고해요 */
+function prevCutRef(c,loc){const e=S.episodes.find(x=>x.cuts.includes(c));if(!e)return null;const i=e.cuts.indexOf(c),has=p=>p.sb&&p.sb.img&&blobs.has(p.sb.img),lc=p=>{try{return sbCast(p).loc;}catch(_){return null;}};
+ const mk=p=>({k:p.sb.img,l:`기준 컷 S#${p.sb.no}`});
+ for(let k=i-1;k>=0;k--){const p=e.cuts[k];if(p.sb&&p.sb.anchor&&has(p)&&(!loc||!lc(p)||lc(p)===loc))return mk(p);}
+ let first=null;for(let k=i-1;k>=0;k--){const p=e.cuts[k];if(!p.sb)continue;const pl=lc(p);if(loc&&pl&&pl!==loc)break;if(has(p))first=p;}
+ return first?mk(first):null;}
 function rxPrev(c,loc){const r=rxOf(c)||{},p=prevCutRef(c,loc);return p?{...r,prev:p.k,prevL:p.l}:r;}
 function sbCutRefs(c){const x=sbCast(c);return refPick(x.chars,x.loc,sbTxt(c),x.vmap,rxPrev(c,x.loc));}
 function sbCutRefsAll(c){const x=sbCast(c);return refAll(x.chars,x.loc,sbTxt(c),x.vmap,rxPrev(c,x.loc));}
 /* 연출 메모(위치 · 시선 · 카메라 · 분위기)를 그림 AI에 보내는 글 */
 function dirLine(c){const d=(c&&c.sb&&c.sb.dir)||{},P=[d.pos&&`positions and movement: ${d.pos}`,d.gaze&&`distance and gaze: ${d.gaze}`,d.cam&&`camera: ${d.cam}`,d.mood&&`lighting and mood: ${d.mood}`].filter(Boolean);return P.length?`\nStaging — ${P.join('; ')}.`:'';}
-function sbCutPrompt(c,pr){const x=sbCast(c),d=dims(c);const own=String(pr||c.sb.prompt||'').trim(),has=!!own;return (has?own:`${S.settings.sbStyle||SB_STYLE}. Scene: ${c.sb.scene||''}`)+dirLine(c)+refGuide(sbCutRefs(c),x.chars,x.loc,!has,x.vmap)+`\nSingle vertical webtoon panel, ${d.W0}×${d.H0}. Leave space for speech balloons, no text, no speech bubbles.`;}
+/* 컷마다 똑같이 붙는 고정 문구 — AI가 컷마다 외형을 새로 쓰면 옷이 바뀌어서, 등록한 외형 · 옷을 코드로 붙여요 */
+function lookLock(x,has,B){const L=x.chars,v=x.vmap||{},W=(B&&B.wardrobe)||{},wOf=c=>{const k=Object.keys(W).find(n=>n===c.name||n.includes(c.name)||c.name.includes(n));return k?W[k]:'';};
+ const parts=L.map(c=>{const a=v[c.id],look=(a&&a.look)||c.look,out=(a&&a.outfit)||wOf(c)||c.outfit;return (look||out)?`${c.name}${look?` — ${look}`:''}${out?`; wears ${out}`:''}`:'';}).filter(Boolean);
+ return (parts.length?`\nFixed character designs for this episode (identical in every panel, these override anything above): ${parts.join(' | ')}.`:'')
+  +(L.length?`\nEvery character keeps exactly the same clothes, colours, hairstyle, accessories and footwear as in their attached character sheet and in the lines above — never change an outfit unless this prompt explicitly says so.`:'');}
+function bibleLine(c,B){if(!B)return '';const P=String(c.sb.prompt||'')+' '+String(c.sb.scene||'');const props=(B.props||[]).filter(p=>(p.toLowerCase().match(/[a-z]{4,}/g)||[]).slice(0,3).some(w=>P.toLowerCase().includes(w)));
+ return (B.rules&&B.rules.length?`\nStory rules that must hold in this panel: ${B.rules.join('; ')}.`:'')+(props.length?`\nRecurring props (draw them exactly like this): ${props.join('; ')}.`:'');}
+const HOME_RE=/집|방|거실|부엌|주방|안방|침실|아이방|욕실|화장실|베란다|아파트|원룸|home|house|bedroom|living ?room|kitchen/i,OUT_RE=/현관|신발|밖|마당|길|outside|street|entrance/i;
+function houseRule(c,x){const t=[c.sb.scene,c.sb.prompt,x.loc&&x.loc.name,x.loc&&x.loc.desc].filter(Boolean).join(' ');return HOME_RE.test(t)&&!OUT_RE.test(c.sb.scene||'')?`\nKorean home interior: everyone inside the home is barefoot or in socks — no shoes, sneakers or slippers on anyone.`:'';}
+function sbCutPrompt(c,pr){const x=sbCast(c),d=dims(c);const own=String(pr||c.sb.prompt||'').trim(),has=!!own;return (has?own:`${S.settings.sbStyle||SB_STYLE}. Scene: ${c.sb.scene||''}`)+dirLine(c)+refGuide(sbCutRefs(c),x.chars,x.loc,!has,x.vmap)+(()=>{const B=(epOf(c)||{}).bible;return lookLock(x,has,B)+(B&&B.rules&&B.rules.length?bibleLine(c,B):houseRule(c,x)+bibleLine(c,B));})()+`\nSingle vertical webtoon panel, ${d.W0}×${d.H0}. Leave space for speech balloons, no text, no speech bubbles.`;}
 function stuSize(){if(STU.src==='sb'){const c=cutById(STU.cid);if(c){const d=dims(c);return[d.W0,d.H0];}}const R=BRATIO.find(x=>x[0]===STU.r)||BRATIO[2],W=S.settings.width||690;return[W,Math.round(W*R[2]/R[1])];}
 function stuRefs(){return refPick(stChars().filter(c=>STU.chars.includes(c.id)),stLocs().find(x=>x.id===STU.loc)||null,STU.p,stuVmap(),stuRx());}
 function stuRefsAll(){return refAll(stChars().filter(c=>STU.chars.includes(c.id)),stLocs().find(x=>x.id===STU.loc)||null,STU.p,stuVmap(),stuRx());}
@@ -3687,9 +3707,23 @@ function ezLeft(){return window.__WB?__WB.imgLeft():Math.max(0,AI_FREE-(S.settin
 /* 한 번에 만들 때 시트가 필요한 주인공 (최대 2명) — 아직 인물이 없으면 AI가 정할 2명으로 어림해요 */
 function ezSheetChars(T){const C=(S.settings.sbCharList||[]).filter(c=>c.name);if(!C.length)return null;let L=C;
  if(T&&T.length){const n=new Map();T.forEach(c=>{try{sbCast(c).chars.forEach(ch=>n.set(ch.id,(n.get(ch.id)||0)+1));}catch(_){}});if(n.size)L=C.filter(c=>n.has(c.id)).sort((a,b)=>n.get(b.id)-n.get(a.id));}
- return L.slice(0,2).filter(c=>!(c.refs||[]).length);}
-function ezSheetNeed(){const L=ezSheetChars();return L?L.length:2;}
-function ezUseLine(n,plain){const W=window.__WB,left=ezLeft(),s=ezSheetNeed(),tot=n+s,parts=s?`캐릭터 시트 ${s}장 + 컷 ${n}장`:`컷 ${n}장`;
+ return L.filter(c=>!(c.refs||[]).length);}
+/* 등장인물 그림 계획 — 시트 없는 사람이 2명 이하면 한 명씩, 3명 이상이면 주인공 한 장 + 「등장인물 모두 한 장」 (장 수는 그대로 2장) */
+function ezSheetPlan(T){const L=ezSheetChars(T)||[];if(L.length<=2)return{one:L,cast:null};let A=(S.settings.sbCharList||[]).filter(c=>c.name);
+ if(T&&T.length){const n=new Map();T.forEach(c=>{try{sbCast(c).chars.forEach(ch=>n.set(ch.id,(n.get(ch.id)||0)+1));}catch(_){}});if(n.size)A=A.filter(c=>n.has(c.id)).sort((a,b)=>n.get(b.id)-n.get(a.id));}
+ return{one:[L[0]],cast:A.slice(0,8)};}
+function ezSheetNeed(){const P=ezSheetPlan();return P.one.length+(P.cast?1:0)||(ezSheetChars()?0:2);}
+/* 등장인물 모두 한 장 — 이름표를 붙여 한 줄로 세워요. 시트가 없는 인물도 이 그림을 보고 같은 얼굴 · 옷으로 그려져요 */
+function castPrompt(L,B){const style=S.settings.sbStyle||SB_STYLE,W=(B&&B.wardrobe)||{},wOf=c=>{const k=Object.keys(W).find(n=>n===c.name||n.includes(c.name)||c.name.includes(n));return k?W[k]:'';};
+ return `Cast lineup sheet for a Korean webtoon: all ${L.length} main characters standing side by side in one row, full body, front view, relaxed pose, correct relative heights and ages, plain light-grey background. From left to right: ${L.map((c,i)=>`${i+1}) ${c.name}${c.role?` (${c.role})`:''} — ${c.look||'infer from the name and role'}${(wOf(c)||c.outfit)?`; wears ${wOf(c)||c.outfit}`:''}`).join(' ')}. Under each figure write only that character's name in small, clear Korean letters: ${L.map(c=>c.name).join(', ')}. Every character must look clearly different from the others. Characters who have an attached character sheet must match it exactly. Art style: ${style}. No other text.`;}
+async function castSheet(L,B){const st=S.settings;if(!L||L.length<2)return null;if(AI_FREE-(st.aiUsed||0)<=0){paywall('img');return null;}
+ prog('등장인물 모두 한 장 그리는 중');progSet(.35,L.map(c=>c.name).join(' · '));
+ const refs=[...L.flatMap(c=>(c.refs||[]).slice(0,1)),...(st.sbStyleRefs||[]).slice(0,1)].filter((k,i,a)=>k&&a.indexOf(k)===i).slice(0,6);
+ let b=null;try{b=await sbMockImg(1600,900,777+L.length,3,window.__WB&&castPrompt(L,B),refs);}catch(_){}
+ if(!b){progEnd();return null;}if(!window.__WB)b=await stuMockLabel(b,`등장인물 · ${L.map(c=>c.name).join(' · ')}`,'ch');
+ const k='ai_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{model:st.aiModel||aiDefModel(),name:'등장인물_한장.png',ref:'cast'});
+ st.sbSheet=[k,...(st.sbSheet||[]).filter(x=>x!==k)].slice(0,4);st.aiUsed=(st.aiUsed||0)+1;save();progEnd();return k;}
+function ezUseLine(n,plain){const W=window.__WB,left=ezLeft(),s=ezSheetNeed(),tot=n+s,parts=s?`등장인물 그림 ${s}장 + 컷 ${n}장`:`컷 ${n}장`;
  if(W&&W.boot&&(W.boot.aiNeed==='login'||W.boot.aiNeed==='setup'))return `그림 <b>${tot}</b>장이 필요해요 <small>(${parts})</small> · 로그인하면 맛보기 ${AI_FREE}장`;
  if(left>9000)return `그림 <b>${tot}</b>장을 만들어요 <small>(${parts})</small>`;
  if(tot<=left)return `AI 이미지 <b>${tot}</b>장 사용 <small>(${parts})</small> · 남은 맛보기 ${left}장`;
@@ -3777,8 +3811,8 @@ async function ezPack(e){const story=(e.syn||'')+(e.split?'\n\n(The story contin
  let giv=0;parts.forEach((p,g)=>{p[3]=g===parts.length-1?Math.max(p[2],N-giv):Math.max(p[2],Math.round(N*p[2]/K));giv+=p[3];});
  const prompts=await Promise.all(parts.map(([a,b,k,n],g)=>pkMake(e,`exactly ${n} (at least one per scene; never skip a scene)`,story,`Work ONLY on scenes ${a} to ${b} of the script — the other scenes are context for continuity and are handled separately.${g?' Return "title" as an empty string.':''}`,true)));
  const rs=await SM.jsonAll(prompts),cuts=[];let title='';
- (rs||[]).forEach(r=>{const o=pkNorm(r);if(!title&&o.title)title=o.title;cuts.push(...o.cuts);});cuts.forEach((c,i)=>c.no=i+1);
- if(!cuts.length)throw{code:'invalid_json'};return{syn:'',title,cuts};}
+ const BS=[];(rs||[]).forEach(r=>{const o=pkNorm(r);if(!title&&o.title)title=o.title;cuts.push(...o.cuts);BS.push(o.bible);});cuts.forEach((c,i)=>c.no=i+1);
+ if(!cuts.length)throw{code:'invalid_json'};return{syn:'',title,cuts,bible:bibleMerge(BS)};}
 const STORY_CRAFT=`Story craft (apply all of it; never mention these rules in the answer):
 - Premise = an ordinary, specific Korean setting + ONE concrete strange rule or situation + a personal price. Be specific: a real-feeling job, place, object, time, amount of money. Specific beats vague.
 - Unless the creator asked for them, avoid stock ideas: reunion with a first love, a mysterious letter / app / phone number / mailbox, "the name on it was his own", a floor or room that does not exist, a keepsake of a dead grandparent, secret chaebol heir, regression / reincarnation / possession, "it was all a dream".
@@ -3834,7 +3868,7 @@ async function ezCuts(){const e=ezEp();if(!(e.syn||'').trim())return;const had=e
  if(!ezOk())return;{const r=ezSplitDo(e);if(r)toast(ezSplitMsg(r),7000);}EZ.busy=true;ezProg(`${e.num}화 컷을 만드는 중`,'장면을 컷으로 나누고 프롬프트 · 말풍선을 쓰는 중',60);
  try{const pk=await ezPack(e);clearInterval(EZ.pt);progSet(.97,'원고에 컷을 놓는 중…');
   if(ep()!==e)switchEp(e.id);
-  mutate(()=>{if(had.length)e.cuts=e.cuts.filter(c=>!c.sb);if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};});
+  mutate(()=>{if(had.length)e.cuts=e.cuts.filter(c=>!c.sb);if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};if(pk.bible)e.bible=pk.bible;});
   SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where='here';SBo.ly=SBo.ly||'one';sbApply();wkCutSizes(e);
   if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}
   txtAiUse(1);ezProgEnd();EZ.step=3;}catch(x){ezErr(x);}
@@ -3846,12 +3880,15 @@ async function ezDraw(){const e=ezEp();if(ep()!==e)switchEp(e.id);
  let T=L.filter(c=>!sbHasImg(c));const redo=!T.length;if(redo)T=L;
  const W=window.__WB;if(W&&W.boot&&W.boot.aiNeed){ezClose();aiImgOpen(null,{src:'sb'});return;}
  const left=ezLeft();if(left<=0){paywall('img');return;}
- let SH=ezSheetChars(T)||[];if(SH.length>=left)SH=SH.slice(0,Math.max(0,left-1));
- const s=SH.length,m=Math.min(T.length,left-s),cut=m<T.length;
- const ok=await confirmBox({title:`그림 ${s+m}장을 만들까요?`,body:`${s?`<b>캐릭터 시트 ${s}장</b> (${esc(SH.map(c=>c.name).join(', '))}) → `:''}<b>컷 그림 ${m}장</b>${redo?' (다시 그리기)':''} 순서로 만들어 컷에 바로 넣어요.<br>${left>9000?`이미지 ${s+m}장을 만들어요.`:`남은 이미지 ${left}장 가운데 ${s+m}장을 써요.`}${cut?`<br><br>남은 장 수가 모자라 S#${T[0].sb.no}부터 <b>${m}컷</b>만 그려요. 나머지 ${T.length-m}컷은 빈 콘티로 남아요.`:''}${s?'<br><br>시트를 먼저 만들어야 컷마다 얼굴 · 옷이 같게 나와요. <b>직접 그린 시트가 있으면</b> 취소하고 「캐릭터 · 배경」에서 <b>내 시트 올리기</b>로 넣으세요 — 그만큼 장 수가 줄고 내 그림체를 따라가요.':''}<br><small>1~2분쯤 걸려요. 만드는 동안 창을 닫지 말아 주세요.</small>`,ok:`${s+m}장 만들기`,danger:false});
+ /* 이번 화 옷을 인물 정보에 먼저 채워요 — 시트와 컷 그림이 같은 옷을 입게 */
+ {const B=e.bible,W=(B&&B.wardrobe)||{};const C=(S.settings.sbCharList||[]).filter(c=>c.name&&!(c.outfit||'').trim());if(C.length&&Object.keys(W).length)mutate(()=>{C.forEach(c=>{const k=Object.keys(W).find(n=>n===c.name||n.includes(c.name)||c.name.includes(n));if(k)c.outfit=W[k];});});}
+ const PL=ezSheetPlan(T);let SH=PL.one,CAST=PL.cast;if(SH.length+(CAST?1:0)>=left){CAST=null;SH=SH.slice(0,Math.max(0,left-1));}
+ const s=SH.length+(CAST?1:0),m=Math.min(T.length,left-s),cut=m<T.length;
+ const ok=await confirmBox({title:`그림 ${s+m}장을 만들까요?`,body:`${s?`<b>등장인물 그림 ${s}장</b> (${esc([...SH.map(c=>c.name),...(CAST?['모두 한 장']:[])].join(', '))}) → `:''}<b>컷 그림 ${m}장</b>${redo?' (다시 그리기)':''} 순서로 만들어 컷에 바로 넣어요.<br>${left>9000?`이미지 ${s+m}장을 만들어요.`:`남은 이미지 ${left}장 가운데 ${s+m}장을 써요.`}${cut?`<br><br>남은 장 수가 모자라 S#${T[0].sb.no}부터 <b>${m}컷</b>만 그려요. 나머지 ${T.length-m}컷은 빈 콘티로 남아요.`:''}${s?'<br><br>시트를 먼저 만들어야 컷마다 얼굴 · 옷이 같게 나와요. <b>직접 그린 시트가 있으면</b> 취소하고 「캐릭터 · 배경」에서 <b>내 시트 올리기</b>로 넣으세요 — 그만큼 장 수가 줄고 내 그림체를 따라가요.':''}<br><small>1~2분쯤 걸려요. 만드는 동안 창을 닫지 말아 주세요.</small>`,ok:`${s+m}장 만들기`,danger:false});
  if(!ok)return;ezClose();cancelFlag=false;
  for(const c of SH){if(cancelFlag)return;const b4=(c.refs||[]).length;await stuMakeRef('ch',c.id);
   if((c.refs||[]).length<=b4){toast(`${c.name} 캐릭터 시트를 만들지 못해 멈췄어요 · 컷 그림은 아직 그리지 않았어요`);return;}}
+ if(CAST&&!cancelFlag){const k=await castSheet(CAST,e.bible);if(!k){toast('등장인물 그림을 만들지 못해 멈췄어요 · 컷 그림은 아직 그리지 않았어요');return;}}
  if(cancelFlag)return;
  const G=T.slice(0,m),np=G.filter(c=>!c.sb.prompt);if(np.length)await sbGen(np);
  const D=G.filter(c=>c.sb.prompt);if(!D.length){toast('그림 프롬프트가 없어 컷 그림을 만들지 못했어요');return;}

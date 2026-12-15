@@ -289,7 +289,7 @@
   }
   function image(prompt, W, H, refKeys, cut) {
     var map = (typeof blobs !== 'undefined' && blobs) || new Map();
-    var refs = (refKeys || []).filter(function (k, i, a) { return k && a.indexOf(k) === i && map.has(k); }).slice(0, 3);
+    var refs = (refKeys || []).filter(function (k, i, a) { return k && a.indexOf(k) === i && map.has(k); }).slice(0, 6);
     var model = '', res = '';
     try { var am = S.settings.aiModel || (typeof aiDefModel === 'function' ? aiDefModel() : '나노바나나 3'); model = am.indexOf('GPT') >= 0 ? 'gpt' : am.indexOf('Pro') >= 0 ? 'pro' : am.indexOf('2.1') >= 0 ? 'v21' : ''; res = S.settings.sbRes === undefined ? '1K' : (S.settings.sbRes || ''); if (window.WB_RES) res = window.WB_RES; } catch (_) {}
     return Promise.all(refs.map(function (k) { return shrink(map.get(k)).catch(function () { return null; }); })).then(function (R) {
