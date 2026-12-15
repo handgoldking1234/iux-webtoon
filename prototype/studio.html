@@ -102,6 +102,7 @@ figure[data-stuview]{cursor:zoom-in}
 .wkadd{display:flex;flex-direction:column;gap:6px;align-items:stretch;border-style:dashed!important;text-align:left}.wkadd>b{display:flex;align-items:center;gap:5px;font-size:13px}.wkadd input,.wkadd textarea{width:100%;font:inherit;font-size:12.5px;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:inherit;resize:vertical;box-sizing:border-box}.wkaddsug{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.wkaddsug small{width:100%;color:var(--muted);font-size:11px}.wkaddsug button{border:1px solid var(--line);background:var(--panel2);border-radius:99px;padding:3px 9px;font:inherit;font-size:12px;cursor:pointer;color:inherit}
 .eplook{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px}.eplook img{width:30px;height:38px;object-fit:cover;border-radius:5px;border:2px solid var(--acc,#1db954);cursor:zoom-in}.eplook small{font-weight:700;color:var(--acc,#1db954)}.eplook button{border:0;background:none;cursor:pointer;color:var(--muted);display:flex}
 .qk-mine{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1.5px dashed var(--acc,#1db954);border-radius:10px;background:rgba(29,185,84,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}.qk-mine svg{color:var(--acc,#1db954);flex:none}.qk-mine span{display:flex;flex-direction:column;gap:1px;min-width:0}.qk-mine b{font-size:13.5px}.qk-mine small{font-size:11.5px;color:var(--muted)}.qk-mine:hover{background:rgba(29,185,84,.12)}
+.qk-tip{margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.45}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7163,8 +7164,7 @@ async function chkCut(c,quiet){if(!c||!c.sb||!c.sb.img)return null;const k0=c.sb
 async function chkAuto(cuts,ask){if(S.settings.autoCheck===false)return;const L=cuts.filter(c=>c.sb&&c.sb.img);if(!L.length)return;let i=0;
  const run=async()=>{while(i<L.length){const c=L[i++];try{await chkCut(c,true);}catch(_){}}};await Promise.all([run(),run()]);renderStrip();try{renderInspector();}catch(_){}
  const bad=L.filter(c=>chkIssues(c).length);if(!bad.length){if(ask)toast(`${L.length}컷을 점검했어요 · 눈에 띄는 오류가 없어요`);return;}
- const go=await confirmBox({title:`${bad.length}컷이 조금 달라요`,body:`<ul class="chklist">${bad.slice(0,8).map(c=>`<li><b>S#${c.sb.no}</b> ${esc(chkIssues(c).map(x=>x.what).join(' · '))}</li>`).join('')}</ul>${bad.length>8?`<p class="note">외 ${bad.length-8}컷</p>`:''}<small>「한 번에 고치기」는 틀린 부분만 고쳐 다시 그려요 · 컷마다 그림 1장 · 예전 그림은 후보에 남아요. 나중에 고치려면 「확인 필요」 표시가 있는 컷을 눌러요.</small>`,ok:`한 번에 고치기 · ${bad.length}장`,cancel:'나중에',danger:false});
- if(go)await chkFixAll(bad);}
+ toast(`${bad.length}컷에 확인할 내용이 있어요 · 컷 제목에 「⚠ 확인 필요」로 표시했어요`,7000);}
 async function chkFixAll(L){for(const c of L){if(cancelFlag)break;const I=chkIssues(c);if(!I.length)continue;await cutFix(c,I.map(x=>x.fix).join(' Also: '),{noCheck:true});}
  await chkAuto(L.filter(c=>c.sb.img),false);}
 document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.target.closest('[data-act="chk-fix"],[data-act="chk-ok"],[data-act="chk-run"],[data-act="tap-fix"],[data-act="cut-sheet"]');if(!b)return;ev.stopPropagation();ev.preventDefault();const c=cutById(b.dataset.cid||activeCut);if(!c)return;const a=b.dataset.act;
@@ -7174,7 +7174,7 @@ document.addEventListener('click',async ev=>{const b=ev.target.closest&&ev.targe
  else if(a==='tap-fix'){TAPK={};tapStart(c);}
  else if(a==='cut-sheet')cutSheetStart(c);},true);
 function chkBox(c){if(!c.sb||!c.sb.img)return '';const I=chkIssues(c);if(!I.length)return '';
- return `<div class="chkbox"><p class="qk-w">${ic('info',13)}확인 필요 <small>AI 점검 · 틀릴 수도 있어요</small></p><ol>${I.map((x,i)=>`<li><span>${esc(x.what)}</span><button type="button" class="qk-l" data-act="chk-fix" data-cid="${c.id}" data-i="${i}">고치기</button></li>`).join('')}</ol><div class="qk-row">${I.length>1?`<button type="button" class="btn sm pri" data-act="chk-fix" data-cid="${c.id}">모두 고치기 <small>1장</small></button>`:''}<button type="button" class="btn sm ghost" data-act="chk-ok" data-cid="${c.id}">괜찮아요</button></div></div>`;}
+ return `<div class="chkbox"><p class="qk-w">${ic('info',13)}확인 필요 <small>AI 점검 · 틀릴 수도 있어요</small></p><ol>${I.map((x,i)=>`<li><span>${esc(x.what)}</span></li>`).join('')}</ol><p class="qk-tip">고칠 게 있으면 위 「이 컷 고치기」에 다른 수정과 같이 적어 한 번에 고쳐요</p><div class="qk-row"><button type="button" class="btn sm ghost" data-act="chk-ok" data-cid="${c.id}">확인했어요</button></div></div>`;}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-wkzoom]');if(!b)return;ev.preventDefault();ev.stopPropagation();const c=cutById(b.dataset.wkzoom);if(!c||!c.sb||!c.sb.img)return;
  const ks=[c.sb.img,...(c.sb.cands||[]).filter(k=>k!==c.sb.img&&urlOf(k))];plImgView(ks,0,`S#${c.sb.no} · 지금 그림${ks.length>1?` + 후보 ${ks.length-1}장`:''}`);},true);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-gsv]');if(!b)return;ev.preventDefault();ev.stopPropagation();const GS=(S.settings.sbSheet||[]).filter(k=>urlOf(k));if(!GS.length)return;plImgView(GS,Math.min(+b.dataset.gsv||0,GS.length-1),'단체 시트 · 설정화 (첫 번째가 지금 쓰는 그림)');},true);
