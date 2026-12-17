@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import { AGES, GENRES, MAX_GENRES, genresOf } from '@/lib/read/config';
@@ -19,6 +19,54 @@ async function cropTo(src: Blob, W: number, H: number, top = false): Promise<Blo
   x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high';
   x.drawImage(im, (W - dw) / 2, top ? 0 : (H - dh) / 2, dw, dh);
   return new Promise((res, rej) => c.toBlob((b) => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.9));
+}
+/** 자를 자리 — cx · cy는 그림 안 중심(0~1), z는 꽉 채우는 크기의 몇 배 */
+type Crop = { cx: number; cy: number; z: number };
+function cropGeom(iw: number, ih: number, W: number, H: number, c: Crop) {
+  const s = Math.max(W / iw, H / ih) * c.z, dw = iw * s, dh = ih * s;
+  const dx = Math.min(0, Math.max(W - dw, W / 2 - c.cx * dw)), dy = Math.min(0, Math.max(H - dh, H / 2 - c.cy * dh));
+  return { dx, dy, dw, dh };
+}
+async function cropAt(src: Blob, W: number, H: number, c: Crop): Promise<Blob> {
+  const im = await createImageBitmap(src), g = cropGeom(im.width, im.height, W, H, c);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d')!; x.fillStyle = '#fff'; x.fillRect(0, 0, W, H); x.imageSmoothingQuality = 'high'; x.drawImage(im, g.dx, g.dy, g.dw, g.dh);
+  return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.92));
+}
+/** 한 틀 — 끌어서 위치, 막대로 크기 */
+function CropBox({ url, iw, ih, W, H, box, c, set, label, guide }: { url: string; iw: number; ih: number; W: number; H: number; box: number; c: Crop; set: (c: Crop) => void; label: string; guide?: number }) {
+  const fw = W >= H ? box : Math.round(box * W / H), fh = W >= H ? Math.round(box * H / W) : box, g = cropGeom(iw, ih, fw, fh, c);
+  const drag = useRef<{ x: number; y: number; c: Crop } | null>(null);
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+      <b style={{ fontSize: 13 }}>{label} <small style={{ fontWeight: 400, opacity: .7 }}>{W}×{H}</small></b>
+      <div style={{ width: fw, height: fh, position: 'relative', overflow: 'hidden', borderRadius: 10, background: '#222', touchAction: 'none', cursor: 'grab', outline: '2px solid rgba(255,255,255,.25)' }}
+        onPointerDown={(e) => { (e.target as Element).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY, c }; }}
+        onPointerMove={(e) => { const d = drag.current; if (!d) return; set({ ...d.c, cx: Math.min(1, Math.max(0, d.c.cx - (e.clientX - d.x) / g.dw)), cy: Math.min(1, Math.max(0, d.c.cy - (e.clientY - d.y) / g.dh)) }); }}
+        onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={url} alt="" draggable={false} style={{ position: 'absolute', left: g.dx, top: g.dy, width: g.dw, height: g.dh, maxWidth: 'none', userSelect: 'none', pointerEvents: 'none' }} />
+        {guide && <div style={{ position: 'absolute', left: 0, right: 0, top: (fh - fw * guide) / 2, height: fw * guide, border: '2px dashed rgba(255,255,255,.85)', boxShadow: '0 0 0 999px rgba(0,0,0,.35)', pointerEvents: 'none' }}><small style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 10, background: 'rgba(0,0,0,.6)', color: '#fff', padding: '1px 5px', borderRadius: 4 }}>작품 화면 · 카드에 보이는 곳</small></div>}
+      </div>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, width: Math.max(fw, 160) }}>크기<input type="range" min={1} max={3} step={0.01} value={c.z} onChange={(e) => set({ ...c, z: +e.target.value })} style={{ flex: 1 }} /></label>
+    </div>
+  );
+}
+/** 대표 이미지 자리 정하기 — 세로 · 정사각형을 보면서 맞추고 올려요 */
+function CoverCrop({ file, onDone, onClose }: { file: File; onDone: (o: { vt: Blob; sq: Blob }) => void; onClose: () => void }) {
+  const [url] = useState(() => URL.createObjectURL(file)), [sz, setSz] = useState<{ w: number; h: number } | null>(null), [busy, setBusy] = useState(false);
+  const [vt, setVt] = useState<Crop>({ cx: .5, cy: 0, z: 1 }), [sq, setSq] = useState<Crop>({ cx: .5, cy: .5, z: 1 });
+  useEffect(() => { const im = new Image(); im.onload = () => setSz({ w: im.naturalWidth, h: im.naturalHeight }); im.src = url; return () => URL.revokeObjectURL(url); }, [url]);
+  return (
+    <Sheet title="대표 이미지 자리 맞추기" onClose={() => { if (!busy) onClose(); }} foot={<><small className={k('muted')}>그림을 끌어서 위치를, 아래 막대로 크기를 맞춰요</small><button className={k('btn')} disabled={busy} onClick={onClose}>취소</button><button className={k('btn go')} disabled={busy || !sz} onClick={async () => { setBusy(true); try { onDone({ vt: await cropAt(file, 1080, 1920, vt), sq: await cropAt(file, 1080, 1080, sq) }); } finally { setBusy(false); } }}>{busy ? '자르는 중…' : '이대로 올리기'}</button></>}>
+      {!sz ? <p className={k('muted')}>그림을 불러오는 중…</p> : (
+        <div style={{ display: 'flex', gap: 20, justifyContent: 'center', flexWrap: 'wrap', padding: '6px 0' }}>
+          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1920} box={300} c={vt} set={setVt} label="세로 · 작품 화면" guide={1.5} />
+          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1080} box={220} c={sq} set={setSq} label="정사각형 · 목록" />
+        </div>
+      )}
+    </Sheet>
+  );
 }
 /** 원고 그림 한 장 — 너비 1380까지 줄이고 JPG로 (GIF는 그대로) */
 async function fitCut(f: File): Promise<{ blob: Blob; w: number; h: number }> {
@@ -70,7 +118,7 @@ function Sheet({ title, children, foot, onClose }: { title: string; children: Re
 }
 
 /** 그림 준비 → 초안 → 올리기 → 연재(새 회차 · 그림만 다시 올리기 · 새 작품)까지 한 번에 */
-async function sendEpisode(o: { files: File[]; thumb?: Blob | null; cover?: File | null; ai: boolean; seriesId?: string; series?: Record<string, unknown>; replaceNo?: number; title: string; note: string; publishAt?: string | null; num?: number; say: (m: string) => void }) {
+async function sendEpisode(o: { files: File[]; thumb?: Blob | null; cover?: File | null; coverCut?: { vt: Blob; sq: Blob } | null; ai: boolean; seriesId?: string; series?: Record<string, unknown>; replaceNo?: number; title: string; note: string; publishAt?: string | null; num?: number; say: (m: string) => void }) {
   o.say('그림 준비 중…');
   const cuts: { blob: Blob; w: number; h: number }[] = [];
   for (const x of o.files) cuts.push(await fitCut(x));
@@ -78,7 +126,7 @@ async function sendEpisode(o: { files: File[]; thumb?: Blob | null; cover?: File
   const d = await call<{ id: string; uploads: Up[]; art: Record<string, Up> }>('drafts', { ai: o.ai, art: { ep: !!th, sq: !!o.cover, vt: !!o.cover }, source: { ep: { num: o.num, title: o.title } }, cuts: cuts.map((c) => ({ w: c.w, h: c.h, type: c.blob.type || 'image/jpeg', bytes: c.blob.size })) });
   if (!d) return null;
   if (th && d.art?.ep) await putUp(d.art.ep, th);
-  if (o.cover && d.art?.vt && d.art?.sq) { await putUp(d.art.vt, await cropTo(o.cover, 1080, 1920, true)); await putUp(d.art.sq, await cropTo(o.cover, 1080, 1080)); }
+  if (o.cover && d.art?.vt && d.art?.sq) { await putUp(d.art.vt, o.coverCut?.vt || await cropTo(o.cover, 1080, 1920, true)); await putUp(d.art.sq, o.coverCut?.sq || await cropTo(o.cover, 1080, 1080)); }
   for (let i = 0; i < cuts.length; i++) { o.say(`${i + 1} / ${cuts.length} 장 올리는 중…`); await putUp(d.uploads[i], cuts[i].blob); }
   o.say('연재관에 올리는 중…');
   if (!(await call(`drafts/${d.id}`, {}))) return null;
@@ -295,14 +343,18 @@ export function SeriesEdit({ s, eps }: { s: S; eps: E[] }) {
     if (!j) return false;
     toast(done); router.refresh(); return true;
   };
+  const [crop, setCrop] = useState<File | null>(null);
   const reCover = async (file: File | undefined) => {
     if (!file) return;
     if (!/^image\//.test(file.type)) { toast('그림 파일을 골라 주세요'); return; }
-    setBusy(true);
+    setCrop(file);
+  };
+  const upCover = async (cut: { vt: Blob; sq: Blob }) => {
+    setCrop(null); setBusy(true);
     try {
       const j = await call<{ dir: string; up: Record<string, Up> }>(`series/${s.id}`, { kind: 'cover' });
       if (!j) return;
-      await putUp(j.up.vt, await cropTo(file, 1080, 1920, true)); await putUp(j.up.sq, await cropTo(file, 1080, 1080));
+      await putUp(j.up.vt, cut.vt); await putUp(j.up.sq, cut.sq);
       if (await call(`series/${s.id}`, { art: { dir: j.dir } }, 'PATCH')) { toast('대표 이미지를 바꿨어요'); router.refresh(); }
     } catch { toast('이미지를 올리지 못했어요 · 잠시 뒤 다시 해 주세요'); } finally { setBusy(false); }
   };
@@ -331,7 +383,8 @@ export function SeriesEdit({ s, eps }: { s: S; eps: E[] }) {
             <label className={k('btn')} aria-disabled={busy}><Ic n="upload" />{busy ? '올리는 중…' : 'PC 파일 올리기'}<input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; reCover(x); }} /></label>
             <button type="button" className={k('btn')} disabled={busy} onClick={() => setLib(true)}><Ic n="folder" />라이브러리</button>
             {lib && <LibPick multi={false} onPick={(L) => { reCover(L[0]); }} onClose={() => setLib(false)} />}
-            <small>세로로 긴 그림이 좋아요 · 세로(1080×1920)와 정사각형(1080×1080)으로 알아서 잘라 넣어요</small>
+            {crop && <CoverCrop file={crop} onDone={upCover} onClose={() => setCrop(null)} />}
+            <small>세로로 긴 그림이 좋아요 · 고르면 세로 · 정사각형 자리를 보면서 맞출 수 있어요</small>
           </div>
           <h3>공개 상태</h3>
           <div className={k('oart')}>
@@ -362,7 +415,8 @@ export function UploadEpisode({ fixed, list = [], label, cls = 'btn big', author
   const router = useRouter();
   const [open, setOpen] = useState(false), [busy, setBusy] = useState('');
   const [target, setTarget] = useState(fixed ? fixed.id : list[0]?.id || 'new');
-  const [files, setFiles] = useState<File[]>([]), [thumb, setThumb] = useState<File | null>(null), [cover, setCover] = useState<File | null>(null);
+  const [files, setFiles] = useState<File[]>([]), [thumb, setThumb] = useState<File | null>(null), [cover, setCover0] = useState<File | null>(null), [coverCut, setCoverCut] = useState<{ vt: Blob; sq: Blob } | null>(null), [cropNew, setCropNew] = useState<File | null>(null);
+  const setCover = (f: File | null) => { setCoverCut(null); setCover0(f); if (f) setCropNew(f); };
   const [w, setW] = useState({ title: '', authorName: author, genre: '', age: '', description: '' });
   const [title, setTitle] = useState(''), [note, setNote] = useState(''), [ai, setAi] = useState(''), [later, setLater] = useState(false), [at, setAt] = useState(''), [agree, setAgree] = useState(false);
   const isNew = target === 'new', cur = fixed || list.find((x) => x.id === target), no = isNew ? 1 : cur?.nextNo || 1;
@@ -372,7 +426,7 @@ export function UploadEpisode({ fixed, list = [], label, cls = 'btn big', author
     if (miss) { toast('아직 채울 게 있어요 · ' + miss); return; }
     if (later && Date.parse(at) <= Date.now()) { toast('예약은 지금보다 뒤 시각으로 골라 주세요'); return; }
     try {
-      const j = await sendEpisode({ files, thumb: thumb ? await cropTo(thumb, 404, 180) : undefined, cover: isNew ? cover : null, ai: ai === 'yes', seriesId: isNew ? undefined : target, series: isNew ? { ...w, days: [], apply: false } : undefined, title, note, publishAt: later ? new Date(at).toISOString() : null, num: no, say: setBusy });
+      const j = await sendEpisode({ files, thumb: thumb ? await cropTo(thumb, 404, 180) : undefined, cover: isNew ? cover : null, coverCut: isNew ? coverCut : null, ai: ai === 'yes', seriesId: isNew ? undefined : target, series: isNew ? { ...w, days: [], apply: false } : undefined, title, note, publishAt: later ? new Date(at).toISOString() : null, num: no, say: setBusy });
       if (!j) return;
       toast(later ? '예약해 두었어요' : `${no}화를 올렸어요`);
       setOpen(false); setFiles([]); setThumb(null); setCover(null); setTitle(''); setNote(''); setAgree(false);
@@ -394,7 +448,9 @@ export function UploadEpisode({ fixed, list = [], label, cls = 'btn big', author
               <label className={k('field')}><span>이용 연령</span><select value={w.age} onChange={(e) => setW({ ...w, age: e.target.value })}><option value="">고르기</option>{AGES.map((a) => <option key={a[0]} value={a[0]}>{a[1]}{a[0] === 'all' ? '' : ' 이상'}</option>)}</select></label>
             </div>
             <label className={k('field')}><span>작품 소개 <small>{w.description.trim().length} / 300자 · 20자 이상</small></span><textarea maxLength={300} value={w.description} onChange={(e) => setW({ ...w, description: e.target.value })} /></label>
-            <OnePick label="대표 이미지 고르기" relabel="대표 이미지 바꾸기" file={cover} setFile={setCover} hint="세로로 긴 그림이 좋아요 · 세로 · 정사각형으로 알아서 잘라 넣어요" />
+            <OnePick label="대표 이미지 고르기" relabel="대표 이미지 바꾸기" file={cover} setFile={setCover} hint="세로로 긴 그림이 좋아요 · 고르면 세로 · 정사각형 자리를 보면서 맞출 수 있어요" />
+            {cover && <button type="button" className={k('btn')} onClick={() => setCropNew(cover)}>{coverCut ? '자리 다시 맞추기' : '자리 맞추기'}</button>}
+            {cropNew && <CoverCrop file={cropNew} onDone={(c) => { setCoverCut(c); setCropNew(null); }} onClose={() => setCropNew(null)} />}
             <h3>1화</h3>
           </>}
           <CutPick files={files} setFiles={setFiles} busy={!!busy} label="원고 그림 고르기" />
