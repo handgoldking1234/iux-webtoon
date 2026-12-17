@@ -34,7 +34,7 @@ async function cropAt(src: Blob, W: number, H: number, c: Crop): Promise<Blob> {
   return new Promise((res, rej) => cv.toBlob((b) => (b ? res(b) : rej(new Error('img'))), 'image/jpeg', 0.92));
 }
 /** 한 틀 — 끌어서 위치, 막대로 크기 */
-function CropBox({ url, iw, ih, W, H, box, c, set, label, guide }: { url: string; iw: number; ih: number; W: number; H: number; box: number; c: Crop; set: (c: Crop) => void; label: string; guide?: number }) {
+function CropBox({ url, iw, ih, W, H, box, c, set, label, guide, onX }: { url: string; iw: number; ih: number; W: number; H: number; box: number; c: Crop; set: (c: Crop) => void; label: string; guide?: number; onX?: () => void }) {
   const fw = W >= H ? box : Math.round(box * W / H), fh = W >= H ? Math.round(box * H / W) : box, g = cropGeom(iw, ih, fw, fh, c);
   const drag = useRef<{ x: number; y: number; c: Crop } | null>(null);
   return (
@@ -46,6 +46,7 @@ function CropBox({ url, iw, ih, W, H, box, c, set, label, guide }: { url: string
         onPointerUp={() => { drag.current = null; }} onPointerCancel={() => { drag.current = null; }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={url} alt="" draggable={false} style={{ position: 'absolute', left: g.dx, top: g.dy, width: g.dw, height: g.dh, maxWidth: 'none', userSelect: 'none', pointerEvents: 'none' }} />
+        {onX && <button type="button" aria-label="이 그림 빼고 다른 그림 고르기" title="이 그림 빼고 다른 그림 고르기" onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); onX(); }} style={{ position: 'absolute', top: 6, right: 6, zIndex: 2, width: 28, height: 28, borderRadius: 99, border: 0, background: 'rgba(0,0,0,.7)', color: '#fff', fontSize: 16, lineHeight: '28px', cursor: 'pointer', padding: 0 }}>✕</button>}
         {guide && <div style={{ position: 'absolute', left: 0, right: 0, top: (fh - fw * guide) / 2, height: fw * guide, border: '2px dashed rgba(255,255,255,.85)', boxShadow: '0 0 0 999px rgba(0,0,0,.35)', pointerEvents: 'none' }}><small style={{ position: 'absolute', left: 4, bottom: 4, fontSize: 10, background: 'rgba(0,0,0,.6)', color: '#fff', padding: '1px 5px', borderRadius: 4 }}>작품 화면 · 카드에 보이는 곳</small></div>}
       </div>
       <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, width: Math.max(fw, 160) }}>크기<input type="range" min={1} max={3} step={0.01} value={c.z} onChange={(e) => set({ ...c, z: +e.target.value })} style={{ flex: 1 }} /></label>
@@ -53,16 +54,19 @@ function CropBox({ url, iw, ih, W, H, box, c, set, label, guide }: { url: string
   );
 }
 /** 대표 이미지 자리 정하기 — 세로 · 정사각형을 보면서 맞추고 올려요 */
-function CoverCrop({ file, onDone, onClose }: { file: File; onDone: (o: { vt: Blob; sq: Blob }) => void; onClose: () => void }) {
-  const [url] = useState(() => URL.createObjectURL(file)), [sz, setSz] = useState<{ w: number; h: number } | null>(null), [busy, setBusy] = useState(false);
+function CoverCrop({ file: file0, onDone, onClose }: { file: File; onDone: (o: { vt: Blob; sq: Blob }) => void; onClose: () => void }) {
+  const [file, setFile] = useState(file0), [url, setUrl] = useState(''), [sz, setSz] = useState<{ w: number; h: number } | null>(null), [busy, setBusy] = useState(false);
   const [vt, setVt] = useState<Crop>({ cx: .5, cy: 0, z: 1 }), [sq, setSq] = useState<Crop>({ cx: .5, cy: .5, z: 1 });
-  useEffect(() => { const im = new Image(); im.onload = () => setSz({ w: im.naturalWidth, h: im.naturalHeight }); im.src = url; return () => URL.revokeObjectURL(url); }, [url]);
+  const pick = useRef<HTMLInputElement>(null);
+  useEffect(() => { const u = URL.createObjectURL(file); setUrl(u); setSz(null); setVt({ cx: .5, cy: 0, z: 1 }); setSq({ cx: .5, cy: .5, z: 1 }); const im = new Image(); im.onload = () => setSz({ w: im.naturalWidth, h: im.naturalHeight }); im.src = u; return () => URL.revokeObjectURL(u); }, [file]);
+  const repick = () => pick.current?.click();
   return (
-    <Sheet title="대표 이미지 자리 맞추기" onClose={() => { if (!busy) onClose(); }} foot={<><small className={k('muted')}>그림을 끌어서 위치를, 아래 막대로 크기를 맞춰요</small><button className={k('btn')} disabled={busy} onClick={onClose}>취소</button><button className={k('btn go')} disabled={busy || !sz} onClick={async () => { setBusy(true); try { onDone({ vt: await cropAt(file, 1080, 1920, vt), sq: await cropAt(file, 1080, 1080, sq) }); } finally { setBusy(false); } }}>{busy ? '자르는 중…' : '이대로 올리기'}</button></>}>
+    <Sheet title="대표 이미지 자리 맞추기" onClose={() => { if (!busy) onClose(); }} foot={<><small className={k('muted')}>그림을 끌어서 위치를, 아래 막대로 크기를 맞춰요</small><button className={k('btn')} disabled={busy} onClick={repick}>다른 그림 고르기</button><button className={k('btn')} disabled={busy} onClick={onClose}>취소</button><button className={k('btn go')} disabled={busy || !sz} onClick={async () => { setBusy(true); try { onDone({ vt: await cropAt(file, 1080, 1920, vt), sq: await cropAt(file, 1080, 1080, sq) }); } finally { setBusy(false); } }}>{busy ? '자르는 중…' : '이대로 올리기'}</button></>}>
+      <input ref={pick} type="file" accept="image/*" hidden onChange={(e) => { const x = e.target.files?.[0]; e.target.value = ''; if (x && /^image\//.test(x.type)) setFile(x); }} />
       {!sz ? <p className={k('muted')}>그림을 불러오는 중…</p> : (
         <div style={{ display: 'flex', gap: 20, justifyContent: 'center', flexWrap: 'wrap', padding: '6px 0' }}>
-          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1920} box={300} c={vt} set={setVt} label="세로 · 작품 화면" guide={1.5} />
-          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1080} box={220} c={sq} set={setSq} label="정사각형 · 목록" />
+          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1920} box={300} c={vt} set={setVt} label="세로 · 작품 화면" guide={1.5} onX={repick} />
+          <CropBox url={url} iw={sz.w} ih={sz.h} W={1080} H={1080} box={220} c={sq} set={setSq} label="정사각형 · 목록" onX={repick} />
         </div>
       )}
     </Sheet>
