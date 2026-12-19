@@ -3503,10 +3503,13 @@ async function libDownload(ks){const L=libList(),ext=b=>(/png/.test(b.type)?'png
  if(ks.length===1){const b=blobs.get(ks[0]);if(!b)return;await saveFile(name(L.find(x=>x.k===ks[0]),0,b),b);return;}
  prog('라이브러리 묶는 중');const files=[],used=new Set();for(let i=0;i<ks.length;i++){const b=blobs.get(ks[i]);if(!b)continue;let nm=name(L.find(x=>x.k===ks[i]),i,b);while(used.has(nm))nm=nm.replace(/(\.[a-z]+)$/,'_'+i+'$1');used.add(nm);files.push({name:nm,data:new Uint8Array(await b.arrayBuffer())});progSet(i/ks.length,`${i+1}/${ks.length}장`);}
  const zip=makeZip(files);progEnd();await saveFile(`${(S.settings.workTitle||'작품')}_라이브러리_${files.length}장.zip`,zip);}
+/* 라이브러리 그림 → 새 컷: 「한 칸 세로」 레이아웃 칸 하나에 그림을 꽉 채워 넣어요 (위아래는 말풍선 자리) */
+function cutLyFromKey(k){if(!blobs.has(k)&&!urlOf(k))throw new Error('no img');const W=S.settings.width||690,H=Math.round(W*4/3),c=blankCut(),x=libList().find(y=>y.k===k)||{};const li=Math.max(0,LAYOUTS.findIndex(l=>l[0]==='한 칸 세로'));
+ const fr=lyFrames(LAYOUTS[li][1],W,H,LY.g,true);fr.forEach(it=>{const j=frameImgIdx(it);if(j>=0)it.fills[j]=Object.assign({},it.fills[j],{img:k,ix:0,iy:0});});Object.assign(c,{h:H,cw:W,name:x.name||'라이브러리 그림',items:fr});return c;}
 async function cutFromKey(k){const b=blobs.get(k);return cutFromBlob(b,(libList().find(x=>x.k===k)||{}).name||'library.png',k);}
 async function libPlace(t,ks){const e=ep();if(!t||!ks.length||!e)return;
  if(t.sbBulk){const L=libList();sbBulkPlace(ks.filter(k=>blobs.has(k)).map(k=>{const x=L.find(y=>y.k===k)||{};return{k,name:x.name||(x.sno!=null?'s'+x.sno:''),sno:x.sno};}));return;}
- if(t.cuts!=null){const cuts=[];for(const k of ks){try{cuts.push(await cutFromKey(k));}catch(_){}}if(!cuts.length){toast('이미지를 읽지 못했어요');return;}const pos=clamp(t.cuts,0,e.cuts.length);mutate(()=>e.cuts.splice(pos,0,...cuts));toast(`${cuts.length}컷을 넣었어요`);requestAnimationFrame(()=>cardEls.get(cuts[0].id)?.scrollIntoView({block:'nearest',behavior:'smooth'}));return;}
+ if(t.cuts!=null){const cuts=[];for(const k of ks){try{cuts.push(cutLyFromKey(k));}catch(_){}}if(!cuts.length){toast('이미지를 읽지 못했어요');return;}const pos=clamp(t.cuts,0,e.cuts.length);mutate(()=>e.cuts.splice(pos,0,...cuts));toast(`${cuts.length}컷을 넣었어요`);requestAnimationFrame(()=>cardEls.get(cuts[0].id)?.scrollIntoView({block:'nearest',behavior:'smooth'}));return;}
  if(t.ctx){const k=ks[0],b=blobs.get(k);if(!b)return;layerCtx=t.ctx;try{await addImageLayer(b,k);toast('이미지를 넣었어요');}catch(_){toast('이미지를 읽지 못했어요');}layerCtx=null;return;}
  const k=ks[0],c=cutById(t.cid),b=blobs.get(k);if(!c||!b){toast('넣을 곳을 찾지 못했어요');return;}
  if(t.layer){activeCut=c.id;layerCtx={where:'main'};try{await addImageLayer(b,k);toast('이미지 레이어를 얹었어요');}catch(_){toast('이미지를 읽지 못했어요');}layerCtx=null;return;}
@@ -4299,7 +4302,13 @@ function updUndo(){$('#bUndo').disabled=!hist.length;$('#bRedo').disabled=!fut.l
 function restore(json){S.episodes=JSON.parse(json);if(!ep())S.cur=S.episodes[0]?.id;if(!cutById(activeCut)){activeCut=null;activeItem=null;}renderAll();save();updUndo();}
 function undo(){if(!hist.length)return;const n0=(ep()||{cuts:[]}).cuts.length;fut.push(snap());CUT_DEL_OK=Date.now();restore(hist.pop());const n1=(ep()||{cuts:[]}).cuts.length;toast(n1<n0?`되돌리기로 컷 ${n0-n1}개가 빠졌어요 · 다시 하려면 Ctrl+Shift+Z`:'되돌렸어요');}
 function redo(){if(!fut.length)return;hist.push(snap());CUT_DEL_OK=Date.now();restore(fut.pop());}
-function mutate(fn){pushHist();fn();renderAll();save();}
+/* 그림이 들어간 콘티 컷 — 위아래 말풍선 자리에 아무것도 없으면 흰 여백을 접어 그림만 남겨요 */
+function sbPadTrim(c){if(!c||c.kind!=='blank'||!c.sb||!c.sb.img||!c.sb.pad)return;const p=c.sb.pad;let t=+p.t||0,b=+p.b||0;if(!t&&!b)return;const H0=c.h,I=c.items||[];
+ if(t&&!I.some(it=>it.y*H0<t-2))t=0;else t=-1;if(b&&!I.some(it=>(it.y+it.h)*H0>H0-b+2))b=0;else b=-1;
+ const ct=t===0&&+p.t>0?+p.t:0,cb=b===0&&+p.b>0?+p.b:0;if(!ct&&!cb)return;const Hn=H0-ct-cb;if(Hn<40)return;
+ for(const it of I){it.y=(it.y*H0-ct)/Hn;it.h=it.h*H0/Hn;if(it.tail&&it.tail.y!=null)it.tail.y=clamp((it.tail.y*H0-ct)/Hn,0,1);}
+ c.h=Hn;c.sb.pad={t:ct?0:+p.t||0,b:cb?0:+p.b||0};if(!c.sb.pad.t&&!c.sb.pad.b)delete c.sb.pad;baseCache.delete(c.id);sigs.delete(c.id);}
+function mutate(fn){pushHist();fn();try{const e=ep();if(e)e.cuts.forEach(sbPadTrim);}catch(_){}renderAll();save();}
 /* 화면이 위로 튀지 않게: 스크롤 자리를 기억했다가 다시 그린 뒤 되돌려요 */
 function keepScroll(fn){const L=[];const add=n=>{for(;n;n=n.parentElement)if(n.scrollTop)L.push([n,n.scrollTop]);};add($('#insp'));add($('#strip'));const se=document.scrollingElement;if(se&&se.scrollTop)L.push([se,se.scrollTop]);fn();const back=()=>L.forEach(([n,t])=>{if(n.isConnected&&Math.abs(n.scrollTop-t)>2)n.scrollTop=t;});back();/* 그림을 다시 불러오는 사이 높이가 줄었다 돌아오면 그때도 제자리로 */requestAnimationFrame(()=>{back();requestAnimationFrame(back);});/* 2초 동안 지켜보다가, 사람이 직접 스크롤하면 그만둬요 */let live=true;const stop=()=>{live=false;};['wheel','touchmove','keydown'].forEach(t=>window.addEventListener(t,stop,{once:true,passive:true,capture:true}));for(let ms=80;ms<=2000;ms+=80)setTimeout(()=>{if(live)back();},ms);}
 /* 확대 · 축소는 그림의 '위쪽'을 붙잡고 해요 — 가운데 기준으로 키우면 위에 있는 얼굴이 밀려 올라가 잘려 보여요.
@@ -5737,7 +5746,7 @@ async function edOpen(c){
 }
 function edClose(){const cid=ED.cut&&ED.cut.id||activeCut;ED.on=false;$('#ed').hidden=true;document.body.classList.remove('ed-on');sigs.clear();renderStrip();setTimeout(()=>{const el=cid&&$(`#strip .cut[data-id="${cid}"]`);if(el)el.scrollIntoView({block:'nearest'});},30);}
 /* --- 좌표 · 줌 --- */
-function edApplyView(){const s=$('#edStage');s.style.transform=`translate(${ED.px}px,${ED.py}px) scale(${ED.zoom})`;s.style.setProperty('--inv',1/ED.zoom);$('#edZ').textContent=Math.round(ED.zoom*100)+'%';edSelDraw();}
+function edApplyView(){const s=$('#edStage');{/* 휠·끌기로 그림이 화면 밖으로 다 나가지 않게 */const v=$('#edView').getBoundingClientRect(),w=ED.W*ED.zoom,h=ED.H*ED.zoom,lim=(p,size,vs,a,z)=>size+a+z<=vs?clamp(p,a,vs-size-z):clamp(p,vs-size-z,a);if(v.width&&v.height&&isFinite(ED.px)&&isFinite(ED.py)){ED.px=lim(ED.px,w,v.width,40,40);ED.py=lim(ED.py,h,v.height,40,120);}}s.style.transform=`translate(${ED.px}px,${ED.py}px) scale(${ED.zoom})`;s.style.setProperty('--inv',1/ED.zoom);$('#edZ').textContent=Math.round(ED.zoom*100)+'%';edSelDraw();}
 function edFit(){const v=$('#edView').getBoundingClientRect();ED.zoom=Math.min((v.width-40)/ED.W,(v.height-40)/ED.H,4);ED.px=(v.width-ED.W*ED.zoom)/2;ED.py=(v.height-ED.H*ED.zoom)/2;edApplyView();}
 function edZoomAt(z,cx,cy){const v=$('#edView').getBoundingClientRect();if(cx==null){cx=v.left+v.width/2;cy=v.top+v.height/2;}z=clamp(z,.05,16);const ix=(cx-v.left-ED.px)/ED.zoom,iy=(cy-v.top-ED.py)/ED.zoom;ED.zoom=z;ED.px=cx-v.left-ix*z;ED.py=cy-v.top-iy*z;edApplyView();}
 function edPt(ev){const v=$('#edView').getBoundingClientRect();return{x:(ev.clientX-v.left-ED.px)/ED.zoom,y:(ev.clientY-v.top-ED.py)/ED.zoom};}
