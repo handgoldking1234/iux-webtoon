@@ -4388,7 +4388,7 @@ function wrap(ctx,text,max){
  }
  return out;
 }
-const FW={speech:.74,thought:.64,shout:.6,whisper:.84,narration:.9,caption:.9,text:1,sfx:1},FH={speech:.72,thought:.6,shout:.56,whisper:.8,narration:.84,caption:.84,text:1,sfx:1};
+const FW={speech:.74,thought:.64,shout:.6,whisper:.84,narration:.9,caption:.9,text:1,sfx:1},FH={speech:.72,thought:.6,shout:.56,whisper:.8,narration:.84,caption:.84,text:1,sfx:1};const FW0=FW,FH0=FH;
 /* 효과음 꾸밈 — 아래쪽 색(그라데이션) · 바깥 테두리 · 빛 번짐 · 글자마다 크기·기울기 어긋내기 */
 const sfxOn=v=>v&&v!=='none';
 function sfxHasFx(it){return sfxOn(it.fxC2)||sfxOn(it.fxO2)||sfxOn(it.fxGlow)||+it.fxJit>0||+it.fxSkew;}
@@ -4408,7 +4408,8 @@ function sfxFx(ctx,it,cx,cy,w,h,k){let fs=it.size*k,lines,lh;
  ctx.restore();}
 function sfxFxFields(it){const col=(l,k,d,tip)=>`<div class="fld" title="${tip}"><span>${l}</span><div class="clr"><input type="color" data-k="${k}" value="${sfxOn(it[k])?it[k]:d}"><label><input type="checkbox" data-none="${k}"${sfxOn(it[k])?'':' checked'}> 없음</label></div></div>`;
  return col('아래쪽 색','fxC2','#c21d24','글자 위는 글자색, 아래는 이 색으로 물들어요')+col('바깥 테두리','fxO2','#111111','외곽선 바깥에 한 겹 더 둘러요')+col('빛 번짐','fxGlow','#39e6ff','글자 둘레가 이 색으로 빛나요')+rng('글자 어긋내기','data-k','fxJit',0,100,5,+it.fxJit||0,'%')+rng('기울이기','data-k','fxSkew',-40,40,5,+it.fxSkew||0,'');}
-function layoutText(ctx,it,cx,cy,w,h,k,outlined){
+let LT_FULL=0;
+function layoutText(ctx,it,cx,cy,w,h,k,outlined){const FW=LT_FULL?{[it.type]:LT_FULL[0]}:FW0,FH=LT_FULL?{[it.type]:LT_FULL[1]}:FH0;
  if(!it.text)return;
  if(outlined&&it.type==='sfx'&&sfxHasFx(it)){sfxFx(ctx,it,cx,cy,w,h,k);return;}
  let fs=it.size*k,lines,lh;
@@ -4488,7 +4489,7 @@ function drawItemCore(ctx,it,W,H){
   if(hasFill){ctx.fill(shape);if(tail)ctx.fill(tail);}
   if(geo&&geo.inner&&hasStroke){ctx.lineWidth=Math.max(.5,k);ctx.stroke(new Path2D(geo.inner));}
   }
-  if(geo&&geo.f!==1){layoutText(ctx,it,cx,cy,w*geo.f,h*geo.f,k,false);ctx.restore();return;}
+  if(geo&&geo.f!==1){/* 가시 · 폭발 · 물결 외침은 모양 비율(f)이 이미 글자 칸이라 외침 비율을 또 곱하지 않아요 — 예전엔 글씨가 너무 좁게 들어갔어요 */const sp=geo.f<.7;LT_FULL=sp?[.86,.64]:0;try{layoutText(ctx,it,cx,cy,w*geo.f,h*geo.f,k,false);}finally{LT_FULL=0;}ctx.restore();return;}
  }
  layoutText(ctx,it,cx,cy,w,h,k,false);
  ctx.restore();
