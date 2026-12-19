@@ -4409,10 +4409,26 @@ function sfxFx(ctx,it,cx,cy,w,h,k){let fs=it.size*k,lines,lh;
 function sfxFxFields(it){const col=(l,k,d,tip)=>`<div class="fld" title="${tip}"><span>${l}</span><div class="clr"><input type="color" data-k="${k}" value="${sfxOn(it[k])?it[k]:d}"><label><input type="checkbox" data-none="${k}"${sfxOn(it[k])?'':' checked'}> 없음</label></div></div>`;
  return col('아래쪽 색','fxC2','#c21d24','글자 위는 글자색, 아래는 이 색으로 물들어요')+col('바깥 테두리','fxO2','#111111','외곽선 바깥에 한 겹 더 둘러요')+col('빛 번짐','fxGlow','#39e6ff','글자 둘레가 이 색으로 빛나요')+rng('글자 어긋내기','data-k','fxJit',0,100,5,+it.fxJit||0,'%')+rng('기울이기','data-k','fxSkew',-40,40,5,+it.fxSkew||0,'');}
 let LT_FULL=0;
+function wrapW(ctx,text,ws){const out=[];const paras=String(text).split('\n');let li=0;
+ for(const p of paras){const tk=p.split(' ');let cur='';
+  const push=()=>{out.push(cur);cur='';li++;};
+  for(let t of tk){for(;;){const W=ws[li];if(W==null)return null;const cand=cur?cur+' '+t:t;if(ctx.measureText(cand).width<=W){cur=cand;break;}
+    if(cur){push();continue;}
+    /* 한 낱말이 줄보다 길면 글자 단위로 끊어요 */let i=1;while(i<t.length&&ctx.measureText(t.slice(0,i+1)).width<=W)i++;cur=t.slice(0,i);t=t.slice(i);push();if(!t)break;}}
+  if(cur||!p)push();}
+ return out;}
+function ltEllipse(ctx,it,w,h,k){let fs=it.size*k;
+ for(let n=0;n<24;n++){ctx.font=fontStr(it,fs);const lh=fs*1.3,maxN=Math.max(1,Math.floor(h*.96/lh));
+  for(let N=1;N<=maxN;N++){const ws=[];let ok=true;for(let i=0;i<N;i++){const yc=(i-(N-1)/2)*lh,ye=(Math.abs(yc)+lh*.42)/(h/2);if(ye>=1){ok=false;break;}ws.push(w*.94*Math.sqrt(1-ye*ye));}
+   if(!ok)break;const L=wrapW(ctx,it.text,ws);if(L&&L.length<=N){/* 줄 수가 적으면 가운데로 다시 맞춰요 */const M=L.length;if(M<N){const ws2=[];for(let i=0;i<M;i++){const yc=(i-(M-1)/2)*lh,ye=(Math.abs(yc)+lh*.42)/(h/2);ws2.push(w*.94*Math.sqrt(Math.max(0,1-ye*ye)));}const L2=wrapW(ctx,it.text,ws2);if(L2&&L2.length===M)return{fs,lh,lines:L2};}return{fs,lh,lines:L};}}
+  if(fs<=7*k)return null;fs*=.93;}
+ return null;}
 function layoutText(ctx,it,cx,cy,w,h,k,outlined){const FW=LT_FULL?{[it.type]:LT_FULL[0]}:FW0,FH=LT_FULL?{[it.type]:LT_FULL[1]}:FH0;
  if(!it.text)return;
  if(outlined&&it.type==='sfx'&&sfxHasFx(it)){sfxFx(ctx,it,cx,cy,w,h,k);return;}
  let fs=it.size*k,lines,lh;
+ /* 가시 · 폭발 · 물결 외침 — 타원 안에 줄마다 폭을 달리 채워요 (가운데 줄은 넓게, 위아래 줄은 좁게) → 양옆 빈 곳이 줄어요 */
+ const el=LT_FULL&&!it.align?ltEllipse(ctx,it,w,h,k):null;if(el){fs=el.fs;lines=el.lines;lh=el.lh;ctx.font=fontStr(it,fs);}else
  for(let n=0;n<16;n++){
   ctx.font=fontStr(it,fs);lines=wrap(ctx,it.text,w*FW[it.type]);lh=fs*1.3;
   if(lines.length*lh<=h*FH[it.type]+1||fs<=7*k)break;fs*=.92;
@@ -4489,7 +4505,7 @@ function drawItemCore(ctx,it,W,H){
   if(hasFill){ctx.fill(shape);if(tail)ctx.fill(tail);}
   if(geo&&geo.inner&&hasStroke){ctx.lineWidth=Math.max(.5,k);ctx.stroke(new Path2D(geo.inner));}
   }
-  if(geo&&geo.f!==1){/* 가시 · 폭발 · 물결 외침은 모양 비율(f)이 이미 글자 칸이라 외침 비율을 또 곱하지 않아요 — 예전엔 글씨가 너무 좁게 들어갔어요 */const sp=geo.f<.7;LT_FULL=sp?[.86,.64]:0;try{layoutText(ctx,it,cx,cy,w*geo.f,h*geo.f,k,false);}finally{LT_FULL=0;}ctx.restore();return;}
+  if(geo&&geo.f!==1){/* 가시 · 폭발 · 물결 외침은 모양 비율(f)이 이미 글자 칸이라 외침 비율을 또 곱하지 않아요 — 예전엔 글씨가 너무 좁게 들어갔어요 */const sp=geo.f<.7,rf=sp?({wavestar:.8,burst:.64,darkburst:.64,spikes:.66,darkspike:.66,flash:.72}[it.shape]||geo.f):geo.f;LT_FULL=sp?[.86*geo.f/rf,.64*geo.f/rf]:0;try{layoutText(ctx,it,cx,cy,w*rf,h*rf,k,false);}finally{LT_FULL=0;}ctx.restore();return;}
  }
  layoutText(ctx,it,cx,cy,w,h,k,false);
  ctx.restore();
