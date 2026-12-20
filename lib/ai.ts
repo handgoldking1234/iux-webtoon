@@ -94,7 +94,7 @@ Answer JSON only: {"faces":[{"x":0.0,"y":0.0,"w":0.0,"h":0.0,"who":"","mouth":[0
 }
 
 /** 채팅으로 고치기 — 사용자의 말을 편집 동작(JSON)으로 바꿔요. 그림은 보지 않고 컷 정보(글자 · 자리)만 봐요 */
-export async function claudeChat(state: unknown, message: string, history: { role: 'user' | 'assistant'; text: string }[]) {
+export async function claudeChat(state: unknown, message: string, history: { role: 'user' | 'assistant'; text: string }[], images: { mime: string; data: string; label: string }[] = []) {
   if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);
   const system = `You are the editing assistant inside a Korean webtoon editor. The user writes in Korean what to change. Turn it into editor actions.
 The episode STATE is JSON: {"active": cut number the user is looking at, "cuts": [{"n": cut number, "hasImage": bool, "w": px width, "h": px height, "items": [{"i": item index, "type", "shape", "text", "x","y","w","h" (fractions 0-1 of the cut, x,y = top-left), "size" (font px), "color" (text), "fill" (balloon), "stroke" (outline)}]}]}.
@@ -108,6 +108,10 @@ Allowed actions (use only these):
 {"op":"relayout","cut":n}  — re-arrange all balloons of the cut automatically (avoid faces)
 {"op":"image","cut":n,"request":"Korean instruction"}  — change the PICTURE itself (face, pose, clothes, background, objects). Only when the user clearly asks to change the drawing. This costs one image.
 {"op":"go","cut":n}  — scroll to that cut
+{"op":"place","cut":n,"att":k}  — put the user's attached picture number k (1-based) into cut n as its picture (free, no AI drawing)
+{"op":"newcut","att":k,"after":n}  — make a new cut from attached picture k, placed after cut n (omit "after" for the end)
+For "image" you may add "att":[k] to use attached pictures as references for the redraw.
+IMAGES: you may receive the current picture of some cuts (labelled "cut N picture") — use them to understand places like the door, a face, the window, left/right of a character, and choose x,y accordingly. x,y,w,h are fractions of the whole cut. A cut may have "pic" = the picture's box inside the cut (fractions; white balloon bands are outside it): a spot at (px,py) inside the picture (0-1) is at x = pic.x + px*pic.w, y = pic.y + py*pic.h of the cut. Place balloons so they do not cover faces unless asked. You may also receive pictures the user attached (labelled "attached picture k").
 Rules:
 - "이 컷"/"여기"/no cut number means the active cut. "07번 컷", "컷7", "7컷" mean cut 7.
 - Bigger font ≈ size×1.25, smaller ≈ size×0.8. Keep balloons inside 0-1. Move "위로"/"아래로" by about 0.08.
@@ -115,17 +119,26 @@ Rules:
 - If the request is unclear or the item cannot be found, return no actions and ask a short question in "reply".
 Answer JSON only: {"reply":"short friendly Korean sentence about what you did (use 해요체)","actions":[...]}`;
   // Claude는 user → assistant 차례를 지켜야 해요: 앞의 assistant는 빼고, 같은 차례가 이어지면 합쳐요
-  const past: { role: 'user' | 'assistant'; content: string }[] = [];
+  const past: { role: 'user' | 'assistant'; content: string | unknown[] }[] = [];
   for (const h of history.slice(-6)) {
     if (!past.length && h.role !== 'user') continue;
     const last = past[past.length - 1];
-    if (last && last.role === h.role) last.content += '\n' + h.text.slice(0, 600);
+    if (last && last.role === h.role) last.content = String(last.content) + '\n' + h.text.slice(0, 600);
     else past.push({ role: h.role, content: h.text.slice(0, 600) });
   }
   if (past.length && past[past.length - 1].role === 'user') past.push({ role: 'assistant', content: '(알겠어요)' });
   const msgs = [
     ...past,
-    { role: 'user' as const, content: `STATE:\n${JSON.stringify(state).slice(0, 24000)}\n\nREQUEST: ${message.slice(0, 800)}` },
+    {
+      role: 'user' as const,
+      content: [
+        ...images.slice(0, 6).flatMap((im) => [
+          { type: 'text' as const, text: im.label },
+          { type: 'image' as const, source: { type: 'base64' as const, media_type: im.mime, data: im.data } },
+        ]),
+        { type: 'text' as const, text: `STATE:\n${JSON.stringify(state).slice(0, 24000)}\n\nREQUEST: ${message.slice(0, 800)}` },
+      ],
+    },
   ];
   const r = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
     method: 'POST',

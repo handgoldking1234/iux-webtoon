@@ -331,8 +331,8 @@
       .catch(function () { say('얼굴 자리를 찾지 못했어요 · 네트워크를 확인해 주세요'); return null; });
   }
   /* 그린 뒤 자동 점검 — 작은 그림들과 이번 화 설정을 보내 틀린 곳을 받아요 (사용 횟수는 그대로) */
-  function chat(message, state, history, cut) {
-    return fetch('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), message: message, state: state, history: history || [] }) })
+  function chat(message, state, history, cut, images) {
+    return fetch('/api/ai/chat', { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ctx: aiCtx(cut), message: message, state: state, history: history || [], images: images || [] }) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (r.ok && Array.isArray(j.actions)) return j; return { error: j.message || 'AI가 답하지 못했어요 · 잠시 뒤 다시 해 주세요' }; }); })
       .catch(function () { return { error: '연결이 끊겼어요 · 잠시 뒤 다시 해 주세요' }; });
   }
