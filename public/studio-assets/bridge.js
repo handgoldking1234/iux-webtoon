@@ -186,7 +186,7 @@
   function getBlob(k, db) {
     if (!cloud) return Promise.resolve(null);
     return api('/api/assets/' + encodeURIComponent(k)).then(function (j) {
-      return fetch(j.url).then(function (r) { if (!r.ok) throw 0; return r.blob(); });
+      return fetch(j.url, { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return r.blob(); });
     }).then(function (b) {
       return idbReq(db || DB, 'blobs', 'readwrite', function (s) { return s.put(b, k); }).then(function () { if (upKeys) upKeys.add(k); return b; });
     }).catch(function () { return null; });

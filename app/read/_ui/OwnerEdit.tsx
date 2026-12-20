@@ -181,7 +181,7 @@ function LibPick({ multi, onPick, onClose }: { multi: boolean; onPick: (files: F
     try {
       const out: File[] = [];
       for (const [i, key] of sel.entries()) {
-        const u = await libSrc(key), r = await fetch(u);
+        const u = await libSrc(key), r = await fetch(u, { cache: 'no-store' }); // 썸네일(img)로 캐시된 응답은 CORS 머리글이 없어 막혀요 — 새로 받아요
         if (!r.ok) throw new Error('img');
         const bl = await r.blob(), type = /^image\//.test(bl.type) ? bl.type : 'image/png';
         out.push(new File([bl], `라이브러리-${String(i + 1).padStart(2, '0')}.${type.split('/')[1].replace('jpeg', 'jpg')}`, { type }));
