@@ -93,6 +93,53 @@ Answer JSON only: {"faces":[{"x":0.0,"y":0.0,"w":0.0,"h":0.0,"who":"","mouth":[0
   return { model: env.claudeModelPrompt, data: pickJson(text), inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
 }
 
+/** 채팅으로 고치기 — 사용자의 말을 편집 동작(JSON)으로 바꿔요. 그림은 보지 않고 컷 정보(글자 · 자리)만 봐요 */
+export async function claudeChat(state: unknown, message: string, history: { role: 'user' | 'assistant'; text: string }[]) {
+  if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);
+  const system = `You are the editing assistant inside a Korean webtoon editor. The user writes in Korean what to change. Turn it into editor actions.
+The episode STATE is JSON: {"active": cut number the user is looking at, "cuts": [{"n": cut number, "hasImage": bool, "w": px width, "h": px height, "items": [{"i": item index, "type", "shape", "text", "x","y","w","h" (fractions 0-1 of the cut, x,y = top-left), "size" (font px), "color" (text), "fill" (balloon), "stroke" (outline)}]}]}.
+Item types: speech (말풍선), thought (생각 풍선), shout (외침), whisper (속삭임), narration (나레이션), caption (자막), text (글자), sfx (효과음).
+Allowed actions (use only these):
+{"op":"text","cut":n,"item":i,"text":"..."}  — change the words
+{"op":"style","cut":n,"item":i,"size":40,"color":"#rrggbb","fill":"#rrggbb","stroke":"#rrggbb","shape":"..."}  — any subset; shape only for balloons: poly, hand, cloud, softcloud, wavestar, burst, octa, spikes, zigzag, wavy, flash
+{"op":"move","cut":n,"item":i,"x":0.1,"y":0.1,"w":0.5,"h":0.15}  — any subset, fractions of the cut
+{"op":"add","cut":n,"type":"speech","text":"...","x":0.1,"y":0.05,"w":0.6,"h":0.15}
+{"op":"delete","cut":n,"item":i}
+{"op":"relayout","cut":n}  — re-arrange all balloons of the cut automatically (avoid faces)
+{"op":"image","cut":n,"request":"Korean instruction"}  — change the PICTURE itself (face, pose, clothes, background, objects). Only when the user clearly asks to change the drawing. This costs one image.
+{"op":"go","cut":n}  — scroll to that cut
+Rules:
+- "이 컷"/"여기"/no cut number means the active cut. "07번 컷", "컷7", "7컷" mean cut 7.
+- Bigger font ≈ size×1.25, smaller ≈ size×0.8. Keep balloons inside 0-1. Move "위로"/"아래로" by about 0.08.
+- Colors: 빨간 #e53935, 파란 #1e63d6, 노란 #ffd400, 검은 #111111, 흰 #ffffff, 분홍 #ff6fa5, 초록 #1db954, 주황 #ff8a00, 보라 #7e57c2.
+- If the request is unclear or the item cannot be found, return no actions and ask a short question in "reply".
+Answer JSON only: {"reply":"short friendly Korean sentence about what you did (use 해요체)","actions":[...]}`;
+  // Claude는 user → assistant 차례를 지켜야 해요: 앞의 assistant는 빼고, 같은 차례가 이어지면 합쳐요
+  const past: { role: 'user' | 'assistant'; content: string }[] = [];
+  for (const h of history.slice(-6)) {
+    if (!past.length && h.role !== 'user') continue;
+    const last = past[past.length - 1];
+    if (last && last.role === h.role) last.content += '\n' + h.text.slice(0, 600);
+    else past.push({ role: h.role, content: h.text.slice(0, 600) });
+  }
+  if (past.length && past[past.length - 1].role === 'user') past.push({ role: 'assistant', content: '(알겠어요)' });
+  const msgs = [
+    ...past,
+    { role: 'user' as const, content: `STATE:\n${JSON.stringify(state).slice(0, 24000)}\n\nREQUEST: ${message.slice(0, 800)}` },
+  ];
+  const r = await fetch(`${process.env.ANTHROPIC_BASE_URL || 'https://api.anthropic.com'}/v1/messages`, {
+    method: 'POST',
+    headers: { 'x-api-key': env.anthropicKey, 'anthropic-version': '2023-06-01', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: env.claudeModelPrompt, max_tokens: 1500, system, messages: msgs }),
+  });
+  if (r.status === 429) throw new AiError('rate_limited', 'AI 요청이 몰려서 잠시 막혔어요 · 1분쯤 뒤에 다시 해 주세요', 429);
+  if (r.status === 529 || r.status === 503) throw new AiError('busy', 'AI가 잠시 붐벼요 · 조금 뒤에 다시 해 주세요', 503);
+  if (!r.ok) throw new AiError('upstream_error', `Claude ${r.status}: ${(await r.text()).slice(0, 200)}`);
+  const j = await r.json();
+  const text = (j.content || []).filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('');
+  return { model: env.claudeModelPrompt, data: pickJson(text), inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
+}
+
 /** 그림 점검 AI — 컷 그림을 등장인물 그림 · 이번 화 설정과 비교해 틀린 곳을 찾아요 (그린 뒤 자동 점검) */
 export async function claudeCheck(imgs: { mime: string; data: string }[], brief: string) {
   if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);

@@ -103,6 +103,14 @@ figure[data-stuview]{cursor:zoom-in}
 .eplook{display:flex;align-items:center;gap:6px;justify-content:center;font-size:12px}.eplook img{width:30px;height:38px;object-fit:cover;border-radius:5px;border:2px solid var(--acc,#1db954);cursor:zoom-in}.eplook small{font-weight:700;color:var(--acc,#1db954)}.eplook button{border:0;background:none;cursor:pointer;color:var(--muted);display:flex}
 .qk-mine{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:1.5px dashed var(--acc,#1db954);border-radius:10px;background:rgba(29,185,84,.06);color:inherit;font:inherit;text-align:left;cursor:pointer}.qk-mine svg{color:var(--acc,#1db954);flex:none}.qk-mine span{display:flex;flex-direction:column;gap:1px;min-width:0}.qk-mine b{font-size:13.5px}.qk-mine small{font-size:11.5px;color:var(--muted)}.qk-mine:hover{background:rgba(29,185,84,.12)}
 .qk-tip{margin:0 0 6px;font-size:11.5px;color:var(--muted);line-height:1.45}
+.aichat-fab{position:fixed;right:calc(var(--rcw,0px) + 18px);bottom:96px;z-index:900;height:46px;padding:0 18px 0 14px;border-radius:999px;border:0;background:var(--accent,#1db954);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}.aichat-fab svg{width:18px;height:18px}.aichat-fab[hidden]{display:none}body:has(#ed:not([hidden])) .aichat-fab,body:has(#ed:not([hidden])) .aichat,body:has(#home:not([hidden])) .aichat-fab,body:has(#home:not([hidden])) .aichat,body.reader .aichat-fab,body:has(.modal:not([hidden])) .aichat-fab{display:none}
+.aichat{position:fixed;right:calc(var(--rcw,0px) + 18px);bottom:96px;z-index:901;width:380px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 140px);background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}.aichat[hidden]{display:none}
+.aichat header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#ddd);font-weight:800}.aichat header small{font-weight:500;color:var(--mut,#888);font-size:12px}.aichat header button{margin-left:auto;border:0;background:none;cursor:pointer;color:inherit;padding:4px}
+.aichat .log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
+.aichat .m{max-width:86%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:keep-all}.aichat .m.u{align-self:flex-end;background:var(--accent,#1db954);color:#fff;border-bottom-right-radius:4px}.aichat .m.a{align-self:flex-start;background:var(--soft,#f1f1f1);border-bottom-left-radius:4px}.aichat .m.a small{display:block;color:var(--mut,#888);font-size:12px;margin-top:4px}
+.aichat .hint{color:var(--mut,#888);font-size:13px;line-height:1.6}.aichat .hint b{color:inherit}.aichat .ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.aichat .ex button{border:1px solid var(--line,#ddd);background:none;color:inherit;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.aichat form{display:flex;gap:8px;padding:10px;border-top:1px solid var(--line,#ddd)}.aichat textarea{flex:1;resize:none;height:44px;border:1px solid var(--line,#ddd);border-radius:12px;padding:10px 12px;font:inherit;font-size:14px;background:transparent;color:inherit}.aichat form button{border:0;border-radius:12px;background:var(--accent,#1db954);color:#fff;font-weight:800;padding:0 16px;cursor:pointer}.aichat form button:disabled{opacity:.5;cursor:default}
+@media (max-width:980px){.aichat-fab{right:14px;bottom:84px}.aichat{right:8px;left:8px;width:auto;bottom:76px;height:60vh}}
 </style></head><body>
 <title>바로웹툰 v2</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -7002,6 +7010,54 @@ function parseScript(txt){
  });
  return{rows,bad};
 }
+
+/* ───────── 채팅으로 고치기 — 말로 말풍선 · 글자 · 그림을 고쳐요 (글 AI: Sonnet · 테스트 기간엔 횟수 안 줄어요) */
+const CHAT={log:[],busy:false};
+const CHAT_T=new Set(['speech','thought','shout','whisper','narration','caption','text','sfx']);
+function chatState(){const e=ep();if(!e)return null;const ac=activeCut&&cutById(activeCut);const r2=v=>Math.round((+v||0)*100)/100;
+ return{active:ac?e.cuts.indexOf(ac)+1:null,cuts:e.cuts.map((c,k)=>{const d=dims(c);return{n:k+1,hasImage:!!(c.sb&&c.sb.img)||c.kind==='img',w:d.W0,h:d.H0,items:(c.items||[]).map((it,i)=>CHAT_T.has(it.type)?{i,type:it.type,shape:it.shape||'',text:String(it.text||'').slice(0,80),x:r2(it.x),y:r2(it.y),w:r2(it.w),h:r2(it.h),size:Math.round(it.size||0),color:it.color,fill:it.fill,stroke:it.stroke}:null).filter(Boolean)};})};}
+function chatRender(){const L=$('#aiChatLog');if(!L)return;
+ L.innerHTML=CHAT.log.length?CHAT.log.map(m=>`<div class="m ${m.role==='user'?'u':'a'}">${esc(m.text)}${m.note?`<small>${esc(m.note)}</small>`:''}</div>`).join(''):`<div class="hint"><b>말로 고쳐 보세요.</b> 지금 보고 있는 컷이나 번호로 말하면 돼요.<br>말풍선 · 글자 고치기는 그림 장수를 쓰지 않아요. 그림 자체를 바꾸는 요청만 그림 1장을 써요.<div class="ex">${['이 컷 말풍선 글씨 더 크게','07번 컷 효과음을 빨간색으로','엄마 말풍선을 오른쪽 위로','이 컷 말풍선 정리해 줘','07번 컷 엄마 표정을 놀란 얼굴로'].map(t=>`<button type="button" data-chatex="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`;
+ if(CHAT.busy)L.insertAdjacentHTML('beforeend','<div class="m a">생각하는 중…</div>');L.scrollTop=L.scrollHeight;}
+function chatOpen(on){const P=$('#aiChat'),F=$('#aiChatFab');if(!P)return;P.hidden=!on;F.hidden=on;if(on){chatRender();setTimeout(()=>$('#aiChatIn')&&$('#aiChatIn').focus(),50);}}
+function chatPlace(){const rc=document.getElementById('rcol');const w=rc&&getComputedStyle(rc).display!=='none'&&getComputedStyle(rc).display!=='contents'?rc.getBoundingClientRect().width:0;document.documentElement.style.setProperty('--rcw',w+'px');}
+async function chatApply(acts){const e=ep();if(!e)return[];const done=[],imgs=[],cutOf=n=>e.cuts[(+n||0)-1];const n01=v=>clamp(+v,0,1),col=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||''))?String(v):null;
+ let goto=null,relay=[];
+ const plan=acts.filter(a=>a&&cutOf(a.cut));if(!plan.length)return done;
+ const edits=plan.filter(a=>['text','style','move','add','delete'].includes(a.op));
+ if(edits.length)mutate(()=>{const del=[];for(const a of edits){const c=cutOf(a.cut),it=a.item!=null?(c.items||[])[+a.item]:null;
+  if(a.op==='add'){const ty=CHAT_T.has(a.type)?a.type:'speech';const n=newItem(ty,(c.items||[]).length);if(a.text!=null)n.text=String(a.text).slice(0,200);for(const q of['x','y','w','h'])if(a[q]!=null)n[q]=n01(a[q]);n.x=Math.min(n.x,1-n.w);n.y=Math.min(n.y,1-n.h);if(n.tail&&n.tail.on){n.tail.x=n.x+n.w*.6;n.tail.y=Math.min(1,n.y+n.h+.08);}c.items.push(n);done.push(`${pad(a.cut,2)}번 컷에 ${ty==='sfx'?'효과음':'글'} 추가`);baseCache.delete(c.id);sigs.delete(c.id);continue;}
+  if(!it||!CHAT_T.has(it.type))continue;
+  if(a.op==='text'&&a.text!=null){it.text=String(a.text).slice(0,200);done.push(`${pad(a.cut,2)}번 컷 글 바꿈`);}
+  else if(a.op==='style'){if(a.size)it.size=clamp(Math.round(+a.size),8,200);const C=col(a.color),Fl=a.fill==='none'?'none':col(a.fill),St=a.stroke==='none'?'none':col(a.stroke);if(C)it.color=C;if(Fl)it.fill=Fl;if(St)it.stroke=St;if(a.shape&&BSH[a.shape]&&it.type!=='sfx'){const v=BSH[a.shape];it.shape=v.shape||a.shape;}done.push(`${pad(a.cut,2)}번 컷 모양 · 색 바꿈`);}
+  else if(a.op==='move'){const ow=it.w,oh=it.h,ox=it.x,oy=it.y;for(const q of['x','y','w','h'])if(a[q]!=null)it[q]=n01(a[q]);it.w=Math.max(.04,it.w);it.h=Math.max(.03,it.h);it.x=clamp(it.x,0,1-it.w);it.y=clamp(it.y,0,1-it.h);if(it.tail&&it.tail.x!=null){it.tail.x=clamp(it.tail.x+(it.x-ox)+(it.w-ow)/2,0,1);it.tail.y=clamp(it.tail.y+(it.y-oy)+(it.h-oh)/2,0,1);}done.push(`${pad(a.cut,2)}번 컷 자리 · 크기 바꿈`);}
+  else if(a.op==='delete'){del.push([c,it]);done.push(`${pad(a.cut,2)}번 컷에서 하나 지움`);}
+  baseCache.delete(c.id);sigs.delete(c.id);}
+  for(const [c,it] of del)c.items=c.items.filter(x=>x!==it);});
+ for(const a of plan){if(a.op==='relayout')relay.push(cutOf(a.cut));else if(a.op==='image'&&String(a.request||'').trim())imgs.push(a);else if(a.op==='go')goto=cutOf(a.cut);}
+ for(const c of relay){try{await balFix(c);done.push(`${pad(e.cuts.indexOf(c)+1,2)}번 컷 말풍선 정리`);}catch(_){}}
+ for(const a of imgs){const c=cutOf(a.cut);if(!(c.sb&&c.sb.img)){done.push(`${pad(a.cut,2)}번 컷은 아직 그림이 없어서 그림 고치기는 건너뛰었어요`);continue;}
+  const ok=await confirmBox({title:`${pad(a.cut,2)}번 컷 그림을 고칠까요?`,body:`「${esc(a.request)}」\n그림 1장을 써요.`,ok:'그림 고치기',danger:false});
+  if(ok){goto=c;await cutFix(c,String(a.request));done.push(`${pad(a.cut,2)}번 컷 그림 고침`);}else done.push(`${pad(a.cut,2)}번 컷 그림 고치기는 취소했어요`);}
+ const g=goto||(edits[0]&&cutOf(edits[0].cut));if(g){setActive(g.id,null);const el=cardEls.get(g.id);if(el&&goto)el.scrollIntoView({behavior:'smooth',block:'center'});}
+ return done;}
+async function chatSend(text){text=String(text||'').trim();if(!text||CHAT.busy)return;if(!ep()){toast('먼저 회차를 열어 주세요');return;}
+ CHAT.log.push({role:'user',text});CHAT.busy=true;chatRender();const btn=$('#aiChatGo');if(btn)btn.disabled=true;
+ try{const hist=CHAT.log.slice(-7,-1).map(m=>({role:m.role,text:m.text}));const st=chatState();const ac=activeCut&&cutById(activeCut);
+  const res=window.__WB&&__WB.chat?await __WB.chat(text,st,hist,ac?ep().cuts.indexOf(ac)+1:0):window.MOCK_CHAT?await window.MOCK_CHAT(text,st):{error:'채팅 고치기는 로그인한 바로웹툰(webtoon.iux.kr)에서 쓸 수 있어요'};
+  CHAT.busy=false;
+  if(!res||res.error){CHAT.log.push({role:'assistant',text:(res&&res.error)||'AI가 답하지 못했어요'});}
+  else{const done=[...new Set(await chatApply(res.actions||[]))];CHAT.log.push({role:'assistant',text:res.reply||(done.length?'고쳤어요.':'무엇을 고칠지 조금만 더 자세히 알려 주세요.'),note:done.length?done.join(' · ')+(done.some(x=>x.includes('바꿈')||x.includes('추가')||x.includes('지움'))?' · 되돌리기(Ctrl+Z)로 취소할 수 있어요':''):''});}
+ }catch(err){CHAT.busy=false;CHAT.log.push({role:'assistant',text:'고치는 중에 문제가 생겼어요 · 다시 해 주세요'});}
+ finally{CHAT.busy=false;if(btn)btn.disabled=false;chatRender();}}
+function chatInit(){if($('#aiChatFab'))return;
+ document.body.insertAdjacentHTML('beforeend',`<button class="aichat-fab" id="aiChatFab" type="button" title="말로 말풍선 · 글자 · 그림 고치기">${ic('msg',18)}<span>AI 채팅</span></button><section class="aichat" id="aiChat" hidden role="dialog" aria-label="AI 채팅으로 고치기"><header>${ic('msg',16)}AI 채팅으로 고치기 <small>말풍선 · 글자는 무료</small><button type="button" id="aiChatX" aria-label="닫기">✕</button></header><div class="log" id="aiChatLog"></div><form id="aiChatF"><textarea id="aiChatIn" placeholder="예) 이 컷 말풍선 글씨 더 크게" aria-label="고칠 내용"></textarea><button id="aiChatGo" type="submit">보내기</button></form></section>`);
+ $('#aiChatFab').onclick=()=>chatOpen(true);$('#aiChatX').onclick=()=>chatOpen(false);
+ $('#aiChatF').onsubmit=ev=>{ev.preventDefault();const t=$('#aiChatIn');const v=t.value;t.value='';chatSend(v);};
+ $('#aiChatIn').addEventListener('keydown',ev=>{ev.stopPropagation();if(ev.key==='Enter'&&!ev.shiftKey&&!ev.isComposing){ev.preventDefault();$('#aiChatF').requestSubmit();}});
+ $('#aiChatLog').addEventListener('click',ev=>{const b=ev.target.closest('[data-chatex]');if(b){$('#aiChatIn').value=b.dataset.chatex;$('#aiChatIn').focus();}});
+ chatPlace();addEventListener('resize',chatPlace);}
+setTimeout(chatInit,0);
 function cutNo(c){const m=[...(c.name||'').matchAll(/c(\d+)/gi)];return m.length?+m[m.length-1][1]:null;}
 function cutForNum(e,n){return SC.mode==='name'?(e.cuts.find(c=>cutNo(c)===n)||e.cuts.find(c=>c.sb&&+c.sb.no===n)):e.cuts[n-1];}
 function placeRows(c,rows){
