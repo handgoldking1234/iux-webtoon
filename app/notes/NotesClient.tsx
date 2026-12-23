@@ -270,17 +270,13 @@ export default function NotesClient() {
         <main className="nt-main">
           {mode === 'local' && <p className="nt-info">로그인하지 않아 이 브라우저에만 저장돼요. <a href="/login?next=/notes">로그인</a>하면 휴대폰과 PC에서 같은 노트를 보고, AI 추천도 쓸 수 있어요.</p>}
 
-          <section className="nt-card nt-new" aria-labelledby="ntNew">
-            <h2 id="ntNew">새 아이디어{curCat && <small> · 「{curCat}」에 담겨요</small>}</h2>
+          <section className="nt-new" aria-label="새 아이디어">
             <div className="nt-newbox">
-              <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2} placeholder="떠오른 이야기나 주제 · 장르를 한두 줄 적어 보세요.  예) 강아지와 AI로 생각을 주고받게 된 날, 강아지가 술주정을 한다" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addLine(); }} aria-label="새 아이디어" />
-              <div className="nt-newbar">
-                <small>AI 추천 — 적은 내용으로 아이디어 10개 · 글 AI 1회</small>
-                <span className="nt-sp" />
-                <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="적은 내용(주제 · 장르)으로 아이디어 10개를 추천받아요 · 글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천'}</button>
-                <button className="nt-btn pri" onClick={addLine} disabled={!line.trim()} title="이대로 노트에 담아요 (Ctrl+Enter)">담기</button>
-              </div>
+              <textarea value={line} ref={(t) => { if (t) { t.style.height = 'auto'; t.style.height = (line ? Math.min(t.scrollHeight, 160) : 38) + 'px'; } }} onChange={(e) => setLine(e.target.value)} rows={1} placeholder={curCat ? `새 아이디어 — 「${curCat}」에 담겨요` : '새 아이디어 — 떠오른 이야기나 주제 · 장르를 한두 줄 적어 보세요'} onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addLine(); }} aria-label="새 아이디어" />
+              <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="적은 내용(주제 · 장르)으로 아이디어 10개를 추천받아요 · 글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천'}</button>
+              <button className="nt-btn pri" onClick={addLine} disabled={!line.trim()} title="이대로 노트에 담아요 (Ctrl+Enter)">담기</button>
             </div>
+            <small className="nt-newhint">AI 추천 — 적은 내용으로 아이디어 10개 · 글 AI 1회</small>
           </section>
 
           {recs.length > 0 && (
@@ -421,7 +417,6 @@ function Editor({ it, cats, modal, saving, onClose, onPatch, onRemove, onAddCat,
         <select className="nt-edcat" value={it.grp} onChange={(e) => pickCat(e.target.value)} aria-label="카테고리">
           <option value="">카테고리 없음</option>{cats.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}<option value="__new">+ 새 카테고리</option>
         </select>
-        <button className="nt-ib" onClick={onRemove} title="지우기" aria-label="지우기"><Ic n="trash" size={17} /></button>
         {modal && <button className="nt-ib" onClick={onClose} disabled={busy} title="닫기" aria-label="닫기"><Ic n="x" size={18} /></button>}
       </div>
       <div className="nt-edbody">
@@ -465,7 +460,8 @@ function Editor({ it, cats, modal, saving, onClose, onPatch, onRemove, onAddCat,
         </details>
       </div>
       <div className="nt-sf">
-        <small>{b.made ? '이미 웹툰으로 만든 아이디어예요 · 다시 누르면 새 작품이 하나 더 생겨요' : '새 작품이 생기고 제목 · 인물 · 스토리가 채워진 채 「화 만들기」가 열려요'}</small>
+        <small>{b.made ? '이미 웹툰으로 만든 아이디어예요 · 다시 누르면 새 작품이 하나 더 생겨요' : '새 작품이 생기고 제목 · 인물 · 스토리가 채워진 채 「제작」 화면이 열려요'}</small>
+        <button className="nt-ib del" onClick={onRemove} title="이 아이디어 지우기" aria-label="이 아이디어 지우기"><Ic n="trash" size={17} /></button>
         <button className="nt-btn pri big" onClick={toWebtoon} disabled={busy || !((b.line || '').trim() || (b.story || '').trim())}>이 아이디어로 웹툰 만들기</button>
       </div>
     </div>
