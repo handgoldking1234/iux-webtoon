@@ -422,6 +422,30 @@
     document.head.appendChild(st);
   }
 
+  /* 내 연재 정보 — 예전에 올린 회차도 '연재함'으로 알아보고, 연재관에 남은 옛 이름을 찾을 때 써요 */
+  var MINE = null;
+  function pubSync() {
+    if (guest || !cloud) return;
+    api(READ_API + 'mine').then(function (cfg) {
+      MINE = cfg; var wid = (typeof WID !== 'undefined' && WID) || ''; if (!wid || typeof pubMap !== 'function') return;
+      var M = pubMap(), ch = false;
+      (cfg.series || []).filter(function (s) { return s.project === wid; }).forEach(function (s) {
+        (s.eps || []).forEach(function (x) { var e = (S.episodes || []).filter(function (q) { return q.kind !== 'cover' && q.num === x.no; })[0]; if (e && !M[e.id]) { M[e.id] = { sid: s.id, no: x.no, at: 0, sig: pubSig(e) }; ch = true; } });
+      });
+      if (ch) { try { save(); } catch (_) {} }
+    }).catch(function () {});
+  }
+  document.addEventListener('DOMContentLoaded', function () { setTimeout(pubSync, 4000); });
+  /** 연재관의 작품 제목 · 소개 · 회차 제목에 옛 이름이 남아 있으면 알려 줄 문장 */
+  window.pubNameLeft = function (old) {
+    try { var wid = (typeof WID !== 'undefined' && WID) || ''; var hit = [];
+      ((MINE && MINE.series) || []).filter(function (s) { return !s.project || s.project === wid; }).forEach(function (s) {
+        var w = []; if ((s.title || '').indexOf(old) >= 0) w.push('작품 제목'); if ((s.desc || '').indexOf(old) >= 0) w.push('작품 소개'); if ((s.eps || []).some(function (x) { return (x.title || '').indexOf(old) >= 0 || (x.note || '').indexOf(old) >= 0; })) w.push('회차 제목 · 작가의 말');
+        if (w.length) hit.push('「' + escH(s.title) + '」의 ' + w.join(' · ')); });
+      return hit.length ? '· 연재관의 ' + hit.join(', ') + '에도 「' + escH(old) + '」가 남아 있어요. 연재관 › 내 작품 › 고치기에서 바꿔 주세요.' : '';
+    } catch (_) { return ''; }
+  };
+
   function publish() {
     var e = null; try { e = ep(); } catch (_) {}
     if (guest) { if (typeof confirmBox === 'function') confirmBox({ title: '연재는 회원만 할 수 있어요', body: '무료로 가입하면 이 회차를 연재관에 바로 올릴 수 있어요. 지금까지 만든 작품은 그대로 이어져요.', ok: '가입 · 로그인', danger: false }).then(function (y) { if (y) location.href = '/login?next=/studio'; }); return; }
@@ -448,6 +472,9 @@
       art: { sq: null, vt: null, ep: null }, agree: [false, false, false],
       rep: 0, recover: false,
     };
+    /* 이미 연재한 회차를 고친 뒤라면 — 그 작품 · 그 회차를 「바꿔 올리기」로 미리 골라 둬요 */
+    try { var pb = (typeof pubMap === 'function' ? pubMap() : {})[e.id]; var ps = pb && series.filter(function (s) { return s.id === pb.sid; })[0]; var pe = ps && (ps.eps || []).filter(function (x) { return x.no === pb.no; })[0];
+      if (pe) { F.target = ps.id; if (typeof pubStale === 'function' && pubStale(e)) { F.rep = pe.no; F.epTitle = pe.title || F.epTitle; F.note = pe.note || ''; } } } catch (_) {}
     var tried = false;
     var m = document.createElement('div'); m.className = 'modal'; m.id = 'mPub';
     document.body.appendChild(m);
@@ -800,6 +827,7 @@
       } });
     }).then(function (j) {
       try { progEnd(); } catch (_) {}
+      try { if (typeof pubSet === 'function' && j && j.seriesId) pubSet(e, j.seriesId, j.no); } catch (_) {}
       var msg = form.rep ? form.rep + '화 그림을 다시 올렸어요' : form.when === 'later' ? '예약해 두었어요' : '연재관에 올라갔어요';
       if (typeof confirmBox === 'function') confirmBox({ title: msg, body: (form.apply ? '요일연재 검토를 신청했어요. 그동안은 자유연재로 보여요. ' : '') + '다음 회차도 「연재하기」를 누르면 이어서 올라가요.', ok: '올린 회차 보기', danger: false, cancel: '닫기' }).then(function (y) { if (y) window.open(j.url, '_blank'); });
       else say(msg);

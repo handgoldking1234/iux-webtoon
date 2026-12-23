@@ -258,10 +258,18 @@ function OnePick({ label, relabel, file, setFile, hint }: { label: string; relab
   );
 }
 
+/** 편집기에서 연재 뒤에 고친 회차인지 — 편집기가 이 브라우저에 남겨 둔 표시를 읽어요 (같은 기기에서만 알 수 있어요) */
+function useStale(seriesId: string, no: number) {
+  const [v, setV] = useState(false);
+  useEffect(() => { try { const m = JSON.parse(localStorage.getItem('wcs-pubstale') || '{}'); setV(Array.isArray(m[seriesId]) && m[seriesId].includes(no)); } catch { /* 표시가 없으면 그냥 넘어가요 */ } }, [seriesId, no]);
+  return v;
+}
+
 /** 회차 고치기 — 제목 · 작가의 말 · 공개 시점 · 썸네일 · 원고 그림 다시 올리기 */
 function EpEdit({ seriesId, e, nos, onClose }: { seriesId: string; e: E; nos: number[]; onClose: () => void }) {
   const router = useRouter();
   const was = Date.parse(e.publishAt) > Date.now();
+  const stale = useStale(seriesId, e.no);
   const [title, setTitle] = useState(e.title), [note, setNote] = useState(e.authorNote), [later, setLater] = useState(was), [at, setAt] = useState(localDT(e.publishAt));
   const [files, setFiles] = useState<File[]>([]), [thumb, setThumb] = useState<File | null>(null), [busy, setBusy] = useState('');
   const sorted = nos.slice().sort((a, b) => a - b), [pos, setPos] = useState(sorted.indexOf(e.no) + 1);
@@ -309,6 +317,7 @@ function EpEdit({ seriesId, e, nos, onClose }: { seriesId: string; e: E; nos: nu
       <h3>회차 썸네일</h3>
       <OnePick label="PC 파일 올리기" relabel="다른 파일 고르기" file={thumb} setFile={setThumb} hint="회차 목록에 보이는 작은 그림 (404×180) · 안 고르면 지금 것 그대로" />
       <h3>원고 그림 다시 올리기</h3>
+      {stale && <p className={k('stalenote')}>편집기에서 이 회차를 고친 내용이 아직 여기에 올라오지 않았어요. <a href="/studio">편집기</a>에서 이 회차를 열고 「고친 내용 다시 올리기」를 누르면 바로 바뀌어요.</p>}
       <p className={k('muted')} style={{ fontSize: 13 }}>그림을 고르면 이 회차의 원고가 통째로 새 그림으로 바뀌어요. 조회수 · 별점 · 댓글은 그대로 남아요. 안 고르면 원고는 그대로예요.</p>
       <CutPick files={files} setFiles={setFiles} busy={!!busy} label="새 원고 그림 고르기" />
     </Sheet>
@@ -319,9 +328,10 @@ function EpEdit({ seriesId, e, nos, onClose }: { seriesId: string; e: E; nos: nu
 export function EpTools({ seriesId, e, nos }: { seriesId: string; e: E; nos: number[] }) {
   const router = useRouter();
   const [edit, setEdit] = useState(false), [busy, setBusy] = useState(false);
+  const stale = useStale(seriesId, e.no);
   return (
     <span className={k('eptools')}>
-      <button type="button" aria-label={`${e.no}화 고치기`} title="고치기 · 예약 · 그림 다시 올리기" onClick={() => setEdit(true)}><Ic n="pen" /></button>
+      <button type="button" className={stale ? k('stale') : undefined} aria-label={`${e.no}화 고치기${stale ? ' · 편집기에서 고친 내용이 있어요' : ''}`} title={stale ? '편집기에서 고친 내용이 아직 올라오지 않았어요 · 눌러서 확인' : '고치기 · 예약 · 그림 다시 올리기'} onClick={() => setEdit(true)}><Ic n="pen" /></button>
       <button type="button" aria-label={`${e.no}화 삭제`} title="휴지통으로 · 30일 안에 되살릴 수 있어요" disabled={busy} onClick={async () => {
         if (!window.confirm(`${e.no}화를 휴지통에 넣을까요?\n뒤 회차 번호가 한 칸씩 당겨져요. 30일 안에는 「연재 올리기 › 휴지통」에서 되살릴 수 있어요(맨 뒤 회차로 들어가요).`)) return;
         setBusy(true); const j = await call(`series/${seriesId}`, { trash: { on: true, epNo: e.no } }, 'PATCH'); setBusy(false);

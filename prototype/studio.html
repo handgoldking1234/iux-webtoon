@@ -1313,7 +1313,7 @@ body.reader .srail{display:none!important}
 .tgr{justify-content:flex-end}
 body.rail-on .mbsep{display:none}
 body.rail-on .tbmi.railx{display:none}
-.sbout{flex:none;gap:5px}
+.sbout{flex:none;gap:5px}.sbout.stale{border-color:#f59e0b;color:#b45309;position:relative}.sbout.stale::after{content:'';position:absolute;top:-3px;right:-3px;width:8px;height:8px;border-radius:50%;background:#f59e0b}
 .tbsep{height:1px;background:var(--line);margin:4px 8px}
 .exsheet{width:min(620px,100%);padding:22px 24px 18px}
 .exsheet h3{margin:0 0 4px}
@@ -3624,6 +3624,64 @@ function sbOwnLoc(c){const cs=c.sb.cast;if(cs&&'loc' in cs)return cs.loc?stLocs(
 /* 인물을 글에서 찾는 이름들 — 지금 이름 · 콘티에서 부르는 다른 이름(aka) · 세 글자 이름이면 성을 뺀 이름(강하준 → 하준) */
 function chNames(ch){const n=(ch.name||'').trim(),o=[n,...(ch.aka||[])];if(/^[가-힣]{3}$/.test(n))o.push(n.slice(1));return [...new Set(o.map(x=>(x||'').trim()).filter(x=>x.length>=2||x===n))].filter(Boolean);}
 const chIn=(ch,t)=>chNames(ch).some(n=>t.includes(n));
+/* ── 이름 한 번에 바꾸기 — 인물 이름은 스토리 · 콘티 · 말풍선에 글자로 따로 적혀 있어서, 인물 목록에서 고치면 나머지도 같이 바꿀지 물어봐요 ── */
+const NS_SKIP=/^(id|img|blob|k|key|src|url|font|color|fill|stroke|type|kind|shape|fit|aiModel|layout|anchor|cands|looks|chars|loc|ez|refs|sheet|lib|pubs|at|no|num|_.*)$/;
+const NS_PT=[['은','는'],['이','가'],['을','를'],['과','와'],['아','야'],['으로','로'],['이랑','랑']];
+function nsBat(s){const c=(s||'').charCodeAt((s||'').length-1);return c>=0xAC00&&c<=0xD7A3?(c-0xAC00)%28:null;}/* 0 받침 없음 · 8 ㄹ받침 · null 한글 아님 */
+function nsRep(s,a,b){if(!s||s.indexOf(a)<0)return s;const ba=nsBat(a),bb=nsBat(b),fix=ba!=null&&bb!=null&&(!ba)!==(!bb)||ba!=null&&bb!=null&&(ba===8)!==(bb===8);
+ const re=new RegExp(a.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:(으로|이랑|은|는|이|가|을|를|과|와|아|야|로|랑)(?![가-힣]))?','g');
+ return s.replace(re,(m,p)=>{if(!p||!fix)return b+(p||'');const pr=NS_PT.find(x=>x.includes(p));if(!pr)return b+p;if(pr[0]==='으로')return b+(bb&&bb!==8?'으로':'로');return b+(bb?pr[0]:pr[1]);});}
+function nsPairs(old,neu){const P=[[old,neu]],H=/^[가-힣]{3}$/;if(H.test(old)){const so=old.slice(1),sn=H.test(neu)&&neu[0]===old[0]?neu.slice(1):neu;if(so!==sn&&neu.indexOf(so)<0)P.push([so,sn]);}return P;}
+/** 작품 전체에서 이름을 찾아 바꿔요 · dry=true면 세기만 해요 → {plan,story,cuts,bal,etc,eps,imgCuts,total} */
+function nameSwap(old,neu,dry){
+ old=(old||'').trim();neu=(neu||'').trim();const st={plan:0,story:0,cuts:0,bal:0,etc:0,eps:0,imgCuts:0,total:0};if(!old||!neu||old===neu)return st;
+ const P=nsPairs(old,neu),rep=s=>{let r=s;for(const [a,b] of P)r=nsRep(r,a,b);return r;};
+ const str=(o,k)=>{const v=o[k];if(typeof v!=='string'||v.length>20000||/^(data|blob|https?):/.test(v))return 0;const r=rep(v);if(r===v)return 0;if(!dry)o[k]=r;return 1;};
+ const walk=o=>{let n=0;if(!o||typeof o!=='object')return 0;for(const k of Object.keys(o)){if(NS_SKIP.test(k))continue;const v=o[k];if(typeof v==='string')n+=str(o,k);else if(v&&typeof v==='object')n+=walk(v);}return n;};
+ const keys=o=>{let n=0;if(!o||typeof o!=='object'||Array.isArray(o))return 0;for(const k of Object.keys(o)){const r=rep(k);if(r!==k){n++;if(!dry){o[r]=o[k];delete o[k];}}}return n;};
+ const s=S.settings;st.plan+=walk(s.plan)+walk({a:s.sbCharList})+walk({a:s.locs})+str(s,'workTitle');
+ (s.lib||[]).forEach(x=>{if(x&&typeof x.name==='string')st.etc+=str(x,'name');});
+ for(const e of S.episodes){let h=0;const a=str(e,'title')+str(e,'syn');st.story+=a;h+=a;
+  if(e.bible){const b=keys(e.bible.wardrobe)+walk(e.bible);st.etc+=b;h+=b;}
+  if(e.keep){const b=walk({a:e.keep});st.etc+=b;h+=b;}
+  if(e.pack){h+=walk(e.pack);}
+  for(const c of e.cuts||[]){let cb=0;for(const it of c.items||[]){const b=walk(it);if(b){st.bal++;cb++;}}
+   const o={...c};delete o.items;let cc=0;for(const k of Object.keys(o)){if(NS_SKIP.test(k))continue;if(typeof c[k]==='string')cc+=str(c,k);else if(c[k]&&typeof c[k]==='object')cc+=walk(c[k]);}
+   if(cc)st.cuts++;if((cc||cb)&&c.sb&&c.sb.img)st.imgCuts++;h+=cc+cb;}
+  if(h)st.eps++;}
+ st.total=st.plan+st.story+st.cuts+st.bal+st.etc;return st;}
+function nsLine(st){const a=[];if(st.plan)a.push(`기획 ${st.plan}곳`);if(st.story)a.push(`스토리 ${st.story}곳`);if(st.cuts)a.push(`콘티 ${st.cuts}컷`);if(st.bal)a.push(`말풍선 ${st.bal}개`);if(st.etc)a.push(`그 밖에 ${st.etc}곳`);return a.join(' · ');}
+const nsRo=n=>{const b=nsBat(n);return b==null?'(으)로':b&&b!==8?'으로':'로';};
+let NS_OLD=null;
+/** 인물 목록에서 이름을 고친 뒤 — 다른 곳에 남은 옛 이름을 같이 바꿀지 물어요 */
+async function nameAsk(old,neu){
+ old=(old||'').trim();neu=(neu||'').trim();if(!old||!neu||old===neu||old.length<2)return;
+ if(plChars().some(c=>(c.name||'').trim()===old))return;/* 같은 이름의 다른 인물이 있으면 건드리지 않아요 */
+ const pre=nameSwap(old,neu,true);if(!pre.total)return;
+ const y=await confirmBox({title:`다른 곳의 「${old}」도 「${neu}」${nsRo(neu)} 바꿀까요?`,body:`작품 전체에서 <b>${nsLine(pre)}</b>에 「${esc(old)}」 이름이 적혀 있어요.<br>같이 바꾸지 않으면 그 컷에서는 이 인물을 못 알아봐서, 그림을 다시 그릴 때 캐릭터 시트가 적용되지 않아요.`,ok:'전체 바꾸기',cancel:'인물 목록만',danger:false});
+ if(!y)return;
+ const back={ep:JSON.stringify(S.episodes),st:JSON.stringify({plan:S.settings.plan,sbCharList:S.settings.sbCharList,locs:S.settings.locs,workTitle:S.settings.workTitle,lib:S.settings.lib})};
+ pushHist();const r=nameSwap(old,neu,false);S.settings.sbChars=sbCharsText(plChars());nsAfter();
+ const stale=typeof pubStaleList==='function'?pubStaleList():[],left=typeof pubNameLeft==='function'?pubNameLeft(old):'';
+ const more=[r.imgCuts?`· 그림이 있는 컷 ${r.imgCuts}개 — 그림 안에 이름 글자가 그려져 있다면 그 컷만 「그림 고치기」로 바꿔 주세요 (자동으로 다시 그리지 않아요).`:'',stale.length?`· 이미 연재한 ${stale.map(e=>e.num+'화').join(' · ')} — 연재관에는 예전 그림이 그대로예요. 「연재하기」에서 다시 올려 주세요.`:'',left].filter(Boolean).join('<br>');
+ const un=await confirmBox({title:`「${neu}」${nsRo(neu)} 바꿨어요`,body:`바꾼 곳: <b>${nsLine(r)}</b>${more?'<br><br>'+more:''}`,ok:'되돌리기',cancel:'확인',danger:false});
+ if(un){restore(back.ep);Object.assign(S.settings,JSON.parse(back.st));const c=plChars().find(x=>(x.name||'').trim()===neu);if(c)c.name=old;S.settings.sbChars=sbCharsText(plChars());nsAfter();toast('이름을 원래대로 돌렸어요');}
+}
+function nsAfter(){try{baseCache.clear&&baseCache.clear();}catch(_){}try{sigs.clear&&sigs.clear();}catch(_){}renderAll();save();try{if($('#mPlan')&&!$('#mPlan').hidden||$('#mWork')&&!$('#mWork').hidden)planRender();}catch(_){}try{const w=$('#wTitle');if(w)w.value=S.settings.workTitle||'';}catch(_){}}
+document.addEventListener('focusin',ev=>{const t=ev.target;if(t&&t.matches&&t.matches('[data-plc][data-f="name"]'))NS_OLD={i:t.dataset.plc,v:t.value};});
+document.addEventListener('change',ev=>{const t=ev.target;if(!t||!t.matches||!t.matches('[data-plc][data-f="name"]')||!NS_OLD||NS_OLD.i!==t.dataset.plc)return;const o=NS_OLD.v,n=t.value;NS_OLD={i:t.dataset.plc,v:n};setTimeout(()=>nameAsk(o,n),0);});
+/* ── 연재한 뒤 고친 회차 알리기 — 연재관은 올린 순간의 그림이라, 편집기에서 고치면 다시 올려야 바뀌어요 ── */
+const PUB_DROP=new Set(['check','hist','cands','scene','notes','prompt','pScene','pAi','rv','rvNote','ok','aiModel','cast','dir','rx']);
+function pubSig(e){let s='';try{s=JSON.stringify((e.cuts||[]).map(c=>{const o={...c};if(c.sb){o.sb={};for(const k of Object.keys(c.sb))if(!PUB_DROP.has(k))o.sb[k]=c.sb[k];}return o;}));}catch(_){}let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return (h>>>0).toString(36)+'.'+s.length;}
+function pubMap(){return S.settings.pubs=S.settings.pubs||{};}
+function pubSet(e,sid,no){if(!e)return;pubMap()[e.id]={sid,no,at:Date.now(),sig:pubSig(e)};save();pubMark();}
+function pubStale(e){const p=e&&pubMap()[e.id];return !!(p&&p.sig!==pubSig(e));}
+function pubStaleList(){return S.episodes.filter(e=>e.kind!=='cover'&&pubStale(e));}
+function pubLb(){let e=null;try{e=ep();}catch(_){}return pubStale(e)?'고친 내용 다시 올리기':'연재하기';}
+function pubTt(){let e=null;try{e=ep();}catch(_){}const p=e&&pubMap()[e.id];return pubStale(e)?`연재한 뒤에 고친 내용이 있어요 · 연재관의 ${p.no}화는 예전 그림 그대로예요. 눌러서 다시 올려 주세요`:'연재관에 이 회차 올리기';}
+let pubMarkT=0;
+function pubMark(){clearTimeout(pubMarkT);pubMarkT=setTimeout(()=>{try{const st=pubStale(ep());document.querySelectorAll('[data-act="wb-publish"]').forEach(b=>{b.classList.toggle('stale',st);b.title=pubTt();const l=b.querySelector('.lb');if(l)l.textContent=pubLb();});
+ let m={};try{m=JSON.parse(localStorage.getItem('wcs-pubstale')||'{}')||{};}catch(_){}const M=pubMap();if(!Object.keys(M).length&&!Object.keys(m).length)return;for(const id in M)delete m[M[id].sid];for(const e of pubStaleList()){const p=M[e.id];(m[p.sid]=m[p.sid]||[]).push(p.no);}localStorage.setItem('wcs-pubstale',JSON.stringify(m));}catch(_){}},500);}
 /* 이름을 바꾸면 예전 이름을 기억해 둬요 — 콘티에 예전 이름이 남아 있어도 시트가 붙게 */
 function akaSync(){let ch=false;(S.settings.sbCharList||[]).forEach(c=>{const n=(c.name||'').trim();if(c._n===undefined){c._n=n;return;}if(c._n===n)return;const old=c._n;c._n=n;if(!old||old.length<2||!n)return;
   if((c.aka||[]).includes(old))return;if(S.episodes.some(e=>e.cuts.some(x=>x.sb&&sbTxt(x).includes(old)))){c.aka=[...(c.aka||[]),old].slice(-6);ch=true;}});return ch;}
@@ -4395,7 +4453,7 @@ let CUT_DEL_OK=0,CUT_IDS=null;
 function cutWatch(){try{const now=new Map();(S.episodes||[]).forEach(e=>now.set(e.id,new Set(e.cuts.map(c=>c.id))));if(CUT_IDS&&Date.now()-CUT_DEL_OK>2500){let gone=0;CUT_IDS.forEach((set,id)=>{const n=now.get(id);if(n)set.forEach(x=>{if(!n.has(x))gone++;});});
   if(gone){toast(`컷 ${gone}개가 사라졌어요 · 지운 게 아니라면 Ctrl+Z(되돌리기)나 왼쪽 「기록」에서 되돌려 주세요`,8000);try{const L=JSON.parse(localStorage.getItem('wcs-vanish')||'[]');L.push({at:new Date().toISOString(),gone,stack:String(new Error().stack).slice(0,1500)});localStorage.setItem('wcs-vanish',JSON.stringify(L.slice(-10)));}catch(_){}console.warn('[컷 사라짐]',gone,new Error().stack);}}
  CUT_IDS=now;}catch(_){}}
-function save(){cutWatch();pkSyncSoon();if(db)saveState('저장 중…',true);clearTimeout(saveT);saveT=setTimeout(persistNow,400);}
+function save(){cutWatch();pkSyncSoon();pubMark();if(db)saveState('저장 중…',true);clearTimeout(saveT);saveT=setTimeout(persistNow,400);}
 /* 같은 작품을 다른 탭에서 고쳤을 때 — 이 탭이 옛 내용으로 덮어쓰지 않게 저장을 멈추고 새로고침을 권해요 */
 var TABG={id:Math.random().toString(36).slice(2),stale:null,ch:null};
 try{TABG.ch=new BroadcastChannel('barowebtoon-save');TABG.ch.onmessage=ev=>{const m=ev.data||{};if(m.tab===TABG.id||!m.wid||m.wid!==WID)return;TABG.stale=WID;tabStaleShow();};}catch(_){}

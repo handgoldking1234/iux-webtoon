@@ -455,6 +455,8 @@ html:has(.rd){scroll-behavior:smooth}
 .rd .r-eptools>button{width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);display:inline-flex;align-items:center;justify-content:center}
 .rd .r-eptools>button:hover{color:var(--ink);border-color:var(--ink-2)}.rd .r-eptools>button .r-ico{width:15px;height:15px}
 .rd .r-eptools .r-ovl{cursor:default}
+.rd .r-eptools>button.r-stale{position:relative;border-color:#f59e0b;color:#b45309}.rd .r-eptools>button.r-stale::after{content:'';position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;background:#f59e0b}
+.rd .r-stalenote{margin:0 0 10px;padding:10px 12px;border-radius:8px;background:#fff7e6;color:#7a4a00;font-size:13px;line-height:1.55}.rd .r-stalenote a{text-decoration:underline;font-weight:700}
 /* 관심 · 공유는 아이콘으로 오른쪽 끝에 */
 .rd .r-thead .r-acts{align-items:center}.rd .r-actr{display:flex;gap:8px;margin-left:auto}
 .rd .r-btn.r-icn{width:46px;height:46px;padding:0;border-radius:50%}.rd .r-btn.r-icn .r-ico{width:20px;height:20px}
