@@ -235,7 +235,7 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .h-se{position:absolute;right:-9px;bottom:-9px;width:18px;height:18px;border-radius:50%;background:var(--accent);border:2px solid #000;cursor:nwse-resize;touch-action:none}
 .hb:not(.sel) .h-se{display:none}
 .ht{position:absolute;z-index:5;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;border:4px solid var(--accent);box-shadow:0 0 0 1px #000;cursor:grab;touch-action:none}.ht.in{border-style:dashed;border-width:3px;animation:htin 1.2s ease-in-out 2}@keyframes htin{50%{transform:scale(1.35)}}@media(prefers-reduced-motion:reduce){.ht.in{animation:none}}
-.ins{position:relative;display:flex;justify-content:center;gap:8px;align-items:center;height:56px}
+.ins{position:relative;display:flex;justify-content:center;gap:8px;align-items:center;height:var(--gh,56px)}.ins.tight{z-index:4}.ins.tight>.btn.gapchip{opacity:0}.ins.tight:hover>.btn.gapchip,.ins.tight:focus-within>.btn.gapchip{opacity:1}.ins.tight>.btn{box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .ins>.btn{opacity:0;transition:opacity .15s}
 .ins:hover>.btn,.ins:focus-within>.btn,.ins>.btn.gapchip{opacity:1}
 @media (hover:none){.ins>.btn{opacity:.85}}
@@ -4784,7 +4784,11 @@ function makeCard(c){
 }
 /* 컷 사이 간격(690px 원고 기준) — 컷마다 따로 정한 값(gapB)이 있으면 그 값, 없으면 작품 기본값 */
 const gapOf=c=>c&&c.gapB!=null?Math.max(0,c.gapB|0):Math.max(0,S.settings.gap|0);
-function insZone(at){const d=document.createElement('div');d.className='ins';const e=ep(),up=e&&at>0&&at<e.cuts.length?e.cuts[at-1]:null,g=up?gapOf(up):0;
+/* 컷 사이는 실제 간격만큼 보여요 — 그림과 그림 사이 거리(아래 컷 이름 줄 포함)가 화면 배율로 줄인 간격과 같게 */
+function insFit(){const st=$('#strip');if(!st||st.classList.contains('list'))return;const sc=st.clientWidth/(S.settings.width||690),bar=(st.querySelector('.cut .cut-bar')||{}).offsetHeight||46;st.querySelectorAll('.ins[data-g]').forEach(d=>{const h=Math.max(8,Math.round(+d.dataset.g*sc-bar));d.style.setProperty('--gh',h+'px');d.classList.toggle('tight',h<40);});}
+let insFitT=0;const insFitSoon=()=>{cancelAnimationFrame(insFitT);insFitT=requestAnimationFrame(insFit);};
+setTimeout(()=>{const st=$('#strip');if(!st)return;new MutationObserver(insFitSoon).observe(st,{childList:true});try{new ResizeObserver(insFitSoon).observe(st);}catch(_){}insFitSoon();},0);
+function insZone(at){const d=document.createElement('div');d.className='ins';const e=ep(),up=e&&at>0&&at<e.cuts.length?e.cuts[at-1]:null,g=up?gapOf(up):0;if(up)d.dataset.g=g;
  d.innerHTML=`<button class="btn sm" data-act="ins-img" data-at="${at}">${ic('plus',14)}이미지</button><button class="btn sm" data-act="ins-blank" data-at="${at}">${ic('plus',14)}빈 컷</button>`+(up?`<button class="btn sm gapchip${g?'':' zero'}${up.gapB!=null?' own':''}" data-act="gap-edit" data-at="${at}" title="위 컷과 아래 컷 사이 간격 · 눌러서 고쳐요 (미리보기 · 이어붙이기 · 연재에 똑같이 들어가요)">${g?`↕ 간격 ${g}`:'⇅ 붙임'}</button>`:'');return d;}
 function gapPop(btn){document.querySelectorAll('.gappop').forEach(x=>x.remove());const e=ep(),at=+btn.dataset.at,c=e.cuts[at-1];if(!c)return;const z=btn.closest('.ins'),p=document.createElement('div');p.className='gappop';
  const draw=()=>{const g=gapOf(c);p.innerHTML=`<b>이 컷 사이 간격</b><div class="gp">${[[0,'붙이기'],[100,'100'],[200,'200'],[400,'400']].map(([v,l])=>`<button type="button" data-gv="${v}" class="${g===v?'on':''}">${l}</button>`).join('')}</div><div class="gr"><span>직접</span><input type="number" class="numin" min="0" max="2000" step="10" value="${g}" data-gn> px</div><label><input type="checkbox" data-gall> 이 화의 모든 컷 사이에 똑같이</label><p class="note">지금 작품 기본값은 ${Math.max(0,S.settings.gap|0)}px · 미리보기와 연재에 그대로 보여요</p>`;};
