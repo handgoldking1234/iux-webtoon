@@ -108,7 +108,7 @@ figure[data-stuview]{cursor:zoom-in}
 .aichat .m img.att{display:block;max-width:140px;max-height:140px;border-radius:8px;margin-bottom:6px}.aichat .stat{font-size:12px;color:#ff4d5e;font-weight:700;padding:6px 12px 0}.aichat .stat[hidden]{display:none}
 .aichat-fab{position:fixed;right:calc(var(--rcw,0px) + 18px);bottom:96px;z-index:900;height:46px;padding:0 18px 0 14px;border-radius:999px;border:0;background:var(--accent,#1db954);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.25);cursor:pointer}.aichat-fab{overflow:visible}.aibeta{position:absolute;top:-7px;right:-4px;padding:1px 5px;border-radius:5px;background:#7c3aed;color:#fff;font-style:normal;font-size:9px;font-weight:800;line-height:1.35;letter-spacing:.02em;box-shadow:0 0 0 2px var(--bg,#fff);pointer-events:none}.aibeta.in{position:static;box-shadow:none;margin-left:2px}.aichat-fab svg{width:18px;height:18px}.aichat-fab[hidden]{display:none}body:has(#ed:not([hidden])) .aichat-fab,body:has(#ed:not([hidden])) .aichat,body:has(#home:not([hidden])) .aichat-fab,body:has(#home:not([hidden])) .aichat,body.reader .aichat-fab,body:has(.modal:not([hidden])) .aichat-fab,body:has(.modal:not([hidden])) .aichat{display:none}
 .aichat{position:fixed;right:calc(var(--rcw,0px) + 18px);bottom:96px;z-index:901;width:380px;max-width:calc(100vw - 24px);height:520px;max-height:calc(100vh - 140px);background:var(--panel,#fff);color:var(--ink,#111);border:1px solid var(--line,#ddd);border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}.aichat[hidden]{display:none}
-.lcol{position:relative}.aichat.dock{position:absolute;inset:0;right:auto;bottom:auto;left:0;top:0;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;z-index:6}@media (min-width:981px){body:not(.lp-off):not(.ui-off) .aichat-fab{display:none}}@media (min-width:1181px){body.chat-dock:not(.lp-off):not(.reader) .main{grid-template-columns:60px 320px minmax(0,1fr) 280px}}#nav:has(#aiChatNav[aria-current=true]) .nvb[data-nav]{color:var(--ink)}#nav:has(#aiChatNav[aria-current=true]) .nvb[data-nav] .nvi{background:transparent;color:inherit}
+.lcol{position:relative}@media (min-width:981px){.rcol{position:relative}}.colrs{position:absolute;top:0;bottom:0;width:7px;cursor:col-resize;z-index:30;touch-action:none}.colrs.l{right:0}.colrs.r{left:0}.colrs::after{content:'';position:absolute;top:0;bottom:0;width:2px;background:transparent;transition:background .12s}.colrs.l::after{right:0}.colrs.r::after{left:0}.colrs:hover::after,body.colrsing .colrs.on::after{background:var(--accent)}body.colrsing{cursor:col-resize!important;user-select:none}@media (max-width:980px){.colrs{display:none}}.aichat.dock{position:absolute;inset:0;right:auto;bottom:auto;left:0;top:0;width:100%;max-width:none;height:100%;max-height:none;border:0;border-radius:0;box-shadow:none;z-index:6}@media (min-width:981px){body:not(.lp-off):not(.ui-off) .aichat-fab{display:none}}@media (min-width:1181px){body.chat-dock:not(.lp-off):not(.reader) .main{grid-template-columns:60px max(320px,var(--lw,0px)) minmax(0,1fr) max(280px,var(--rw,0px))}}#nav:has(#aiChatNav[aria-current=true]) .nvb[data-nav]{color:var(--ink)}#nav:has(#aiChatNav[aria-current=true]) .nvb[data-nav] .nvi{background:transparent;color:inherit}
 .aichat header{display:flex;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line,#ddd);font-weight:800}.aichat header small{font-weight:500;color:var(--mut,#888);font-size:12px}.aichat header button{margin-left:auto;border:0;background:none;cursor:pointer;color:inherit;padding:4px}
 .aichat .log{flex:1;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:14px;line-height:1.5}
 .aichat .m{max-width:86%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:keep-all}.aichat .m.u{align-self:flex-end;background:var(--accent,#1db954);color:#fff;border-bottom-right-radius:4px}.aichat .m.a{align-self:flex-start;background:var(--soft,#f1f1f1);border-bottom-left-radius:4px}.aichat .m.a small{display:block;color:var(--mut,#888);font-size:12px;margin-top:4px}
@@ -1582,7 +1582,7 @@ a.hbrand{text-decoration:none;color:inherit}
 .hlink{align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);color:var(--ink);font-size:13px;font-weight:700;text-decoration:none;margin-right:8px}
 
 /* ===== v2: 피그마식 구조 — 맨 왼쪽 아이콘 줄(패널 전환) · 아래 도구 막대(넣기) ===== */
-.main{grid-template-columns:60px 256px minmax(0,1fr) 280px}
+.main{grid-template-columns:60px max(256px,var(--lw,0px)) minmax(0,1fr) max(280px,var(--rw,0px))}
 .nvgrow{flex:1;min-height:8px}
 #nav{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 0;border-right:1px solid var(--line);background:var(--panel);min-height:0;overflow:auto}
 .nvlogo{width:36px;height:36px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);display:flex;align-items:center;justify-content:center;cursor:pointer;margin-bottom:6px;flex:none}
@@ -1624,7 +1624,7 @@ body.reader .main{grid-template-columns:1fr}
 #insBar.noc .insitems>*{opacity:.32;pointer-events:none}
 #insBar.noc .insitems{position:relative}#insBar.noc .insitems:hover::after{content:'말풍선 · 도형은 컷을 먼저 고른 뒤 넣어요';position:absolute;left:50%;bottom:calc(100% + 10px);transform:translateX(-50%);white-space:nowrap;background:#121212;color:#fff;font-size:11.5px;font-weight:600;padding:6px 9px;border-radius:7px;pointer-events:none;z-index:5}
 .insdock .tlab{font-size:10.5px;font-weight:700;color:var(--muted);padding:0 4px 0 6px;flex:none}
-@media (max-width:1180px){.main{grid-template-columns:60px 232px minmax(0,1fr) 264px}}
+@media (max-width:1180px){.main{grid-template-columns:60px max(232px,var(--lw,0px)) minmax(0,1fr) max(264px,var(--rw,0px))}}
 /*v2b*/
 /* v2-b: 위 막대 없이 — 왼쪽 패널 머리(작품 이름) · 오른쪽 패널 머리(되돌리기 · 보기) · 가운데는 위까지 */
 .lcol,.rcol{display:flex;flex-direction:column;min-height:0;background:var(--panel)}
@@ -1768,13 +1768,13 @@ body.reader .coach{display:none}
 @media (min-width:981px){
  .app{grid-template-rows:minmax(0,1fr)}
  .app>.top{display:none}
- body.lp-off .main{grid-template-columns:minmax(0,1fr) 280px}
+ body.lp-off .main{grid-template-columns:minmax(0,1fr) max(280px,var(--rw,0px))}
  body.lp-off .lcol,body.lp-off #nav{display:none}
  body.reader .lcol,body.reader .rcol{display:none}
  body.reader .rdback{display:inline-flex;position:fixed;top:14px;right:18px;z-index:20;padding:3px;border-radius:99px;background:var(--panel);box-shadow:0 4px 16px rgba(0,0,0,.14)}
  body.reader .rdback .seg{gap:2px}body.reader .rdback .seg button{width:34px;height:34px;padding:0;justify-content:center;font-size:0;gap:0;border-radius:50%;background:transparent}body.reader .rdback .seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}body.reader .rdback .seg button svg{width:16px;height:16px}
 }
-@media (min-width:981px) and (max-width:1180px){body.lp-off .main{grid-template-columns:minmax(0,1fr) 264px}}
+@media (min-width:981px) and (max-width:1180px){body.lp-off .main{grid-template-columns:minmax(0,1fr) max(264px,var(--rw,0px))}}
 @media (min-width:981px){body.ui-off .main{grid-template-columns:minmax(0,1fr)!important}body.ui-off #nav,body.ui-off .lcol,body.ui-off .rcol{display:none!important}body.ui-off .lpmini{display:flex}body.ui-off .lpmini .lpx{display:none}}
 @media (max-width:980px){.lcol{display:none}.rcol{display:contents}.rhead{display:none}}
 
@@ -7286,6 +7286,16 @@ function chatInit(){if($('#aiChatFab'))return;
  $('#aiChatLog').addEventListener('click',ev=>{const b=ev.target.closest('[data-chatex]');if(b){$('#aiChatIn').value=b.dataset.chatex;$('#aiChatIn').focus();chatGoUI();}});
  chatPlace();addEventListener('resize',chatPlace);}
 setTimeout(chatInit,0);
+/* 양쪽 패널 폭 조절 — 가장자리를 끌어 넓혀요. 지금 폭이 가장 좁은 폭이고, 두 번 누르면 원래대로 (이 브라우저에 기억) */
+setTimeout(()=>{const mk=(host,side)=>{if(!host)return;const h=document.createElement('div');h.className='colrs '+side;h.title='끌어서 패널 넓히기 · 두 번 누르면 원래 폭';h.setAttribute('role','separator');h.setAttribute('aria-orientation','vertical');host.appendChild(h);
+  const key=side==='l'?'--lw':'--rw',ls=side==='l'?'wcs-lw':'wcs-rw',set=v=>document.documentElement.style.setProperty(key,(v||0)+'px'),done=()=>{dispatchEvent(new Event('resize'));try{chatPlace();}catch(_){}};
+  try{const v=+localStorage.getItem(ls);if(v>0)set(v);}catch(_){}
+  h.addEventListener('pointerdown',ev=>{if(ev.button)return;ev.preventDefault();try{h.setPointerCapture(ev.pointerId);}catch(_){}const x0=ev.clientX,w0=host.getBoundingClientRect().width;document.body.classList.add('colrsing');h.classList.add('on');
+   const mv=e=>{const d=side==='l'?e.clientX-x0:x0-e.clientX;set(Math.round(clamp(w0+d,0,Math.min(640,innerWidth*.42))));};
+   const up=()=>{h.removeEventListener('pointermove',mv);document.body.classList.remove('colrsing');h.classList.remove('on');try{localStorage.setItem(ls,String(Math.round(host.getBoundingClientRect().width)));}catch(_){}done();};
+   h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up,{once:true});h.addEventListener('pointercancel',up,{once:true});});
+  h.addEventListener('dblclick',()=>{set(0);try{localStorage.removeItem(ls);}catch(_){}done();});};
+ mk($('#lcol'),'l');mk($('#rcol'),'r');},0);
 function cutNo(c){const m=[...(c.name||'').matchAll(/c(\d+)/gi)];return m.length?+m[m.length-1][1]:null;}
 function cutForNum(e,n){return SC.mode==='name'?(e.cuts.find(c=>cutNo(c)===n)||e.cuts.find(c=>c.sb&&+c.sb.no===n)):e.cuts[n-1];}
 function placeRows(c,rows){
