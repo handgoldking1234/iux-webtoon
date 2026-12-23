@@ -9,7 +9,7 @@ const VIEW = 'wcs-notes-view';
 const SIZES = [4, 8, 16, 24];
 const ASKS = ['빈 곳 채우기', '더 재밌게', '반전 넣기', '더 다이나믹하게', '더 짧게', '더 찡하게'];
 const COLORS = ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444', '#a855f7', '#14b8a6', '#ec4899', '#64748b'];
-const SORTS: [string, string][] = [['upd', '수정일 최신순'], ['new', '만든 날 최신순'], ['title', '제목순'], ['manual', '직접 정렬']];
+const SORTS: [string, string][] = [['upd', '최근 고친 순'], ['new', '최근 만든 순'], ['title', '제목순'], ['manual', '직접 놓은 순']];
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const readLocal = (): Idea[] => { try { const v = JSON.parse(localStorage.getItem(LS) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
 const writeLocal = (v: Idea[]) => { try { localStorage.setItem(LS, JSON.stringify(v)); } catch { /* 저장 공간 없음 */ } };
@@ -49,7 +49,6 @@ export default function NotesClient() {
   const [ideas, setIdeas] = useState<Idea[]>([]);
   const [msg, setMsg] = useState('');
   const [line, setLine] = useState('');
-  const [topic, setTopic] = useState('');
   const [recs, setRecs] = useState<Rec[]>([]);
   const [busy, setBusy] = useState('');
   const [filter, setFilter] = useState<Filter>('all');
@@ -164,7 +163,7 @@ export default function NotesClient() {
     setBusy('rec');
     try {
       // 주제 칸이 비어 있으면 위 「떠오른 이야기」 칸에 적은 말(예: 무협으로 만들어줘)을 주제로 써요
-      const t = topic.trim() || line.trim();
+      const t = line.trim();
       const d = (await askAi(recPrompt(t, '', ideas.filter((x) => !isCats(x)).map((x) => x.title).filter(Boolean)))) as { ideas?: Rec[] };
       const list = (d?.ideas || []).filter((x) => x && x.title && x.line).slice(0, 10);
       if (!list.length) throw new AiFail('추천을 받지 못했어요 · 다시 해 주세요');
@@ -214,7 +213,7 @@ export default function NotesClient() {
   const sel = listMode ? (shown.find((x) => x.id === open) || shown[0] || null) : (real.find((x) => x.id === open) || null);
   const filterName = filter === 'all' ? '전체' : filter === 'star' ? '중요' : filter === 'made' ? '웹툰으로 만든 것' : filter === 'none' ? '카테고리 없음' : filter.slice(4);
 
-  const navItems: [Filter, string][] = [['all', '전체'], ['star', '중요'], ['made', '웹툰으로 만든 것']];
+  const navItems: [Filter, string][] = [['all', '전체'], ['star', '중요'], ['made', '웹툰으로 만듦']];
   const editor = sel && (
     <Editor key={sel.id} it={sel} cats={cats} modal={!listMode} saving={saving}
       onClose={() => setOpen(null)} onPatch={(fn) => patch(sel.id, fn)} onRemove={() => remove(sel.id)} onAddCat={addCat} say={say} flush={flush} />
@@ -272,16 +271,16 @@ export default function NotesClient() {
           {mode === 'local' && <p className="nt-info">로그인하지 않아 이 브라우저에만 저장돼요. <a href="/login?next=/notes">로그인</a>하면 휴대폰과 PC에서 같은 노트를 보고, AI 추천도 쓸 수 있어요.</p>}
 
           <section className="nt-card nt-new" aria-labelledby="ntNew">
-            <h2 id="ntNew">떠오른 이야기{curCat && <small> · 「{curCat}」에 담겨요</small>}</h2>
-            <div className="nt-row">
-              <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2} placeholder="한두 줄이면 충분해요. 예) 강아지와 AI로 생각을 주고받게 된 날, 강아지가 술주정을 한다" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addLine(); }} aria-label="새 아이디어" />
-              <button className="nt-btn pri" onClick={addLine} disabled={!line.trim()}>담기</button>
+            <h2 id="ntNew">새 아이디어{curCat && <small> · 「{curCat}」에 담겨요</small>}</h2>
+            <div className="nt-newbox">
+              <textarea value={line} onChange={(e) => setLine(e.target.value)} rows={2} placeholder="떠오른 이야기나 주제 · 장르를 한두 줄 적어 보세요.  예) 강아지와 AI로 생각을 주고받게 된 날, 강아지가 술주정을 한다" onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) addLine(); }} aria-label="새 아이디어" />
+              <div className="nt-newbar">
+                <small>AI 추천 — 적은 내용으로 아이디어 10개 · 글 AI 1회</small>
+                <span className="nt-sp" />
+                <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="적은 내용(주제 · 장르)으로 아이디어 10개를 추천받아요 · 글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천'}</button>
+                <button className="nt-btn pri" onClick={addLine} disabled={!line.trim()} title="이대로 노트에 담아요 (Ctrl+Enter)">담기</button>
+              </div>
             </div>
-            <div className="nt-ai">
-              <input value={topic} onChange={(e) => setTopic(e.target.value)} placeholder="주제나 장르 예) 무협, 편의점 스릴러, 반려견 코미디 · 비우면 위 칸 내용으로" aria-label="추천 주제" onKeyDown={(e) => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) recommend(); }} />
-              <button className="nt-btn" onClick={recommend} disabled={busy === 'rec'} title="글 AI 1회를 써요">{busy === 'rec' ? <><span className="nt-spin" aria-hidden />추천 중</> : 'AI 추천 10개'}</button>
-            </div>
-            <small className="nt-aihint">AI 추천은 한 번에 글 AI 1회를 써요</small>
           </section>
 
           {recs.length > 0 && (
@@ -324,7 +323,7 @@ export default function NotesClient() {
                       <li key={x.id} className={`nt-item${on ? ' on' : ''}`} draggable onDragStart={() => { drag.current = x.id; }} onDragOver={(e) => e.preventDefault()}
                         onDrop={() => { const from = drag.current; drag.current = null; if (from && from !== x.id) move(from, x.id); }}>
                         <button className="nt-open" onClick={() => setOpen(x.id)} aria-label={`${x.title || '제목 없음'} 열기`}>
-                          <b className="nt-t">{x.body.pin && <span className="nt-pin" aria-label="고정" title="맨 위에 고정"><Ic n="pin" size={13} /></span>}{x.title || '제목 없음'}</b>
+                          <b className="nt-t">{x.body.pin && <span className="nt-pin" aria-label="고정" title="맨 위에 고정"><Ic n="pin" size={13} /></span>}{x.title || <em>제목 없음</em>}</b>
                           <span className="nt-x">{bodyText(x.body) || (x.body.story ? x.body.story.slice(0, 300) : '내용 없음')}</span>
                           <span className="nt-f">{x.grp && <><span className="nt-dot" style={{ background: catColor(x.grp) }} />{x.grp} · </>}{when(atOf(x))}{x.body.story ? ' · 스토리 있음' : ''}{x.body.made ? ' · 웹툰으로 만듦' : ''}</span>
                         </button>

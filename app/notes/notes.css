@@ -205,3 +205,22 @@
 
 /* 셀렉트 상자 — 오른쪽 화살표에 좌우 여백 (브라우저 기본 화살표 대신 Lucide 꺾쇠) */
 .nt-page select{-webkit-appearance:none;appearance:none;padding-right:34px!important;padding-left:12px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8f98' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;background-size:14px;cursor:pointer}
+
+/* 새 아이디어 칸 — 입력 하나 + 버튼 둘(AI 추천 · 담기), 아래 목록과 같은 폭 */
+.nt-main>.nt-new,.nt-main>.nt-recs{max-width:none}
+.nt-newbox{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:4px 6px 6px}
+.nt-newbox:focus-within{border-color:var(--acc)}
+.nt-page .nt-newbox textarea{display:block;width:100%;box-sizing:border-box;border:0;background:none;outline:0;box-shadow:none;resize:none;padding:10px 8px;font:inherit;font-size:15px}
+.nt-newbar{display:flex;align-items:center;gap:8px;padding:0 2px 0 8px}
+.nt-newbar small{color:var(--faint);font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nt-newbar .nt-btn{flex:none;min-width:88px}
+@media(max-width:760px){.nt-newbar{flex-wrap:wrap}.nt-newbar small{flex:1 1 100%;white-space:normal}.nt-newbar .nt-sp{display:none}.nt-newbar .nt-btn{flex:1}}
+/* 카드 — 높이를 줄이고, 고정 · 지우기는 마우스를 올렸을 때만 (터치 화면은 늘 보여요) */
+.nt-grid .nt-open{min-height:200px}
+.nt-grid .nt-x{-webkit-line-clamp:6}
+@media(hover:hover){.nt-item .nt-acts{opacity:0;transition:opacity .12s}.nt-item:hover .nt-acts,.nt-item:focus-within .nt-acts{opacity:1}.nt-item .nt-star:not(.on){opacity:0;transition:opacity .12s}.nt-item:hover .nt-star,.nt-item:focus-within .nt-star{opacity:1}}
+/* 목록 위 막대 — 높이를 맞춰요 */
+.nt-bar{min-height:36px}.nt-page .nt-bar select{border-radius:999px;padding:0 12px}
+.nt-main>.nt-info{max-width:none}
+.nt-t em{font-style:normal;font-weight:600;color:var(--faint)}
+@media(max-width:760px){.nt-page .nt-newbox textarea{min-height:92px}.nt-bar>.nt-sp{display:none}.nt-page .nt-search{min-width:0}}
