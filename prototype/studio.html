@@ -4853,7 +4853,7 @@ function miniView(){const m=$('#mini');if(!m||m.hidden)return;const v=$('#miniV'
  /* 아주 긴 회차는 미니맵도 같이 따라 내려가요 */if(m.scrollHeight>m.clientHeight+1){const k=st.scrollTop/Math.max(1,st.scrollHeight-st.clientHeight);m.scrollTop=k*(m.scrollHeight-m.clientHeight);}}
 function miniDraw(){const m=miniEl(),tg=$('#miniT'),st=$('#stage'),e=ep();if(!st)return;
  const show=view==='edit'&&$('#home').hidden&&!ED.on&&!document.body.classList.contains('reader')&&innerWidth>900&&!!e&&e.cuts.length>1;
- const sr=st.getBoundingClientRect(),W=64,top=Math.round(sr.top+64),right=Math.round(innerWidth-sr.right+(st.offsetWidth-st.clientWidth)+10);
+ const sr=st.getBoundingClientRect(),W=64,hb=$('#sBar'),hbB=hb&&!hb.hidden&&hb.offsetParent?hb.getBoundingClientRect().bottom:sr.top,top=Math.round(Math.max(sr.top+64,hbB+36)),right=Math.round(innerWidth-sr.right+(st.offsetWidth-st.clientWidth)+10);
  tg.hidden=!show;if(show){tg.classList.toggle('on',!!MINI.on);tg.style.top=(MINI.on?top-21:top-28)+'px';tg.style.right=right+'px';tg.style.width=MINI.on?W+'px':'';m.style.borderRadius=MINI.on?'0 0 8px 8px':'';tg.innerHTML=ic(MINI.on?'eyeoff':'rows',13);tg.title=MINI.on?'미니맵 숨기기':'미니맵 보기';tg.setAttribute('aria-label',tg.title);tg.setAttribute('aria-pressed',String(MINI.on));}
  m.hidden=!(show&&MINI.on);if(m.hidden)return;
  const maxH=innerHeight-top-96,total=st.scrollHeight;let cw=690;const first=cardEls.get(e.cuts[0].id);if(first&&first.offsetWidth)cw=first.offsetWidth;
