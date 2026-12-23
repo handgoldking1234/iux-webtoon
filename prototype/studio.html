@@ -8353,6 +8353,36 @@ addEventListener('DOMContentLoaded',()=>{try{const mo=new MutationObserver(L=>{i
 addEventListener('popstate',()=>popsClose());addEventListener('pagehide',()=>popsClose());
 function closeModals(){$$('.modal').forEach(m=>{if(m.id!=='mProg')m.hidden=true;});cancelFlag=true;stopPv();}
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='gAiTx'&&!ev.isComposing){ev.preventDefault();ev.stopPropagation();gifAi();}},true);
+/* AI가 만든 프레임을 원래 그림에 맞춰요 — 비율이 달라 늘어나거나, 통째로 조금 밀리고 커져서 화면이 흔들리는 것을 막아요.
+   작은 흑백 그림으로 '얼마나 밀렸고 얼마나 커졌는지'를 찾아 되돌린 뒤, 원래 그림과 같은 크기로 잘라요 */
+async function gifAlign(srcCv,blob,W,H){let im;try{im=await createImageBitmap(blob);}catch(_){return blob;}
+ const cover=(w,h)=>Math.max(w/im.width,h/im.height);
+ /* 거칠게 한 번(96px) 찾고, 그 근처를 세밀하게(288px) 한 번 더 찾아요 */
+ const pass=(TW,scales,cx,cy,R)=>{const TH=Math.max(24,Math.round(TW*H/W)),M=Math.max(8,Math.abs(cx)+R+2,Math.abs(cy)+R+2),gray=draw=>{const c=document.createElement('canvas');c.width=TW;c.height=TH;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#808080';x.fillRect(0,0,TW,TH);draw(x);const d=x.getImageData(0,0,TW,TH).data,g=new Float32Array(TW*TH);for(let i=0;i<g.length;i++)g[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;return g;};
+  const S0=gray(x=>x.drawImage(srcCv,0,0,TW,TH));let best={e:Infinity,s:1,t:1,dx:0,dy:0};
+  /* 가로 · 세로 배율을 따로 찾아요 — AI가 비율을 조금 다르게 돌려줘도 맞출 수 있게 */
+  for(const sc of scales[0])for(const tc of scales[1]){const k=cover(TW,TH),dw=im.width*k*sc,dh=im.height*k*tc,A=gray(x=>x.drawImage(im,(TW-dw)/2,(TH-dh)/2,dw,dh));
+   for(let dy=cy-R;dy<=cy+R;dy++)for(let dx=cx-R;dx<=cx+R;dx++){let e=0;for(let y=M;y<TH-M;y++){const r=y*TW,r2=(y+dy)*TW+dx;for(let x=M;x<TW-M;x++)e+=Math.abs(S0[r+x]-A[r2+x]);}if(e<best.e)best={e,s:sc,t:tc,dx,dy};}}
+  return best;};
+ const SC=[.9,.93,.96,.98,1,1.02,1.04,1.07,1.1],a=pass(96,[SC,SC],0,0,6),b=pass(288,[[a.s-.01,a.s,a.s+.01],[a.t-.01,a.t,a.t+.01]],a.dx*3,a.dy*3,3);
+ const mkc=(w,h)=>{const q=document.createElement('canvas');q.width=w;q.height=h;return q;};
+ const c=mkc(W,H),x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(srcCv,0,0,W,H);
+ const ai=mkc(W,H),ax=ai.getContext('2d');ax.imageSmoothingQuality='high';{const k=cover(W,H),dw=im.width*k*b.s,dh=im.height*k*b.t;ax.drawImage(im,(W-dw)/2-b.dx*W/288,(H-dh)/2-b.dy*W/288,dw,dh);}
+ /* 달라진 곳(움직이는 부분)만 AI 그림을 쓰고, 나머지는 원래 그림 그대로 둬요 — 배경이 들썩이지 않게 */
+ try{const sw=Math.max(40,Math.round(W/4)),sh=Math.max(40,Math.round(H/4)),sm=cv0=>{const q=mkc(sw,sh),g=q.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(cv0,0,0,sw,sh);return g.getImageData(0,0,sw,sh).data;};
+  const A=sm(c),N=sw*sh;let B=sm(ai);
+  /* 색 맞추기 — AI 그림의 밝기 · 진하기를 원래 그림에 맞춰요 (채널마다 평균과 퍼짐을 같게) */
+  {const st2=D=>{const mu=[0,0,0],sd=[0,0,0];let n=0;for(let i=0;i<N;i++){if(B[i*4+3]<200)continue;n++;for(let ch=0;ch<3;ch++)mu[ch]+=D[i*4+ch];}n=n||1;for(let ch=0;ch<3;ch++)mu[ch]/=n;for(let i=0;i<N;i++){if(B[i*4+3]<200)continue;for(let ch=0;ch<3;ch++){const v=D[i*4+ch]-mu[ch];sd[ch]+=v*v;}}for(let ch=0;ch<3;ch++)sd[ch]=Math.sqrt(sd[ch]/n)||1;return{mu,sd};},sa=st2(A),sb=st2(B),k=[0,1,2].map(ch=>clamp(sa.sd[ch]/sb.sd[ch],.75,1.33)),off=[0,1,2].map(ch=>sa.mu[ch]-sb.mu[ch]*k[ch]);
+   if(k.some(v=>Math.abs(v-1)>.015)||off.some(v=>Math.abs(v)>2)){const id=ax.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){d[i]=d[i]*k[0]+off[0];d[i+1]=d[i+1]*k[1]+off[1];d[i+2]=d[i+2]*k[2]+off[2];}ax.putImageData(id,0,0);B=sm(ai);}}
+  let m=new Float32Array(N);for(let i=0;i<N;i++){const d=(Math.abs(A[i*4]-B[i*4])+Math.abs(A[i*4+1]-B[i*4+1])+Math.abs(A[i*4+2]-B[i*4+2]))/3;m[i]=B[i*4+3]<200?0:d>26?1:0;}
+  const box=(src,r,max)=>{const o=new Float32Array(N);for(let y=0;y<sh;y++)for(let x2=0;x2<sw;x2++){let v=0,n=0;for(let yy=Math.max(0,y-r);yy<=Math.min(sh-1,y+r);yy++)for(let xx=Math.max(0,x2-r);xx<=Math.min(sw-1,x2+r);xx++){const q=src[yy*sw+xx];if(max){if(q>v)v=q;}else{v+=q;n++;}}o[y*sw+x2]=max?v:v/n;}return o;};
+  /* 점처럼 흩어진 작은 차이는 버리고(선이 살짝 달라진 정도), 덩어리만 남겨 넉넉히 넓힌 뒤 가장자리를 부드럽게 */
+  const dens=box(m,2,false);for(let i=0;i<N;i++)m[i]=dens[i]>.32?1:0;m=box(box(m,3,true),2,false);
+  const mc=mkc(sw,sh),mx=mc.getContext('2d'),md=mx.createImageData(sw,sh);for(let i=0;i<N;i++){md.data[i*4+3]=Math.round(clamp(m[i],0,1)*255);}mx.putImageData(md,0,0);
+  ax.globalCompositeOperation='destination-in';ax.imageSmoothingQuality='high';ax.drawImage(mc,0,0,W,H);ax.globalCompositeOperation='source-over';
+ }catch(_){}
+ x.drawImage(ai,0,0);
+ const out=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));try{im.close&&im.close();}catch(_){}return out||blob;}
 /* 애니메이션 프레임을 AI로 — 고른 프레임에서 말한 부분만 바꾼 그림을 만들어 바로 뒤에 넣어요 (한 장에 그림 1장 · 먼저 장 수를 알려요) */
 async function gifAi(){const tx=($('#gAiTx')?.value||'').trim(),n=clamp(+($('#gAiN')?.value)||1,1,3);if(!tx){toast('무엇을 움직일지 한 줄로 적어 주세요');$('#gAiTx')?.focus();return;}
  if(!G.frames.length){toast('먼저 프레임이 한 장 있어야 해요');return;}
@@ -8367,9 +8397,10 @@ async function gifAi(){const tx=($('#gAiTx')?.value||'').trim(),n=clamp(+($('#gA
   :['POSE A — the moving part swung fully to the viewer\'s LEFT (or fully DOWN / CLOSED / LOWERED)','POSE B — the moving part swung fully to the viewer\'s RIGHT (or fully UP / OPEN / RAISED) — the exact opposite end of POSE A','POSE C — halfway between POSE A and POSE B, a little past the original position'];
  let made=0;pv.playing=false;cancelFlag=false;
  try{for(let i=0;i<m;i++){if(cancelFlag)break;prog(`프레임 ${i+1}/${m} 만드는 중 · ${st.aiModel||aiDefModel()}`);progSet((i+.3)/m,tx.slice(0,40));
-   const prompt=`Edit the first attached image (one webtoon panel) to make ONE FRAME of a frame-by-frame animation. Motion requested (Korean): ${tx}\nDraw this frame as: ${PH[i]}.\nHOW TO SHOW THE MOTION: actually REDRAW the moving body part(s) in a visibly different position than in the attached image — a different angle, shape and place (for a tail, ear, arm, leg or head: rotate it by roughly 30-45 degrees around its base; for eyes: move the pupils to the other side; for a mouth or eyelids: clearly more open or more closed; for a jump or bounce: move the whole character up or down by a clearly visible amount). The difference must be obvious at a glance when the two images are flipped back and forth.\nDO NOT fake the motion with effects: no motion lines, speed lines, wind or air streaks, swoosh marks, motion blur, afterimages, sparkles, glow, dust or impact marks — and do not add any that are not already in the attached image. The animation comes ONLY from the changed pose.\nKeep everything that the request does not mention exactly as in the attached image: the same composition, camera and framing, the same characters, faces, hair and outfits, the same background and objects, colours, lighting and line art. Do not crop, zoom, restyle or re-compose. Do not add text or speech balloons. Output the full panel.`;
+   const prompt=`Edit the first attached image (one webtoon panel) to make ONE FRAME of a frame-by-frame animation. Motion requested (Korean): ${tx}\nDraw this frame as: ${PH[i]}.\nHOW TO SHOW THE MOTION: actually REDRAW the moving body part(s) in a visibly different position than in the attached image — a different angle, shape and place (for a tail, ear, arm, leg or head: rotate it by roughly 30-45 degrees around its base; for eyes: move the pupils to the other side; for a mouth or eyelids: clearly more open or more closed; for a jump or bounce: move the whole character up or down by a clearly visible amount). The difference must be obvious at a glance when the two images are flipped back and forth.\nDO NOT fake the motion with effects: no motion lines, speed lines, wind or air streaks, swoosh marks, motion blur, afterimages, sparkles, glow, dust or impact marks — and do not add any that are not already in the attached image. The animation comes ONLY from the changed pose.\nKeep everything that the request does not mention exactly as in the attached image: the same composition, camera and framing, the same characters, faces, hair and outfits, the same background and objects, colours, lighting and line art. Do not crop, zoom, pan, stretch, restyle or re-compose — every unchanged object must stay at exactly the same position and size, so the frames line up when stacked. Do not add text or speech balloons. Output the full panel.`;
    let b=null;try{b=await sbMockImg(d.W0,d.H0,900+i,(G.frames.length+i)%9,prompt,[src]);}catch(_){b=null;}
    if(!b){toast(`프레임 ${i+1}을 만들지 못했어요 · 사용 횟수는 줄지 않았어요`);break;}
+   try{b=await gifAlign(cv,b,d.W0,d.H0);}catch(_){}
    const k='ai_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{model:st.aiModel||aiDefModel(),prompt:('애니메이션 프레임: '+tx).slice(0,400),name:`프레임 · ${tx.slice(0,20)}`});st.aiUsed=(st.aiUsed||0)+1;
    const nc=await cutFromBlob(b,`frame_${i+1}.png`,k);G.frames.splice(i0+1+made,0,{key:uid(),cut:nc,from:null,label:'AI'});made++;}}
  finally{progEnd();blobs.delete(src);save();}
