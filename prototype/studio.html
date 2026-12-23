@@ -3126,7 +3126,7 @@ function wkDone(k,w){return k==='syn'?w.syn:k==='sb'?w.sbn>0:k==='ch'?(w.ch>0&&w
 /* 화 만들기는 하나 — 「간단히」(이야기 → 스토리 → 그림 3단계)와 「자세히」(6단계)를 같은 회차에서 오가요. 마지막에 쓴 보기를 기억해요 */
 function mkMode(){try{return localStorage.getItem('wcs-make-mode')==='full'?'full':'easy';}catch(_){return 'easy';}}
 function mkSet(v){try{localStorage.setItem('wcs-make-mode',v);}catch(_){}}
-function mkSeg(cur){return `<span class="mkseg" role="group" aria-label="보기 방식">${[['easy','3단계','이야기 → 스토리 → 그림 · 3단계로 빠르게'],['full','6단계','스토리 · 컷 구성 · 시트 · 이미지 · 대사 · 검수를 하나씩']].map(([k,l,t])=>`<button type="button" data-mk="${k}" aria-pressed="${cur===k}" title="${t}">${l}</button>`).join('')}</span>`;}
+function mkSeg(cur){return `<span class="mkseg" role="group" aria-label="보기 방식">${[['easy','한 번에','AI가 이야기 → 스토리 → 그림까지 이어서 만들어요'],['full','하나씩','스토리 · 컷 구성 · 캐릭터 시트 · 이미지 · 대사 · 검수를 하나씩 확인하며 만들어요']].map(([k,l,t])=>`<button type="button" data-mk="${k}" aria-pressed="${cur===k}" title="${t}">${l}</button>`).join('')}</span>`;}
 function makeOpen(o){o=o||{};const mode=o.mode||(o.sec?'full':mkMode());if(mode==='full')wkOpen(o.sec||null,o.ep||null);else ezOpen({ep:o.ep||null,step:o.step});}
 function mkSwitch(to){const ez=$('#mEasy'),wk=$('#mWork');mkSet(to);
  if(to==='full'&&ez){if(EZ.busy){toast('만드는 중이에요 · 끝난 뒤에 바꿀 수 있어요');return;}const e=ezEp(),sec=EZ.step===3?'img':'syn';ezClose();wkOpen(sec,e&&e.id);}
@@ -8746,7 +8746,7 @@ function navPanel(n){
    ['img','이미지',w.sbn?`이미지 ${w.im}/${w.sbn} · 프롬프트 ${w.pr}/${w.sbn}`:'콘티 컷을 만들면 시작해요',bar(w.im,w.sbn)],
    ['dlg','대사',w.ln?`말풍선 넣은 컷 ${Math.min(w.tx,w.ln)}/${w.ln}`:`말풍선 넣은 컷 ${w.tx}`,bar(Math.min(w.tx,w.ln||w.tx),w.ln||w.tx||1)],
    ['rv','검수',w.sbn?`승인 ${w.rvok}/${w.sbn}${w.rvfix?` · 수정 필요 ${w.rvfix}`:''}`:'컷을 만들면 시작해요',bar(w.rvok,w.sbn)]];
-  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 화 만들기</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}화 만들기 열기</button><p class="note" style="margin:6px 0 0">열면 위에서 <b>3단계</b>(빠르게) · <b>6단계</b>(하나씩)를 바꿀 수 있어요. 어느 쪽에서 고쳐도 같은 회차예요.</p>
+  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 화 만들기</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}화 만들기 열기</button><p class="note" style="margin:6px 0 0">열면 위에서 <b>한 번에</b>(AI가 이어서) · <b>하나씩</b>(단계마다 확인)를 바꿀 수 있어요. 어느 쪽에서 고쳐도 같은 회차예요.</p>
    <div class="wkprog">${rows.map(([k,l,t,b],i)=>`<button class="wkpc${wkDone(k,w)?' ok':''}" data-act="wk-open" data-sec="${k}"><span class="wkn">${wkDone(k,w)?ic('check',11):i+1}</span><span class="wkpt"><b>${l}</b><small>${t}</small>${b}</span><i class="plsrgo">${ic('arrow',12)}</i></button>`).join('')}</div></div>${quick}</div>`;}
 
 
