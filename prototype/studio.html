@@ -199,7 +199,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ep.edit .ept{flex:1}
 .ep.edit .row{width:100%;justify-content:flex-end}
 .mini{position:fixed;z-index:20;overflow:hidden;border-radius:8px;background:var(--panel);border:1px solid var(--line);box-shadow:0 4px 14px rgba(0,0,0,.08);cursor:pointer;touch-action:none;user-select:none}.minib{position:relative;width:100%}.minic{position:absolute;left:0;width:100%;display:block;opacity:.92}.minic.on{outline:2px solid var(--accent);outline-offset:-2px;opacity:1}.miniv{position:absolute;left:0;right:0;background:rgba(29,185,84,.16);border:1.5px solid var(--accent);border-radius:4px;pointer-events:none}
-.minit.on{height:22px;border-bottom:0;border-radius:8px 8px 0 0}
+.minit{height:22px!important;border-radius:8px!important}.minit.on{border-bottom-color:transparent;border-radius:8px 8px 0 0!important}
 .minit{position:fixed;z-index:21;width:26px;height:24px;display:flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:7px;background:var(--panel);color:var(--muted);cursor:pointer;padding:0}.minit:hover{color:var(--ink);border-color:var(--accent)}body.reader .mini,body.reader .minit,body.home-on .mini,body.home-on .minit{display:none!important}
 .stage{overflow:auto;background:var(--strip);min-width:0;position:relative;overscroll-behavior:contain}
 .stage.dropping::after{content:"여기에 놓으면 추가돼요";position:fixed;inset:auto 0 24px 0;margin:auto;width:max-content;padding:12px 20px;border-radius:var(--pill);background:var(--accent);color:var(--on-accent);font-weight:800;z-index:40}
@@ -4858,7 +4858,7 @@ function miniView(){const m=$('#mini');if(!m||m.hidden)return;const v=$('#miniV'
 function miniDraw(){const m=miniEl(),tg=$('#miniT'),st=$('#stage'),e=ep();if(!st)return;
  const show=view==='edit'&&$('#home').hidden&&!ED.on&&!document.body.classList.contains('reader')&&innerWidth>900&&!!e&&e.cuts.length>1;
  const sr=st.getBoundingClientRect(),W=64,hb=$('#sBar'),hbB=hb&&!hb.hidden&&hb.offsetParent?hb.getBoundingClientRect().bottom:sr.top,top=Math.round(Math.max(sr.top+64,hbB+36)),right=Math.round(innerWidth-sr.right+(st.offsetWidth-st.clientWidth)+10);
- tg.hidden=!show;if(show){tg.classList.toggle('on',!!MINI.on);tg.style.top=(MINI.on?top-21:top-28)+'px';tg.style.right=right+'px';tg.style.width=MINI.on?W+'px':'';m.style.borderRadius=MINI.on?'0 0 8px 8px':'';tg.innerHTML=ic(MINI.on?'eyeoff':'rows',13);tg.title=MINI.on?'미니맵 숨기기':'미니맵 보기';tg.setAttribute('aria-label',tg.title);tg.setAttribute('aria-pressed',String(MINI.on));}
+ tg.hidden=!show;if(show){tg.classList.toggle('on',!!MINI.on);tg.style.top=(top-21)+'px';tg.style.right=right+'px';tg.style.width=W+'px';m.style.borderRadius=MINI.on?'0 0 8px 8px':'';tg.innerHTML=ic(MINI.on?'eyeoff':'rows',13);tg.title=MINI.on?'미니맵 숨기기':'미니맵 보기';tg.setAttribute('aria-label',tg.title);tg.setAttribute('aria-pressed',String(MINI.on));}
  m.hidden=!(show&&MINI.on);if(m.hidden)return;
  const maxH=innerHeight-top-96,total=st.scrollHeight;let cw=690;const first=cardEls.get(e.cuts[0].id);if(first&&first.offsetWidth)cw=first.offsetWidth;
  MINI.sc=Math.max(Math.min(W/cw,maxH/total),.035);
