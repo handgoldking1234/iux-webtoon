@@ -8095,11 +8095,13 @@ function renderExp(){
  const e=ep(),s=S.settings,cov=e.kind==='cover',nSel=selCuts().length;
  const allEps=S.episodes.filter(x=>x.kind!=='cover'&&x.cuts.length),allN=allEps.reduce((a,x)=>a+x.cuts.length,0);
  const spec=EX.scope==='spec';
+ if(EX.scope==='all'&&!cov&&allEps.length<2)EX.scope='ep';
  const opt=(k,t,sub,dis)=>`<button class="exo" data-x="scope" data-v="${k}" aria-pressed="${EX.scope===k}"${dis?' disabled':''}><b>${t}</b><small>${sub}</small></button>`;
  const scopes=(cov?[opt('spec','플랫폼 규격 세트','표지 · 썸네일을 정해진 크기 · 용량으로',false)]:[])
   .concat([opt('ep',cov?'표지 · 썸네일 그대로':'이번 회차',`${e.cuts.length}컷`,!e.cuts.length),
    opt('sel','선택한 컷',nSel?`체크한 ${nSel}컷만`:'원고에서 컷을 체크하세요',!nSel)])
-  .concat(cov?[]:[opt('all','전체 회차',`${allEps.length}개 회차 · ${allN}컷`,!allN)]);
+  /* 회차가 하나뿐이면 「전체 회차」는 「이번 회차」와 같아서 숨겨요 */
+  .concat(cov||allEps.length<2?[]:[opt('all','전체 회차',`${allEps.length}개 회차 · ${allN}컷`,!allN)]);
  const groups=exGroups(),nCuts=groups.reduce((a,g)=>a+g.cuts.length,0);
  const ext=s.fmt,first=groups[0];
  let sum;
