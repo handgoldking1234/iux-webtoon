@@ -2029,7 +2029,7 @@ body.reader .coach{display:none}
    <button class="nvb" data-nav="assets" title="말풍선 · 글자 스타일 · 색 · 글꼴"><span class="nvi"><i data-ic="droplet"></i></span>스타일</button>
    <button class="nvb nvlib" data-nav="lib" title="라이브러리 — AI로 만든 그림 · 올린 그림"><span class="nvi"><i data-ic="images"></i></span>라이브러리</button>
    <span class="nvsep" aria-hidden="true"></span>
-   <button class="nvb" data-nav="ai" title="작품 · 스토리 · 컷 · 그림 · 대사를 한곳에서 만들어요"><span class="nvi"><i data-ic="wand"></i></span>만들기</button>
+   <button class="nvb" data-nav="ai" title="작품 · 스토리 · 컷 · 그림 · 대사를 한곳에서 만들어요"><span class="nvi"><i data-ic="wand"></i></span>제작</button>
    <button class="nvb" id="aiChatNav" title="AI 채팅 — 말로 만들고 고치기 (베타)"><span class="nvi"><i data-ic="msg"></i><em class="nvbeta">BETA</em></span>AI 채팅</button>
   <span class="nvgrow" aria-hidden="true"></span>
    <button class="nvb nvver" data-act="ver-open" title="버전 기록 — 몇 분 전 상태로 되돌리기"><span class="nvi"><i data-ic="history"></i></span>기록</button>
@@ -3149,7 +3149,7 @@ function mkSwitch(to){const ez=$('#mEasy'),wk=$('#mWork');mkSet(to);
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mk]');if(!b)return;ev.stopPropagation();ev.preventDefault();if(b.getAttribute('aria-pressed')==='true')return;mkSwitch(b.dataset.mk);},true);
 /* 기획과 화 만들기를 한 화면(만들기)으로 합쳤어요 — 예전 '기획 열기'는 만들기의 맞는 칸으로 보내고, 기획서에만 있는 항목만 기획서를 열어요 */
 function mkGo(tab,epId){const m={ll:'work',qs:'work',art:'work',ep:'syn',ch:'ch'}[tab||'qs'];if(!m){planOpen(tab,epId);return;}if($('#mWork')){if(m==='work')WK.wfold=false;if(epId&&epId!==WK.ep){WK.ep=epId;}wkRender();wkGo(m,true);}else wkOpen(m,epId);}
-function mTabs(cur){return cur==='plan'?`<button type="button" class="btn sm ghost mback" data-mtab="work" title="만들기 화면으로 돌아가요">← 만들기</button><span class="mttl">기획서</span>`:`<span class="mttl">만들기</span>`;}
+function mTabs(cur){return cur==='plan'?`<button type="button" class="btn sm ghost mback" data-mtab="work" title="제작 화면으로 돌아가요">← 제작</button><span class="mttl">기획서</span>`:`<span class="mttl">제작</span>`;}
 function mTabGo(k){if(k==='work'){if($('#mWork'))return;const id=PLEPV.id;$('#mPlan')?.remove();wkOpen(null,id);}else{if($('#mPlan'))return;PLEPV.id=WK.ep;$('#mWork')?.remove();planOpen(PLT||'ep');}}
 document.addEventListener('click',ev=>{const b=ev.target.closest&&ev.target.closest('[data-mtab]');if(!b)return;ev.stopPropagation();ev.preventDefault();mTabGo(b.dataset.mtab);},true);
 function wkOpen(sec,epId){if(epId)WK.ep=epId;if(sec)WK.sec=sec;{const e0=wkEp(),P=plan();/* 작품 칸은 열 때 한 번만 정해요: 이야기와 이번 화 스토리가 있으면 접어 둬요 */WK.wfold=sec==='work'?false:!!((P.idea||P.logline||'').trim()&&e0&&(e0.syn||'').trim());WK.edit=null;}$('#mPlan')&&planClose();let m=$('#mWork');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mWork';document.body.appendChild(m);
@@ -8777,11 +8777,11 @@ function navPanel(n){
   const SG=stylesPanel(can,c);
   const st=S.settings,refs=[...(st.sbCharList||[]).flatMap(ch=>(ch.refs||[]).map(k=>({k,l:ch.name||'인물'}))),...(st.sbSheet||[]).map(k=>({k,l:'캐릭터 시트'})),...(st.sbStyleRefs||[]).map(k=>({k,l:'화풍'}))];
   const refSec=`<div class="sec"><h2>인물 · 화풍 참고 <span class="note" style="margin:0;font-weight:500">${refs.length}장</span></h2>${refs.length?`<div class="nrefg">${refs.map(r=>`<figure class="nref"><img src="${urlOf(r.k)||''}" alt="${esc(r.l)} 참고 이미지"><figcaption>${esc(r.l)}</figcaption></figure>`).join('')}</div>`:'<p class="note">AI 프롬프트에 함께 붙일 인물 · 화풍 이미지를 모아 두는 곳이에요.</p>'}<button class="btn sm" data-act="sb-set" style="margin-top:8px;width:100%">${ic('sliders',13)}그림체 · 인물 설정</button></div>`;
-  return `<div class="npanel">${SG}<p class="note" style="padding:0 14px">인물 · 그림체는 「만들기」에서 정해요. 컷 · 말풍선 · 글자 추가는 아래 도구 막대에 있어요.</p></div>`;
+  return `<div class="npanel">${SG}<p class="note" style="padding:0 14px">인물 · 그림체는 「제작」에서 정해요. 컷 · 말풍선 · 글자 추가는 아래 도구 막대에 있어요.</p></div>`;
  }
  if(n==='ai'){const e=ep();const nudge=planFill()<2?`<button class="plnudge" data-act="go-plan">${ic('list',15)}<span><b>작품 이야기가 비어 있어요</b><small>이야기 한 줄 · 인물 · 그림체를 정하면 AI 콘티 · 그림이 더 정확해져요</small></span></button>`:'';
   const quick=`<button class="aiquick" data-act="sb-aiimg">${ic('wand',15)}<span><b>콘티 없이 이미지만 만들기</b><small>설명 · 인물 · 배경 · 샷을 골라 바로 그려요</small></span></button>`;
-  if(!e||e.kind==='cover')return `<div class="npanel">${nudge}<div class="sec"><h2>화 만들기</h2><p class="note">회차를 고르면 스토리 → 콘티 → 이미지 → 대사 순서로 만들 수 있어요.</p></div>${quick}</div>`;
+  if(!e||e.kind==='cover')return `<div class="npanel">${nudge}<div class="sec"><h2>제작</h2><p class="note">회차를 고르면 스토리 → 콘티 → 이미지 → 대사 순서로 만들 수 있어요.</p></div>${quick}</div>`;
   const sbL=e.cuts.filter(c=>c.sb),sbn=sbL.length,syn=!!(e.syn||'').trim(),tx=e.cuts.filter(c=>(c.items||[]).some(i=>!i.frame&&(i.text||'').trim())).length,q=txtAi();
   const eps=S.episodes.filter(x=>x.kind!=='cover').sort((a,b)=>a.num-b.num),ix=eps.indexOf(e),pv=ix>0?eps[ix-1]:null;
   const P=plan(),ac=plActOf(+e.num),CHL=(S.settings.sbCharList||[]).filter(c=>c.name),cho=CHL.filter(c=>(c.refs||[]).length).length,LOL=(S.settings.locs||[]).filter(l=>l.name),pf=PL_TABS.filter(([k])=>k!=='doc'&&k!=='qs'&&plDone(k)).length;
@@ -8789,19 +8789,19 @@ function navPanel(n){
    <div class="plsum" role="group" aria-label="기획 요약 · 누르면 그 항목으로 가요"><button class="plsr" data-act="plan-open" data-tab="ll"><span>로그라인</span>${(P.logline||'').trim()?`<b>${esc(P.logline.slice(0,70))}${P.logline.length>70?'…':''}</b>`:'<em>비어 있음</em>'}<i class="plsrgo">${ic('arrow',12)}</i></button>
     <button class="plsr" data-act="plan-open" data-tab="ep" data-ep="${e.id}"><span>${esc(e.num)}화</span>${ac?`<i class="pltag">${ac.tag} · ${ac.s}</i>`:''}${pkStat(e)?`<i class="pltag pk">컷 구성 ${pkStat(e).n}컷</i>`:''}${syn?`<b class="clamp">${esc(e.syn.slice(0,140))}</b>`:'<em>스토리가 비어 있어요</em>'}<i class="plsrgo">${ic('arrow',12)}</i></button>
     <button class="plsr" data-act="plan-open" data-tab="ch"><span>인물 · 장소</span><b>인물 ${CHL.length}명 · 시트 ${cho}/${CHL.length} · 장소 ${LOL.length}곳</b><i class="plsrgo">${ic('arrow',12)}</i></button>
-    <div class="plsfoot">줄을 누르면 만들기의 그 칸으로 가요</div></div>
+    <div class="plsfoot">줄을 누르면 제작 화면의 그 칸으로 가요</div></div>
    <div class="plrow"><button class="btn sm" data-act="plan-open" data-tab="ep" data-ep="${e.id}">${ic('edit',13)}${syn?'스토리 고치기':'스토리 쓰기'}</button><button class="btn sm ${syn?'pri':''}" data-act="plan-tosb"${syn?'':' disabled'}>${ic('rows',13)}이 스토리로 콘티 쓰기</button></div></div>`;
   const s2=`<div class="sec stp" data-sk="ai-s2"><h2>${stepN(2,sbn>0)}콘티${sbn?` <span class="note" style="margin:0;font-weight:500">${sbn}컷</span>`:''}</h2>${card('sb-open','rows',sbn?'콘티 더 쓰기':'콘티 만들기','장면과 대사를 적으면 빈 박스 컷 · 이미지 프롬프트를 만들어요')}${pkStat(e)&&!sbn?`<button class="btn pri sbbig" data-act="sb-open-pack" style="margin-top:8px">${ic('list',14)}기획 컷 구성으로 콘티 만들기 · ${pkStat(e).n}컷</button>`:''}</div>`;
   const s3=sbn?sbFlowHTML(e):`<div class="sec stp" data-sk="ai-s3"><h2>${stepN(3,false)}이미지</h2><p class="note" style="margin:0">콘티를 만들면 컷마다 이미지 프롬프트를 만들고, AI로 그리거나 직접 그린 그림을 S# 자리에 한 번에 넣을 수 있어요.</p></div>`;
   const s4=`<div class="sec stp" data-sk="ai-s4"><h2>${stepN(4,tx>0)}대사${tx?` <span class="note" style="margin:0;font-weight:500">${tx}컷</span>`:''}</h2>${card('sc-open','msg','대사 넣기','있는 컷에 말풍선을 한꺼번에 넣어요 · AI로 다듬기')}${pkStat(e)&&pkStat(e).ln&&e.cuts.length?`<button class="btn sbbig" data-act="sc-open-pack" style="margin-top:8px">${ic('list',14)}기획 말풍선 불러오기 · ${pkStat(e).ln}개</button>`:''}</div>`;
   const w=wkStat(e),pk=w.pk,bar=(v,n)=>n?`<span class="wkpb"><i style="width:${Math.round(Math.min(1,v/n)*100)}%"></i></span>`:'';
   const rows=[['syn','스토리',w.syn?esc(e.syn.replace(/\s+/g,' ').slice(0,60))+'…':'비어 있어요',''],
-   ['sb','콘티',pk?`기획 ${pk.n}컷 · 원고 ${w.sbn}컷`:w.sbn?`원고 ${w.sbn}컷`:'아직 없어요',pk?bar(w.sbn,pk.n):''],
-   ['ch','캐릭터 시트 · 배경',`인물 시트 ${w.cho}/${w.ch}${w.lo?` · 배경 ${w.loo}/${w.lo}`:''}`,bar(w.cho+w.loo,w.ch+w.lo)],
+   ['sb','컷 구성',pk?`기획 ${pk.n}컷 · 원고 ${w.sbn}컷`:w.sbn?`원고 ${w.sbn}컷`:'아직 없어요',pk?bar(w.sbn,pk.n):''],
+   ['ch','시트 · 배경',`인물 시트 ${w.cho}/${w.ch}${w.lo?` · 배경 ${w.loo}/${w.lo}`:''}`,bar(w.cho+w.loo,w.ch+w.lo)],
    ['img','이미지',w.sbn?`이미지 ${w.im}/${w.sbn} · 프롬프트 ${w.pr}/${w.sbn}`:'콘티 컷을 만들면 시작해요',bar(w.im,w.sbn)],
    ['dlg','대사',w.ln?`말풍선 넣은 컷 ${Math.min(w.tx,w.ln)}/${w.ln}`:`말풍선 넣은 컷 ${w.tx}`,bar(Math.min(w.tx,w.ln||w.tx),w.ln||w.tx||1)],
    ['rv','검수',w.sbn?`승인 ${w.rvok}/${w.sbn}${w.rvfix?` · 수정 필요 ${w.rvfix}`:''}`:'컷을 만들면 시작해요',bar(w.rvok,w.sbn)]];
-  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 만들기</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}만들기 열기</button><p class="note" style="margin:6px 0 0">열면 위에서 <b>한 번에 만들기</b>(AI가 이어서)와 <b>단계별로 만들기</b>(한 단계씩 확인)를 오갈 수 있어요. 어느 쪽에서 고쳐도 같은 회차예요.</p>
+  return `<div class="npanel">${nudge}<div class="sec"><h2>${esc(e.num)}화 제작</h2><button class="btn pri sbbig" data-act="wk-open">${ic('wand',14)}제작 화면 열기</button><p class="note" style="margin:6px 0 0">열면 위에서 <b>한 번에 만들기</b>(AI가 이어서)와 <b>단계별로 만들기</b>(한 단계씩 확인)를 오갈 수 있어요. 어느 쪽에서 고쳐도 같은 회차예요.</p>
    <div class="wkprog">${rows.map(([k,l,t,b],i)=>`<button class="wkpc${wkDone(k,w)?' ok':''}" data-act="wk-open" data-sec="${k}"><span class="wkn">${wkDone(k,w)?ic('check',11):i+1}</span><span class="wkpt"><b>${l}</b><small>${t}</small>${b}</span><i class="plsrgo">${ic('arrow',12)}</i></button>`).join('')}</div></div>${quick}</div>`;}
 
 
