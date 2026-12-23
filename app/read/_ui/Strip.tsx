@@ -1,5 +1,6 @@
 import type { Art as ArtT } from '@/lib/read/types';
 import Art from './Art';
+import GifInView from './GifInView';
 import { k } from './k';
 
 export type CutV = { url: string | null; w: number; h: number; demo?: { art: ArtT; seed: string; lines: [string, string][] } };
@@ -8,9 +9,10 @@ export type CutV = { url: string | null; w: number; h: number; demo?: { art: Art
 export default function Strip({ cuts, label }: { cuts: CutV[]; label: string }) {
   return (
     <div className={k('strip')} aria-label={label}>
+      {cuts.some((c) => c.url && /\.gif(\?|#|$)/i.test(c.url)) && <GifInView />}
       {cuts.map((c, i) => (
         <div className={k('cutv')} key={i} style={{ aspectRatio: `${c.w} / ${c.h || c.w}` }}>
-          {c.url ? <img src={c.url} alt={`${i + 1}번째 컷`} width={c.w} height={c.h || undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" style={{ width: '100%', height: 'auto' }} />
+          {c.url ? <img src={c.url} data-gif={/\.gif(\?|#|$)/i.test(c.url) ? '' : undefined} alt={`${i + 1}번째 컷`} width={c.w} height={c.h || undefined} loading={i < 3 ? 'eager' : 'lazy'} decoding="async" style={{ width: '100%', height: 'auto' }} />
             : c.demo ? (
               <>
                 <Art art={c.demo.art} seed={c.demo.seed} w={c.w} h={c.h} people={i % 3 === 1 ? 2 : 1} alt={`${i + 1}번째 컷`} />

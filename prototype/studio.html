@@ -4763,6 +4763,9 @@ function fname(e,i,c){if(specOf(c)&&specOf(c).grp!=='ms')return specFile(c);
 
 /* ---------------- 스트립 ---------------- */
 const cardEls=new Map(),sigs=new Map(),pending=new Set();
+/* 움직이는 컷(GIF)은 화면에 들어올 때 처음부터 다시 재생해요 — 미리보기에서 독자가 보는 그대로 */
+let GIFIO=null;const GIFSEEN=new WeakMap();
+function gifWatch(im){try{if(!GIFIO)GIFIO=new IntersectionObserver(L=>{for(const e of L){const t=e.target,was=!!GIFSEEN.get(t),now=e.isIntersecting&&e.intersectionRatio>=.35;if(now&&!was){const u=t.getAttribute('src');if(u){t.removeAttribute('src');requestAnimationFrame(()=>{t.src=u;});}}if(now!==was&&(now||!e.isIntersecting))GIFSEEN.set(t,now);}},{root:$('#stage'),threshold:[0,.35]});GIFIO.observe(im);}catch(_){}}
 let rafId=0;
 function makeCard(c){
  const el=document.createElement('div');el.className='cut';el.dataset.id=c.id;if(c.gapB!=null)el.style.setProperty('--gap',(Math.max(0,c.gapB|0)/690*100)+'%');
@@ -4784,7 +4787,7 @@ function makeCard(c){
    <button class="btn icon ghost sm" data-act="del" aria-label="삭제" title="삭제">${ic('trash',15)}</button>
   </div></div><div class="cut-media"></div>`;
  const m=el.querySelector('.cut-media');
- if(c.kind==='gif'){const im=document.createElement('img');im.alt='';m.appendChild(im);}
+ if(c.kind==='gif'){const im=document.createElement('img');im.alt='';m.appendChild(im);gifWatch(im);}
  else{m.appendChild(document.createElement('canvas'));const ov=document.createElement('div');ov.className='ov';m.appendChild(ov);
   m.insertAdjacentHTML('beforeend','<i class="abh abh-n" data-abh="n" title="위쪽만 늘리기·줄이기 · Alt+끌기는 양쪽"></i><i class="abh abh-s" data-abh="s" title="아래쪽만 늘리기·줄이기 · Alt+끌기는 양쪽"></i><i class="abh abh-e" data-abh="e" title="가로 폭 조절"></i><i class="abh abh-se" data-abh="se" title="크기 조절"></i>');}
  return el;
