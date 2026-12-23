@@ -913,6 +913,7 @@ body:has(.modal:not([hidden]),#ed:not([hidden])) .coach{display:none}
 .ezadv svg:last-child{margin-left:-2px;opacity:.6}.ezib:hover,.ezib[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 18%,var(--panel2))}.ezmk{height:40px;border-radius:999px;padding:0 16px;gap:6px;white-space:nowrap}.ezmk small{font-weight:600;opacity:.8;font-size:11.5px}
 .ezsheet.ezcompact{height:auto;max-height:min(88dvh,820px)}.ezcompact .ezbody{padding-bottom:20px}.ezcompact .ezbig{margin-top:8px}
 .ezhd>[data-ez="close"]{margin-left:auto}
+.gai{margin:10px 0 4px}.gaibox{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}.gaibox:focus-within{border-color:var(--accent)}.gaiic{display:flex;color:var(--accent);flex:none}.gaiic svg{width:16px;height:16px}.gaibox input{flex:1;min-width:0;border:0;outline:0!important;box-shadow:none!important;background:none;font:inherit;font-size:13.5px;color:var(--ink);padding:6px 2px}.gaibox select{border:0;background:var(--panel2);border-radius:999px;font:inherit;font-size:12.5px;font-weight:700;padding:5px 8px;color:var(--ink);flex:none}.gaibox .btn{flex:none;border-radius:999px}.gaiex{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.gaiex button{border:0;background:var(--panel2);color:var(--ink);border-radius:999px;padding:4px 10px;font:inherit;font-size:12px;cursor:pointer}.gaiex button:hover{background:var(--line)}.gaiex small{font-size:11.5px;color:var(--muted)}@media (max-width:560px){.gaibox{flex-wrap:wrap;border-radius:14px;padding:6px 8px}.gaibox input{flex:1 1 100%}}
 .ezsheet>.ainote{margin:8px 0 12px}
 .ezmode{float:right;display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:999px;background:none;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink);padding:6px 12px;margin:0 0 8px 8px;cursor:pointer}
 @media (max-width:640px){.ezmode{float:none;margin:0 0 10px}}
@@ -2091,6 +2092,7 @@ body.reader .coach{display:none}
  <p class="sub">체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.</p>
  <div class="frames" id="gifFrames"></div>
  <div class="row frtools"><button class="btn sm" data-act="g-fr-add">＋ 이미지 추가</button><button class="btn sm" data-act="g-fr-lib" title="라이브러리의 그림(AI로 만든 그림 · 올린 그림)을 프레임으로 넣어요">＋ 라이브러리에서</button><button class="btn sm" data-act="g-fr-left">← 앞으로</button><button class="btn sm" data-act="g-fr-right">뒤로 →</button><button class="btn sm" data-act="g-fr-dup">프레임 복제</button><span class="note" style="margin:0 0 0 4px;align-self:center">선택한 프레임 기준</span></div>
+ <div class="gai"><div class="gaibox"><span class="gaiic" aria-hidden="true"><i data-ic="wand"></i></span><input id="gAiTx" maxlength="120" autocomplete="off" placeholder="AI에게 말해 보세요 — 무엇을 움직일까요? 예) 눈동자만 좌우로" aria-label="움직일 것"><select id="gAiN" aria-label="만들 프레임 수" title="만들 프레임 수 · 한 장에 그림 1장"><option value="1">1장</option><option value="2" selected>2장</option><option value="3">3장</option></select><button class="btn sm pri" data-act="g-ai">프레임 만들기</button></div><div class="gaiex"><button type="button" data-act="g-ai-ex">눈동자만 좌우로</button><button type="button" data-act="g-ai-ex">강아지 꼬리 흔들기</button><button type="button" data-act="g-ai-ex">눈 깜빡이기</button><button type="button" data-act="g-ai-ex">입을 벌렸다 닫기</button><small>선택한 프레임에서 그 부분만 바꾼 그림을 만들어요 · 한 장에 AI 그림 1장</small></div></div>
  <div class="gifgrid">
   <div>
    <div class="pvbox"><div class="pvstage" id="gStage"><canvas id="gPv" width="320" height="480"></canvas><div class="ov" id="gOv"></div></div><img id="gPvImg" alt="완성된 GIF" hidden><span class="pvtag" id="gPvTag">미리보기</span></div>
@@ -8349,6 +8351,25 @@ function popsClose(){for(const f of [()=>qpClose(),()=>closeCp(),()=>closePop(),
 addEventListener('DOMContentLoaded',()=>{try{const mo=new MutationObserver(L=>{if(L.some(m=>m.target.matches&&m.target.matches('.modal,#home,#ed')))popsClose();});mo.observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});/* 그때그때 만들어 붙이는 큰 창(기획 등)도 */new MutationObserver(L=>{if(L.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&n.classList.contains('modal'))))popsClose();}).observe(document.body,{childList:true});}catch(_){}});
 addEventListener('popstate',()=>popsClose());addEventListener('pagehide',()=>popsClose());
 function closeModals(){$$('.modal').forEach(m=>{if(m.id!=='mProg')m.hidden=true;});cancelFlag=true;stopPv();}
+document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='gAiTx'&&!ev.isComposing){ev.preventDefault();ev.stopPropagation();gifAi();}},true);
+/* 애니메이션 프레임을 AI로 — 고른 프레임에서 말한 부분만 바꾼 그림을 만들어 바로 뒤에 넣어요 (한 장에 그림 1장 · 먼저 장 수를 알려요) */
+async function gifAi(){const tx=($('#gAiTx')?.value||'').trim(),n=clamp(+($('#gAiN')?.value)||1,1,3);if(!tx){toast('무엇을 움직일지 한 줄로 적어 주세요');$('#gAiTx')?.focus();return;}
+ if(!G.frames.length){toast('먼저 프레임이 한 장 있어야 해요');return;}
+ const W=window.__WB;if(W&&W.boot&&W.boot.aiNeed){toast('AI 그림은 로그인한 뒤에 쓸 수 있어요');return;}
+ const st=S.settings,left=ezLeft();if(left<=0){paywall('img');return;}const m=Math.min(n,left);
+ if(!(await confirmBox({title:`AI 그림 ${m}장을 만들까요?`,body:`「${esc(tx)}」 — 고른 프레임에서 이 부분만 바꾼 그림 <b>${m}장</b>을 만들어 프레임으로 넣어요.<br>${left>9000?`그림 ${m}장을 써요.`:`남은 그림 ${left}장 가운데 ${m}장을 써요.`}${m<n?`<br>남은 장 수가 모자라 ${m}장만 만들어요.`:''}<br><small>AI가 그림을 다시 그리는 방식이라 다른 부분도 아주 조금 달라질 수 있어요. 마음에 안 드는 프레임은 지우면 돼요.</small>`,ok:`${m}장 만들기`,danger:false})))return;
+ const i0=pv.i%G.frames.length,f0=G.frames[i0],c=f0.cut,d=dims(c),cv=document.createElement('canvas');
+ let src=null;try{await renderCut(c,Math.min(1024,d.W0),cv,false);const bl=await new Promise(r=>cv.toBlob(r,'image/jpeg',.92));if(!bl)throw 0;src='tmp_'+uid();blobs.set(src,bl);}catch(_){toast('프레임 그림을 읽지 못했어요');return;}
+ const PH=m===1?['a clearly different phase of the motion than the original image']:m===2?['one extreme of the motion','the opposite extreme of the motion']:['one extreme of the motion','the opposite extreme of the motion','halfway back toward the original pose'];
+ let made=0;pv.playing=false;cancelFlag=false;
+ try{for(let i=0;i<m;i++){if(cancelFlag)break;prog(`프레임 ${i+1}/${m} 만드는 중 · ${st.aiModel||aiDefModel()}`);progSet((i+.3)/m,tx.slice(0,40));
+   const prompt=`Edit the first attached image (one webtoon panel). Change ONLY this: ${tx}\nThis is frame ${i+1} of a short looping animation made from this panel: show ${PH[i]}.\nKeep everything else pixel-for-pixel identical to the attached image: the same composition, camera and framing, the same characters, faces, hair, outfits and poses, the same background, colours, lighting and line art, and any text or speech balloons exactly as they are. Do not move, crop, zoom, restyle or redraw anything that the request does not mention. Output the full panel.`;
+   let b=null;try{b=await sbMockImg(d.W0,d.H0,900+i,(G.frames.length+i)%9,prompt,[src]);}catch(_){b=null;}
+   if(!b){toast(`프레임 ${i+1}을 만들지 못했어요 · 사용 횟수는 줄지 않았어요`);break;}
+   const k='ai_'+uid();blobs.set(k,b);putBlob(k,b);libAdd(k,'ai',{model:st.aiModel||aiDefModel(),prompt:('애니메이션 프레임: '+tx).slice(0,400),name:`프레임 · ${tx.slice(0,20)}`});st.aiUsed=(st.aiUsed||0)+1;
+   const nc=await cutFromBlob(b,`frame_${i+1}.png`,k);G.frames.splice(i0+1+made,0,{key:uid(),cut:nc,from:null,label:'AI'});made++;}}
+ finally{progEnd();blobs.delete(src);save();}
+ if(made){await prepPreview(i0+1);pv.playing=true;try{prepPreview();}catch(_){}toast(`AI 프레임 ${made}장을 넣었어요 · 라이브러리에도 담았어요`);}}
 async function addGifFiles(files){
  const list=[];for(const f of files){if(/\.zip$/i.test(f.name)||/zip/.test(f.type)){try{list.push(...(await readZip(f)).files);}catch(_){}}else if(/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name))list.push(f);}
  list.sort((a,b)=>a.name.localeCompare(b.name,'ko',{numeric:true}));if(!list.length){toast('이미지 파일이 없어요');return;}
@@ -8465,6 +8486,7 @@ document.addEventListener('click',async ev=>{
   case'gif-open':openGif();break;case'gif-build':runGif();break;
   case'gif-play':if(!$('#gPvImg').hidden)break;pv.playing=!pv.playing;if(pv.playing&&!S.settings.gifLoop&&pv.i%pv.frames.length===pv.frames.length-1)pv.i=0;startPv();break;
   case'g-tab':G.tab=b.dataset.t;renderGTab();if(G.tab==='txt'){gInvalidate();pausePv();}break;
+  case'g-ai':gifAi();break;case'g-ai-ex':{const i=$('#gAiTx');if(i){i.value=b.textContent.trim();i.focus();}break;}
   case'g-fr-add':fileTarget='gif';$('#fileIn').click();break;case'g-fr-lib':libOpen({gif:true});break;
   case'cut-anim':{const c=cutById(cid);if(c)openGif(c);break;}
   case'g-fr-left':case'g-fr-right':case'g-fr-dup':{const n=G.frames.length;if(!n)break;const k=pv.i%n;
