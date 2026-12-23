@@ -235,3 +235,4 @@
 /* 아이디어 창 — 지우기는 아래 막대, 웹툰 만들기 왼쪽 */
 .nt-sf .nt-ib.del{flex:none;width:40px;height:40px}.nt-sf .nt-ib.del:hover{color:#e5484d}
 @media(max-width:760px){.nt-sf{flex-direction:row;flex-wrap:wrap;align-items:center}.nt-sf small{flex:1 1 100%}.nt-sf .nt-btn{width:auto;flex:1}}
+.nt-edmeta .nt-edgenre{margin-left:0;padding-left:0;border-left:0}

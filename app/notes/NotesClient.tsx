@@ -410,18 +410,17 @@ function Editor({ it, cats, modal, saving, onClose, onPatch, onRemove, onAddCat,
   const sheet = (
     <div className={`nt-ed${modal ? ' nt-sheet' : ''}${big ? ' big' : ''}`} role={modal ? 'dialog' : 'region'} aria-modal={modal || undefined} aria-label="아이디어 보기 · 고치기">
       <div className="nt-edbar">
-        {modal && <button className="nt-ib" onClick={() => setBig(!big)} aria-label={big ? '창 줄이기' : '창 크게'} title={big ? '창 줄이기' : '창 크게'}><Ic n={big ? 'min' : 'max'} /></button>}
-        <span className="nt-sp" />
-        <button className={`nt-ib${it.star ? ' on star' : ''}`} onClick={() => onPatch((x) => ({ ...x, star: !x.star }))} aria-pressed={it.star} title="중요" aria-label="중요"><Ic n="star" size={17} fill={it.star} /></button>
-        <button className={`nt-ib${b.pin ? ' on' : ''}`} onClick={() => setB({ pin: !b.pin })} aria-pressed={!!b.pin} title="맨 위에 고정" aria-label="맨 위에 고정"><Ic n="pin" size={17} fill={!!b.pin} /></button>
         <select className="nt-edcat" value={it.grp} onChange={(e) => pickCat(e.target.value)} aria-label="카테고리">
           <option value="">카테고리 없음</option>{cats.map((c) => <option key={c.name} value={c.name}>{c.name}</option>)}<option value="__new">+ 새 카테고리</option>
         </select>
+        <span className="nt-sp" />
+        <button className={`nt-ib${it.star ? ' on star' : ''}`} onClick={() => onPatch((x) => ({ ...x, star: !x.star }))} aria-pressed={it.star} title="중요" aria-label="중요"><Ic n="star" size={17} fill={it.star} /></button>
+        <button className={`nt-ib${b.pin ? ' on' : ''}`} onClick={() => setB({ pin: !b.pin })} aria-pressed={!!b.pin} title="맨 위에 고정" aria-label="맨 위에 고정"><Ic n="pin" size={17} fill={!!b.pin} /></button>
+        {modal && <button className="nt-ib" onClick={() => setBig(!big)} aria-label={big ? '창 줄이기' : '창 크게'} title={big ? '창 줄이기' : '창 크게'}><Ic n={big ? 'min' : 'max'} /></button>}
         {modal && <button className="nt-ib" onClick={onClose} disabled={busy} title="닫기" aria-label="닫기"><Ic n="x" size={18} /></button>}
       </div>
       <div className="nt-edbody">
         <div className="nt-edmeta">
-          {it.grp ? <><span className="nt-dot" style={{ background: catColor }} />{it.grp}</> : '카테고리 없음'}
           <span className="nt-edgenre"><label>장르 <input value={b.genre || ''} onChange={(e) => setB({ genre: e.target.value })} placeholder="예) 코미디 · 일상" /></label></span>
           <span className="nt-sp" />
           <span>{saving === 'wait' ? '저장 중…' : saving === 'bad' ? '저장 못 함' : '저장됨'} · 수정 {when(atOf(it))}</span>
