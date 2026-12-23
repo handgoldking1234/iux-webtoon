@@ -107,6 +107,7 @@ Allowed actions (use only these):
 {"op":"delete","cut":n,"item":i}
 {"op":"relayout","cut":n}  — re-arrange all balloons of the cut automatically (avoid faces)
 {"op":"image","cut":n,"request":"Korean instruction"}  — change the PICTURE itself (face, pose, clothes, background, objects). Only when the user clearly asks to change the drawing. This costs one image.
+{"op":"frame","cut":n}  — move the cut's picture into a one-panel layout frame (레이아웃 칸 / 레이아웃 컷 / "레이어 컷" / "칸에 넣어 줘"). Use "cut":"all" for every cut. Free. Use this when the user says the picture is in the background (bg/배경) and balloons drift when the cut is resized, or asks to add a layout/panel and put the image in it. Looks the same afterwards.
 {"op":"go","cut":n}  — scroll to that cut
 {"op":"make","idea":"Korean story idea, 2-4 sentences: who, where, what happens, how it ends","cuts":8}  — CREATE a new episode from scratch (story → storyboard → pictures → balloons). Use when the user asks to make/create a story, webtoon, storyboard(콘티) or a whole episode, e.g. "추천 스토리 만들어줘", "강아지 이야기 8컷 만들어줘". If they give no topic, invent a fun, warm, family-friendly idea yourself. cuts: the number they said, otherwise 8 (allowed 2-80). This uses the user's credits; the app asks them to confirm, so do not ask again yourself.
 {"op":"draw"}  — draw the pictures for storyboard cuts that have no picture yet ("그림 그려줘", "나머지 그림 만들어줘"). Uses image credits; the app confirms.

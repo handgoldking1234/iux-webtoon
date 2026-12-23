@@ -6907,6 +6907,14 @@ function lyFrames(L,W,H,g,border){return lyCells(L,W,H,g).map((c,i)=>{const it=n
   fills:[{type:'solid',color:'#e4e4e4',op:1},{type:'image',fit:'cover',op:1,scale:1,ix:0,iy:0}],strokes:border?[{color:LY.bc||'#111111',w:3,op:1}]:[],effects:[]});
   if(c.pts){const xs=c.pts.map(p=>p[0]),ys=c.pts.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,h=Math.max(...ys)-y0;it.x=x0/W;it.y=y0/H;it.w=w/W;it.h=h/H;it.pts=c.pts.map(p=>[(p[0]-x0)/w,(p[1]-y0)/h]);it.closed=true;it.smooth=false;}
   else{it.x=c.x/W;it.y=c.y/H;it.w=c.w/W;it.h=c.h/H;}it.tail={on:false,x:it.x,y:it.y};return it;});}
+/* 컷 바탕에 깔린 그림을 레이아웃 칸 하나로 옮겨요 — 칸 안 그림은 컷 높이를 바꿔도 크기가 그대로라 말풍선과 어긋나지 않아요. 보이는 모습은 그대로예요 */
+function cutToFrame(c){if(!c||(c.items||[]).some(x=>x.frame))return false;
+ const mk=(x,y,w,h,k,o,bw)=>{const it=newItem('rect',0);Object.assign(it,{frame:true,label:'칸 1',text:'',fill:'none',stroke:'none',rad:0,x,y,w,h,fills:[{type:'solid',color:'#e4e4e4',op:1},Object.assign({type:'image',fit:'cover',op:1,scale:1,ix:0,iy:0,img:k},o||{})],strokes:bw?[{color:LY.bc||'#111111',w:bw,op:1}]:[],effects:[]});it.tail={on:false,x,y};return it;};
+ if(c.kind==='blank'&&c.sb&&c.sb.img){const B=sbBox(c),q=c.sb,f=mk(B.l/B.W0,B.t/B.H0,B.W/B.W0,B.H/B.H0,q.img,{fit:q.fit||'cover',scale:q.scale||1,ix:q.ix||0,iy:q.iy||0},B.bw);c.items=[f,...(c.items||[])];q.layout='한 칸';q.img=null;return true;}
+ if(c.kind==='img'&&c.blob){if(JSON.stringify(c.adj||zeroAdj())!==JSON.stringify(zeroAdj())||c.padT||c.padB||c.bgHide)return false;
+  const f=mk(0,0,1,1,c.blob,null,0);Object.assign(c,{kind:'blank',cw:c.w,color:'#ffffff',items:[f,...(c.items||[])]});delete c.blob;delete c.w;return true;}
+ return false;}
+function cutsToFrame(L){let n=0,skip=0;mutate(()=>{for(const c of L){if((c.items||[]).some(x=>x.frame))continue;if(cutToFrame(c)){n++;baseCache.delete(c.id);sigs.delete(c.id);}else if(c.kind==='img'||(c.sb&&c.sb.img))skip++;}});if(n){renderAll();save();}return{n,skip};}
 const frameImgIdx=it=>(it.fills||[]).findIndex(f=>f.type==='image');
 const frameEmpty=it=>{const i=frameImgIdx(it);return i<0||!it.fills[i].img;};
 function frameImg(it,where){ensureFx(it);let i=frameImgIdx(it);if(i<0){it.fills.push({type:'image',fit:'cover',op:1,scale:1,ix:0,iy:0});i=it.fills.length-1;}layerCtx={where:where||'main',fillImg:it.id,idx:i};libOpen({ctx:layerCtx});}
@@ -7161,6 +7169,7 @@ async function chatApply(acts){const e=ep();if(!e)return[];const done=[],imgs=[]
   else{const ok=await confirmBox({title:`그림 ${need}장을 그릴까요?`,body:`그림이 없는 콘티 컷 ${need}개를 그려요.\n${ezUseLine(need,true)}`,ok:'그림 그리기',danger:false});
    if(ok){chatOpen(false);ezOpen({step:3});await ezDraw();done.push(`그림 ${need}장 그리기를 시작했어요`);}else done.push('그림 그리기를 취소했어요 · 크레딧은 쓰지 않았어요');}
   return done;}
+ {const fa=acts.filter(a=>a&&a.op==='frame');if(fa.length){const all=fa.some(a=>a.cut==='all'||a.cut==null),L=all?e.cuts.filter(c=>c.kind!=='cover'):fa.map(a=>cutOf(a.cut)).filter(Boolean),r=cutsToFrame(L);done.push(r.n?`${all?'모든 컷 가운데 ':''}${r.n}컷의 그림을 레이아웃 칸 안으로 옮겼어요${r.skip?` · 보정이나 여백을 준 ${r.skip}컷은 그대로 뒀어요`:''}`:'옮길 그림이 없어요 · 이미 칸 안에 있거나 그림이 없는 컷이에요');}acts=acts.filter(a=>!a||a.op!=='frame');}
  const todo=acts.filter(a=>a&&a.op!=='newcut'&&cutOf(a.cut));if(!todo.length)return done;
  const edits=todo.filter(a=>['text','style','move','add','delete'].includes(a.op));
  if(edits.length)mutate(()=>{const del=[];for(const a of edits){const c=cutOf(a.cut),it=a.item!=null?(c.items||[])[+a.item]:null;

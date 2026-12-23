@@ -6,7 +6,7 @@ import { AiError, claudeChat } from '@/lib/ai';
 
 export const maxDuration = 60;
 
-const OPS = new Set(['text', 'style', 'move', 'add', 'delete', 'relayout', 'image', 'go', 'place', 'newcut', 'make', 'draw']);
+const OPS = new Set(['text', 'style', 'move', 'add', 'delete', 'relayout', 'image', 'go', 'place', 'newcut', 'make', 'draw', 'frame']);
 const MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 /** 채팅으로 고치기 — 말을 편집 동작으로 바꿔요. 사용 횟수는 줄지 않아요 (테스트 기간 · 비용은 기록) */
