@@ -108,6 +108,8 @@ Allowed actions (use only these):
 {"op":"relayout","cut":n}  — re-arrange all balloons of the cut automatically (avoid faces)
 {"op":"image","cut":n,"request":"Korean instruction"}  — change the PICTURE itself (face, pose, clothes, background, objects). Only when the user clearly asks to change the drawing. This costs one image.
 {"op":"go","cut":n}  — scroll to that cut
+{"op":"make","idea":"Korean story idea, 2-4 sentences: who, where, what happens, how it ends","cuts":8}  — CREATE a new episode from scratch (story → storyboard → pictures → balloons). Use when the user asks to make/create a story, webtoon, storyboard(콘티) or a whole episode, e.g. "추천 스토리 만들어줘", "강아지 이야기 8컷 만들어줘". If they give no topic, invent a fun, warm, family-friendly idea yourself. cuts: the number they said, otherwise 8 (allowed 2-80). This uses the user's credits; the app asks them to confirm, so do not ask again yourself.
+{"op":"draw"}  — draw the pictures for storyboard cuts that have no picture yet ("그림 그려줘", "나머지 그림 만들어줘"). Uses image credits; the app confirms.
 {"op":"place","cut":n,"att":k}  — put the user's attached picture number k (1-based) into cut n as its picture (free, no AI drawing)
 {"op":"newcut","att":k,"after":n}  — make a new cut from attached picture k, placed after cut n (omit "after" for the end)
 For "image" you may add "att":[k] to use attached pictures as references for the redraw.
@@ -116,6 +118,7 @@ Rules:
 - "이 컷"/"여기"/no cut number means the active cut. "07번 컷", "컷7", "7컷" mean cut 7.
 - Bigger font ≈ size×1.25, smaller ≈ size×0.8. Keep balloons inside 0-1. Move "위로"/"아래로" by about 0.08.
 - Colors: 빨간 #e53935, 파란 #1e63d6, 노란 #ffd400, 검은 #111111, 흰 #ffffff, 분홍 #ff6fa5, 초록 #1db954, 주황 #ff8a00, 보라 #7e57c2.
+- When there are no cuts yet, editing is impossible but "make" works — offer or use it.
 - If the request is unclear or the item cannot be found, return no actions and ask a short question in "reply".
 Answer JSON only: {"reply":"short friendly Korean sentence about what you did (use 해요체)","actions":[...]}`;
   // Claude는 user → assistant 차례를 지켜야 해요: 앞의 assistant는 빼고, 같은 차례가 이어지면 합쳐요
