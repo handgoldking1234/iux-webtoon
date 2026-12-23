@@ -2533,7 +2533,8 @@ async function drawSbIn(ctx,c,W,H,out){
  const s=c.sb;
  if(s.img){try{const im=await loadImg(s.img);const nw=im.naturalWidth,nh=im.naturalHeight;const r=(s.fit==='contain'?Math.min(W/nw,H/nh):Math.max(W/nw,H/nh))*(s.scale||1);const w=nw*r,h=nh*r;ctx.imageSmoothingEnabled=true;ctx.imageSmoothingQuality='high';const src=s.adj?adjImg({img:s.img,adj:s.adj},im):im;ctx.drawImage(src,(W-w)/2+(s.ix||0)*W,(H-h)/2+(s.iy||0)*H,w,h);return;}catch(_){}}
  /* 내보내기·저장할 때는 콘티 점선·X·장면 글을 빼고 흰 바탕만 */
- if(out){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);return;}
+ /* 레이아웃 칸이 있는 컷도 흰 바탕만 — 그림은 칸 안에 있어서, 빈 콘티 안내(베이지 바탕 · 점선)가 칸 밖으로 비치면 안 돼요 */
+ if(out||(c.items||[]).some(i=>i.frame)){ctx.fillStyle='#ffffff';ctx.fillRect(0,0,W,H);return;}
  const u=W/690,m=Math.round(14*u);
  ctx.fillStyle='#f2f0ec';ctx.fillRect(0,0,W,H);
  ctx.strokeStyle='#e0dcd5';ctx.lineWidth=Math.max(1,u);ctx.beginPath();ctx.moveTo(m,m);ctx.lineTo(W-m,H-m);ctx.moveTo(W-m,m);ctx.lineTo(m,H-m);ctx.stroke();
@@ -4714,7 +4715,7 @@ const baseCache=new Map();
 async function baseLayer(c,W,H,useCache){
  const a=c.adj||zeroAdj();
  const rd=document.body.classList.contains('reader');
- const sig=JSON.stringify([rd,c.kind,c.blob,a,c.color,c.h,W,H,!!c.bgHide,c.padT||0,c.padB||0,c.padColor||'',c.sb?[c.sb.img,JSON.stringify(c.sb.adj||0),c.sb.fit,c.sb.scene,c.sb.no,c.sb.notes,c.sb.ok,c.sb.scale,c.sb.ix,c.sb.iy]:0]);
+ const sig=JSON.stringify([rd,c.kind,c.blob,a,c.color,c.h,W,H,!!c.bgHide,c.padT||0,c.padB||0,c.padColor||'',c.sb?[c.sb.img,JSON.stringify(c.sb.adj||0),c.sb.fit,c.sb.scene,c.sb.no,c.sb.notes,c.sb.ok,c.sb.scale,c.sb.ix,c.sb.iy,(c.items||[]).some(i=>i.frame)]:0]);
  if(useCache){const hit=baseCache.get(c.id);if(hit&&hit.sig===sig)return hit.cv;}
  const cv=document.createElement('canvas');cv.width=W;cv.height=H;const ctx=cv.getContext('2d');
  if(c.kind==='blank'){ctx.fillStyle=c.sb?sbBg(c):(c.color||'#ffffff');ctx.fillRect(0,0,W,H);if(c.sb)await drawSb(ctx,c,W,H,!useCache||rd);}
