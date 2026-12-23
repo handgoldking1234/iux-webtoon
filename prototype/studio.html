@@ -8339,9 +8339,10 @@ async function prepPreview(keep){
 function openGif(one){
  const s=S.settings,e=ep();
  $('#gDelay').value=$('#gDelayN').value=s.gifDelay;$('#gW').value=$('#gWN').value=s.gifW;$('#gColors').value=s.gifColors;$('#gDither').checked=s.gifDither;$('#gLoop').checked=s.gifLoop;
- G.one=one?one.id:null;$('#gifT').textContent=one?'애니메이션 만들기':'GIF 만들기';{const sb=$('#mGif .sub');if(sb)sb.textContent=one?'이 컷이 첫 프레임이에요. 그림을 더 넣으면(파일 · 라이브러리) 차례로 넘어가며 움직여요. 순서를 바꾸고 말풍선 · 글자도 올릴 수 있어요.':'체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.';}
+ G.one=one?one.id:null;$('#gifT').textContent=one?'애니메이션 만들기':'GIF 만들기';{const sb=$('#mGif .sub');if(sb)sb.textContent=one?'이 컷의 그림이 첫 프레임이에요. 그림을 더 넣으면(AI · 파일 · 라이브러리) 차례로 넘어가며 움직여요. 말풍선 · 글자는 모든 프레임 위에 그대로 얹혀요 (「글자 · 풍선」에서 고쳐요).':'체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.';}
  G.frames=(one?[one]:selCuts()).map(c=>({key:uid(),cut:JSON.parse(JSON.stringify(c)),from:c.id,label:'컷 '+pad(e.cuts.indexOf(c)+1,2)}));
- G.items=[];G.sel=null;G.tab='set';renderGTab();
+ G.items=[];/* 컷에서 연 애니메이션은 그림만 프레임으로 써요 — 말풍선 · 글자 · 효과음은 떼어서 모든 프레임 위에 똑같이 얹어요 (AI가 글자를 다시 그리지 않게) */if(one&&G.frames[0]){const fc=G.frames[0].cut,mv=(fc.items||[]).filter(it=>!it.frame&&(BOXED.has(it.type)||it.type==='text'||FX.has(it.type)));if(mv.length){fc.items=fc.items.filter(x=>!mv.includes(x));G.items=mv;}}
+ G.sel=null;G.tab='set';renderGTab();
  pv.playing=true;$('#mGif').hidden=false;prepPreview();
 }
 /* 떠 있던 작은 창(말풍선 모양 · 색 고르기 · 간격 · 메뉴 등)을 모두 닫아요 — 화면을 옮겼는데 상관없는 창이 남아 있지 않게 */
