@@ -3284,6 +3284,8 @@ function sbParse(txt){
  return{scenes,notes,rows,nums,bad};
 }
 function sbLyPool(){return LAYOUTS.map((x,i)=>i).filter(i=>{const L=LAYOUTS[i][1],n=lyN(L);return i>0&&n>=2&&n<=3&&!(L&&L.t);});}
+/* 자동으로 만들 때는 레이아웃 칸 하나에 그림을 넣어요 — 보통은 정사각형, AI가 넓게/길게라고 한 컷만 가로/세로 칸. 콘티 창에서 레이아웃을 직접 골랐으면 그걸 따라요 */
+function sbAutoLy(n,PKC){const li=sbLyOf(n);if(!SBo.auto||SBo.per[n]!=null||SBo.ly!=='one')return li;const z=((PKC||[]).find(y=>+y.no===n)||{}).size,nm=z==='넓게'?'한 칸 가로':z==='길게'?'한 칸 세로':'한 칸 정사각형',i=LAYOUTS.findIndex(l=>l[0]===nm);return i>0?i:li;}
 function sbLyOf(n){if(SBo.per[n]!=null)return SBo.per[n];if(SBo.ly==='pick')return SBo.all;if(SBo.ly==='random'){if(SBo.rnd[n]==null){const P=sbLyPool();SBo.rnd[n]=Math.random()<.55?0:P[Math.floor(Math.random()*P.length)];}return SBo.rnd[n];}return 0;}
 function lyMini(i){return lyThumb(LAYOUTS[i][1]).replace('width="40" height="60"','width="20" height="30"');}
 function sbLyOpen(btn,target){closeSbLy();const p=document.createElement('div');p.id='sbLyPop';p.className='pop sblypop';
@@ -3331,7 +3333,7 @@ function sbApply(){
  const by=new Map();P.rows.forEach(r=>{if(!by.has(r.n))by.set(r.n,[]);by.get(r.n).push(r);});
  const IMG=new Map((SBC.list||[]).filter(x=>x.img).map(x=>[x.no,x.img]));
  const PKC=((ep()||{}).pack||{}).cuts||[],sq=t=>String(t||'').replace(/\s+/g,' ').trim(),pkP=n=>{const x=PKC.find(y=>+y.no===n&&sq(y.scene)===sq(P.scenes.get(n)));return x&&x.prompt||'';};
- const cuts=P.nums.map(n=>{const c=blankCut();Object.assign(c,{h:H,color:'#f2f0ec',name:`콘티 S#${n}`,sb:{no:n,scene:P.scenes.get(n)||'',notes:P.notes.get(n)||'',ok:!!pkP(n),prompt:pkP(n),img:IMG.get(n)||null,fit:'cover'}});const li=sbLyOf(n);const fr=li>0?lyFrames(LAYOUTS[li][1],W,H,LY.g,LY.border):[];if(li>0)c.sb.layout=LAYOUTS[li][0];c.items=[...fr,...(by.has(n)?placeRows(c,by.get(n)):[])];const pc=PKC.find(y=>+y.no===n);if(pc&&pc.fx)sbFxSet(c,pc.fx);if(li<=0&&sbAiryOn(P.nums.length))cutAiry(c,pc&&pc.size||'');return c;});
+ const cuts=P.nums.map(n=>{const c=blankCut();Object.assign(c,{h:H,color:'#f2f0ec',name:`콘티 S#${n}`,sb:{no:n,scene:P.scenes.get(n)||'',notes:P.notes.get(n)||'',ok:!!pkP(n),prompt:pkP(n),img:IMG.get(n)||null,fit:'cover'}});const li=sbAutoLy(n,PKC);const fr=li>0?lyFrames(LAYOUTS[li][1],W,H,LY.g,LY.border):[];if(li>0)c.sb.layout=LAYOUTS[li][0];c.items=[...fr,...(by.has(n)?placeRows(c,by.get(n)):[])];const pc=PKC.find(y=>+y.no===n);if(pc&&pc.fx)sbFxSet(c,pc.fx);if(li<=0&&sbAiryOn(P.nums.length))cutAiry(c,pc&&pc.size||'');return c;});
  let target=ep();const txt=$('#sbTx').value;
  const SEL=selCuts();if(SBo.where==='sel'&&SEL.length&&target&&target.kind!=='cover'){
   const m=Math.min(SEL.length,P.nums.length),extra=cuts.slice(m);
@@ -4062,7 +4064,7 @@ async function ezCuts(){const e=ezEp();if(!(e.syn||'').trim())return;const had=e
  try{const pk=await ezPack(e);clearInterval(EZ.pt);progSet(.97,'원고에 컷을 놓는 중…');
   if(ep()!==e)switchEp(e.id);
   CUT_DEL_OK=Date.now();mutate(()=>{if(had.length)e.cuts=e.cuts.filter(c=>!c.sb);if(pk.title&&/^\d+화$|^새 회차$|^콘티$|^$/.test((e.title||'').trim()))e.title=pk.title;e.pack={at:Date.now(),cuts:pk.cuts};if(pk.bible)e.bible=pk.bible;});
-  SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where='here';SBo.ly=SBo.ly||'one';sbApply();wkCutSizes(e);
+  SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where='here';SBo.ly=SBo.ly||'one';SBo.auto=true;try{sbApply();}finally{SBo.auto=false;}wkCutSizes(e);
   if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}
   txtAiUse(1);ezProgEnd();EZ.step=3;}catch(x){ezErr(x);}
  EZ.busy=false;ezRender();}
@@ -4330,7 +4332,7 @@ async function sbAct(act,b){
   case'wk-planart':wkClose();planOpen('art');break;
   case'wk-sbmodal':{const e=wkEp();wkClose();if(e&&ep()!==e)switchEp(e.id);setNav('ai');openSb();break;}
   case'wk-scmodal':{const e=wkEp();wkClose();if(e&&ep()!==e)switchEp(e.id);setNav('ai');openScript();break;}
-  case'wk-mkcuts':{const e=wkEp();if(!pkStat(e))break;if(ep()!==e)switchEp(e.id);SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where=e.cuts.length?'here':'here';SBo.ly=SBo.ly||'one';sbApply();wkCutSizes(e);if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}wkRender();setTimeout(()=>wkGo(stChars().some(c=>!(c.refs||[]).length)?'ch':'img',true),60);break;}
+  case'wk-mkcuts':{const e=wkEp();if(!pkStat(e))break;if(ep()!==e)switchEp(e.id);SBo.forEp=e.id;$('#sbTx').value=pkSbText(e);SBo.where=e.cuts.length?'here':'here';SBo.ly=SBo.ly||'one';SBo.auto=true;try{sbApply();}finally{SBo.auto=false;}wkCutSizes(e);if(pkStat(e).ln){$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();}wkRender();setTimeout(()=>wkGo(stChars().some(c=>!(c.refs||[]).length)?'ch':'img',true),60);break;}
   case'wk-applysc':{const e=wkEp();if(!pkStat(e))break;if(ep()!==e)switchEp(e.id);$('#scTx').value=pkScText(e);SC.mode='name';SC.how='replace';SC.scope='all';applyScript();wkRender();break;}
   case'wk-bulk':libOpen({sbBulk:1});break;
   case'wk-img1':{const c=cutById(b.dataset.cid);if(c)aiImgOpen({cid:c.id,sb:true},{tab:'shot',src:'sb'});break;}
