@@ -238,6 +238,8 @@ input[type=checkbox]:checked{background:var(--accent) url("data:image/svg+xml,%3
 .ins{position:relative;display:flex;justify-content:center;gap:8px;align-items:center;height:var(--gh,56px)}.ins.tight{z-index:4}.ins.tight>.btn.gapchip{opacity:0}.ins.tight:hover>.btn.gapchip,.ins.tight:focus-within>.btn.gapchip{opacity:1}.ins.tight>.btn{box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .ins>.btn{opacity:0;transition:opacity .15s}
 .ins:hover>.btn,.ins:focus-within>.btn,.ins>.btn.gapchip{opacity:1}
+/* 간격 표시와 컷 넣기 버튼도 마우스를 올린 곳(그 사이 공간이나 위아래 컷)에서만 보여요 */
+@media (hover:hover) and (min-width:981px){.ins>.btn.gapchip{opacity:0}.ins:hover>.btn,.ins:focus-within>.btn,.cut:hover+.ins>.btn,.ins:has(+.cut:hover)>.btn,.cut.active+.ins>.btn.gapchip,.ins:has(+.cut.active)>.btn.gapchip{opacity:1}}
 @media (hover:none){.ins>.btn{opacity:.85}}
 /* 컷 사이 간격 — 늘 보이는 작은 표시. 누르면 그 자리에서 고쳐요 */
 .ins>.btn.gapchip{border-style:dashed;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}.ins>.btn.gapchip.zero{color:var(--accent);border-color:var(--accent)}.ins>.btn.gapchip.own{border-style:solid;color:var(--ink)}
