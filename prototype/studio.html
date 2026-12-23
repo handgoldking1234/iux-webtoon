@@ -2088,7 +2088,7 @@ body.reader .coach{display:none}
  <h3 id="gifT">GIF 만들기</h3>
  <p class="sub">체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.</p>
  <div class="frames" id="gifFrames"></div>
- <div class="row frtools"><button class="btn sm" data-act="g-fr-add">＋ 이미지 추가</button><button class="btn sm" data-act="g-fr-left">← 앞으로</button><button class="btn sm" data-act="g-fr-right">뒤로 →</button><button class="btn sm" data-act="g-fr-dup">프레임 복제</button><span class="note" style="margin:0 0 0 4px;align-self:center">선택한 프레임 기준</span></div>
+ <div class="row frtools"><button class="btn sm" data-act="g-fr-add">＋ 이미지 추가</button><button class="btn sm" data-act="g-fr-lib" title="라이브러리의 그림(AI로 만든 그림 · 올린 그림)을 프레임으로 넣어요">＋ 라이브러리에서</button><button class="btn sm" data-act="g-fr-left">← 앞으로</button><button class="btn sm" data-act="g-fr-right">뒤로 →</button><button class="btn sm" data-act="g-fr-dup">프레임 복제</button><span class="note" style="margin:0 0 0 4px;align-self:center">선택한 프레임 기준</span></div>
  <div class="gifgrid">
   <div>
    <div class="pvbox"><div class="pvstage" id="gStage"><canvas id="gPv" width="320" height="480"></canvas><div class="ov" id="gOv"></div></div><img id="gPvImg" alt="완성된 GIF" hidden><span class="pvtag" id="gPvTag">미리보기</span></div>
@@ -3512,7 +3512,7 @@ function libPairs(){const L=libList();if(LIBT&&LIBT.selFill){const sl=selSlots()
 function libList(){return S.settings.lib=S.settings.lib||[];}
 function libAdd(k,from,meta){if(!k)return;const L=libList();if(L.some(x=>x.k===k))return;meta=meta||{};if(!('ep' in meta)){const e=typeof ep==='function'?ep():null;meta.ep=!meta.ref&&e&&e.kind!=='cover'?e.id:null;}L.unshift({k,from,at:Date.now(),...meta});if(L.length>500)L.length=500;clearTimeout(window.__lpR);window.__lpR=setTimeout(()=>{if(typeof NAV!=='undefined'&&NAV==='lib')renderEps();},120);}
 const libMulti=()=>!LIBT||LIBT.cuts!=null||!!LIBT.sbBulk||!!LIBT.selFill;
-function libTargetLabel(t){if(!t)return '';if(t.selFill){const n=selSlots().length;return `고른 컷 ${n}자리에 순서대로 넣어요 · 아래 「넣을 순서」에서 바꿀 수 있어요`;}if(t.sbBulk)return '콘티 컷 S# 자리에 넣어요 · 이름 끝 번호(s01.png)로 자동으로 맞추고, 아래에서 순서를 바꿀 수 있어요';if(t.ctx){const x=t.ctx;return x.bgRep?'배경 이미지 바꾸기':x.back?'뒤에 이미지 넣기':x.fillImg?'채우기 이미지로 넣기':x.rep?'이미지 레이어 바꾸기':x.mask?'마스크 이미지 넣기':'이미지 레이어로 얹기';}if(t.cuts!=null){const e=ep();const N=e?e.cuts.length:0;return `${!N?'이 회차':t.cuts===0?'맨 위':t.cuts>=N?'맨 아래':pad(t.cuts,2)+'번 컷 다음'}에 새 컷으로 넣기 · 여러 장 고를 수 있어요`;}
+function libTargetLabel(t){if(!t)return '';if(t.gif)return '애니메이션 프레임으로 넣어요 · 여러 장을 골라도 돼요';if(t.selFill){const n=selSlots().length;return `고른 컷 ${n}자리에 순서대로 넣어요 · 아래 「넣을 순서」에서 바꿀 수 있어요`;}if(t.sbBulk)return '콘티 컷 S# 자리에 넣어요 · 이름 끝 번호(s01.png)로 자동으로 맞추고, 아래에서 순서를 바꿀 수 있어요';if(t.ctx){const x=t.ctx;return x.bgRep?'배경 이미지 바꾸기':x.back?'뒤에 이미지 넣기':x.fillImg?'채우기 이미지로 넣기':x.rep?'이미지 레이어 바꾸기':x.mask?'마스크 이미지 넣기':'이미지 레이어로 얹기';}if(t.cuts!=null){const e=ep();const N=e?e.cuts.length:0;return `${!N?'이 회차':t.cuts===0?'맨 위':t.cuts>=N?'맨 아래':pad(t.cuts,2)+'번 컷 다음'}에 새 컷으로 넣기 · 여러 장 고를 수 있어요`;}
  const c=cutById(t.cid);if(!c)return '';const e=ep(),i=e?e.cuts.indexOf(c)+1:0;return t.layer?`${pad(i,2)}번 컷 위에 이미지 레이어로 얹기`:t.fid?`${pad(i,2)}번 컷의 칸에 넣기`:t.sb?`S#${c.sb&&c.sb.no} 콘티 박스에 넣기`:`${pad(i,2)}번 컷 그림 바꾸기`;}
 function libOpen(target){LIBT=target||null;LIBSEL=[];LIBMENU=null;let m=$('#mLib');if(m)m.remove();m=document.createElement('div');m.className='modal';m.id='mLib';document.body.appendChild(m);libRender();
  m.addEventListener('dragstart',ev=>{const it=ev.target.closest&&ev.target.closest('[data-trk]');if(!it)return;LIBDRAG=it.dataset.trk;ev.dataTransfer.effectAllowed='move';try{ev.dataTransfer.setData('text/plain',LIBDRAG);}catch(_){}it.classList.add('drag');});
@@ -3571,6 +3571,7 @@ function cutLyFromKey(k){if(!blobs.has(k)&&!urlOf(k))throw new Error('no img');c
  const fr=lyFrames(LAYOUTS[li][1],W,H,LY.g,true);fr.forEach(it=>{const j=frameImgIdx(it);if(j>=0)it.fills[j]=Object.assign({},it.fills[j],{img:k,ix:0,iy:0});});Object.assign(c,{h:H,cw:W,name:x.name||'라이브러리 그림',items:fr});return c;}
 async function cutFromKey(k){const b=blobs.get(k);return cutFromBlob(b,(libList().find(x=>x.k===k)||{}).name||'library.png',k);}
 async function libPlace(t,ks){const e=ep();if(!t||!ks.length||!e)return;
+ if(t.gif){const L=libList(),fs=ks.map(k=>{const b=blobs.get(k),x=L.find(y=>y.k===k)||{};return b?new File([b],x.name||'library.png',{type:b.type||'image/png'}):null;}).filter(Boolean);if(!fs.length){toast('그림을 아직 불러오는 중이에요 · 잠시 뒤에 다시 해 주세요');return;}await addGifFiles(fs);return;}
  if(t.sbBulk){const L=libList();sbBulkPlace(ks.filter(k=>blobs.has(k)).map(k=>{const x=L.find(y=>y.k===k)||{};return{k,name:x.name||(x.sno!=null?'s'+x.sno:''),sno:x.sno};}));return;}
  if(t.cuts!=null){const cuts=[];for(const k of ks){try{cuts.push(cutLyFromKey(k));}catch(_){}}if(!cuts.length){toast('이미지를 읽지 못했어요');return;}const pos=clamp(t.cuts,0,e.cuts.length);mutate(()=>e.cuts.splice(pos,0,...cuts));toast(`${cuts.length}컷을 넣었어요`);requestAnimationFrame(()=>cardEls.get(cuts[0].id)?.scrollIntoView({block:'nearest',behavior:'smooth'}));return;}
  if(t.ctx){const k=ks[0],b=blobs.get(k);if(!b)return;layerCtx=t.ctx;try{await addImageLayer(b,k);toast('이미지를 넣었어요');}catch(_){toast('이미지를 읽지 못했어요');}layerCtx=null;return;}
@@ -4767,6 +4768,7 @@ function makeCard(c){
   <div class="meta"><span class="fname"></span><span class="orig"></span></div>
   <div class="acts">
    <button class="btn sm sbput" data-act="cut-sb" hidden title="이 컷에 장면 설명 · 그림 프롬프트를 넣어 콘티 컷으로 만들어요">${ic('list',13)}콘티 넣기</button>
+   <button class="btn icon ghost sm" data-act="cut-anim" aria-label="애니메이션 만들기" title="애니메이션 만들기 — 이 컷에 그림을 더해 움직이는 컷(GIF)으로 만들어요">${ic('film',15)}</button>
    <button class="btn icon ghost sm" data-act="up" aria-label="위로" title="위로">${ic('up',15)}</button>
    <button class="btn icon ghost sm" data-act="down" aria-label="아래로" title="아래로">${ic('down',15)}</button>
    <button class="btn icon ghost sm" data-act="ed-open" aria-label="그림 편집" title="그림 편집 열기 (브러시·선택·보정) · 컷을 두 번 눌러도 돼요">${ic('brush',15)}</button>
@@ -5429,7 +5431,7 @@ function setActive(cid,iid,openSheet){if(typeof NAV!=='undefined'&&NAV==='lib'){
 function renderAll(){aiTestReset();renderEps();if($('#mWork')&&!window.__wkR){window.__wkR=1;requestAnimationFrame(()=>{window.__wkR=0;wkRender();});}renderStrip();renderInspector();updSel();}
 function renderSBar(){const bar=$('#sBar');if(!bar)return;const e=ep();if(!e){bar.innerHTML='';return;}const n=e.cuts.length,k=e.cuts.filter(c=>selected.has(c.id)).length,cov=e.kind==='cover';
  const sbc=cov?[]:e.cuts.filter(c=>c.sb),sk=sbc.filter(c=>selected.has(c.id)).length,hasPr=sbc.some(c=>c.sb.prompt);
- const acts=cov||!k?'':`<div class="sbacts" role="group" aria-label="고른 ${k}컷에 한꺼번에"><button class="btn sm ghost" data-act="sb-open" title="고른 컷 순서대로 장면 · 대사를 넣어요">${ic('rows',13)}<span class="lb">콘티</span></button><button class="btn sm ghost" data-act="sb-ai-open" title="레이아웃은 그대로 두고, 고른 컷 · 칸 수에 맞춰 AI가 장면 · 프롬프트 · 대사를 채워요 (글 AI 1회)">${ic('wand',13)}<span class="lb">AI 콘티</span></button><button class="btn sm ghost" data-act="sel-up" title="여러 장을 고르면 파일 이름 순서대로 고른 컷 · 칸에 넣어요">${ic('imgplus',13)}<span class="lb">이미지 올리기</span></button><button class="btn sm ghost" data-act="sb-ai-gen" title="${sk?`콘티가 있는 ${sk}컷의 그림을 AI로 만들어요 · 프롬프트가 없으면 먼저 만들어요 (예시)`:'고른 컷에 콘티가 없어요 · 먼저 「콘티」로 장면을 넣어 주세요'}"${sk?'':' aria-disabled="true"'}>${ic('wand',13)}<span class="lb">이미지 만들기</span></button><span class="sbsep"></span><button class="btn sm ghost" data-act="sel-more" aria-haspopup="menu" title="이어붙이기 · GIF">${ic('stitch',13)}<span class="lb">만들기</span></button></div>`;
+ const acts=cov||!k?'':`<div class="sbacts" role="group" aria-label="고른 ${k}컷에 한꺼번에"><button class="btn sm ghost" data-act="sb-open" title="고른 컷 순서대로 장면 · 대사를 넣어요">${ic('rows',13)}<span class="lb">콘티</span></button><button class="btn sm ghost" data-act="sb-ai-open" title="레이아웃은 그대로 두고, 고른 컷 · 칸 수에 맞춰 AI가 장면 · 프롬프트 · 대사를 채워요 (글 AI 1회)">${ic('wand',13)}<span class="lb">AI 콘티</span></button><button class="btn sm ghost" data-act="sel-up" title="여러 장을 고르면 파일 이름 순서대로 고른 컷 · 칸에 넣어요">${ic('imgplus',13)}<span class="lb">이미지 올리기</span></button><button class="btn sm ghost" data-act="sb-ai-gen" title="${sk?`콘티가 있는 ${sk}컷의 그림을 AI로 만들어요 · 프롬프트가 없으면 먼저 만들어요 (예시)`:'고른 컷에 콘티가 없어요 · 먼저 「콘티」로 장면을 넣어 주세요'}"${sk?'':' aria-disabled="true"'}>${ic('wand',13)}<span class="lb">이미지 만들기</span></button><span class="sbsep"></span></div>`;
  bar.innerHTML=`<div class="sbin"><button class="sball" data-act="${k===n&&n?'sel-none':'sel-all'}" aria-pressed="${k===n&&n>0}" ${n?'':'disabled'}><span class="sbck${k===n&&n?' on':k?' part':''}"></span>${k===n&&n?'선택 해제':'전체 선택'}</button><span class="sbinfo">${cov?'표지 · 썸네일 · ':''}${n}컷${k?` · <b>${k}개 선택</b>`:''}</span><span style="flex:1"></span>${k&&k!==n?`<button class="btn sm ghost" data-act="sel-none">선택 해제</button>`:''}${acts}${k?`<button class="btn sm sbdel" data-act="sel-del" title="고른 컷 삭제 (되돌리기 가능)">${ic('trash',13)}<span class="lb">삭제</span></button>`:''}${cov?`<label class="plsel"><span>플랫폼</span><select data-plat aria-label="플랫폼">${Object.entries(PLATFORMS).map(([k,v])=>`<option value="${k}"${(S.settings.platform||'naver')===k?' selected':''}>${k==='naver'?'네이버 웹툰':'직접 정하기'}</option>`).join('')}</select></label>`:''}<button class="btn sm sbout" data-act="exp-open" aria-haspopup="dialog" title="내보내기 — 범위 · 저장 방식 · 형식 고르기">${ic('dl',13)}<span class="lb">내보내기</span></button></div>`;if(!k){bar.innerHTML=(n?`<div class="sbin sbmini"><button class="sball" data-act="sel-all" aria-pressed="false"><span class="sbck"></span>전체 선택</button><span class="sbinfo">${cov?'표지 · 썸네일 · ':''}${n}컷</span><span style="flex:1"></span>${cov?'':`<span class="sbtopx"></span>`}</div>`:'');}bar.hidden=!bar.innerHTML.trim();}
 $('#sBar')&&$('#sBar').addEventListener('change',ev=>{if(ev.target.matches('[data-plat]')){S.settings.platform=ev.target.value;save();renderInspector();renderSBar();}});
 function updSel(){renderSBar();if(typeof NAV!=='undefined'&&NAV==='ai')renderEps();}
@@ -8330,10 +8332,11 @@ async function prepPreview(keep){
  }
  await ensureFonts(G.items);drawPv();
 }
-function openGif(){
+function openGif(one){
  const s=S.settings,e=ep();
  $('#gDelay').value=$('#gDelayN').value=s.gifDelay;$('#gW').value=$('#gWN').value=s.gifW;$('#gColors').value=s.gifColors;$('#gDither').checked=s.gifDither;$('#gLoop').checked=s.gifLoop;
- G.frames=selCuts().map(c=>({key:uid(),cut:JSON.parse(JSON.stringify(c)),from:c.id,label:'컷 '+pad(e.cuts.indexOf(c)+1,2)}));
+ G.one=one?one.id:null;$('#gifT').textContent=one?'애니메이션 만들기':'GIF 만들기';{const sb=$('#mGif .sub');if(sb)sb.textContent=one?'이 컷이 첫 프레임이에요. 그림을 더 넣으면(파일 · 라이브러리) 차례로 넘어가며 움직여요. 순서를 바꾸고 말풍선 · 글자도 올릴 수 있어요.':'체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.';}
+ G.frames=(one?[one]:selCuts()).map(c=>({key:uid(),cut:JSON.parse(JSON.stringify(c)),from:c.id,label:'컷 '+pad(e.cuts.indexOf(c)+1,2)}));
  G.items=[];G.sel=null;G.tab='set';renderGTab();
  pv.playing=true;$('#mGif').hidden=false;prepPreview();
 }
@@ -8460,7 +8463,8 @@ document.addEventListener('click',async ev=>{
   case'gif-open':openGif();break;case'gif-build':runGif();break;
   case'gif-play':if(!$('#gPvImg').hidden)break;pv.playing=!pv.playing;if(pv.playing&&!S.settings.gifLoop&&pv.i%pv.frames.length===pv.frames.length-1)pv.i=0;startPv();break;
   case'g-tab':G.tab=b.dataset.t;renderGTab();if(G.tab==='txt'){gInvalidate();pausePv();}break;
-  case'g-fr-add':fileTarget='gif';$('#fileIn').click();break;
+  case'g-fr-add':fileTarget='gif';$('#fileIn').click();break;case'g-fr-lib':libOpen({gif:true});break;
+  case'cut-anim':{const c=cutById(cid);if(c)openGif(c);break;}
   case'g-fr-left':case'g-fr-right':case'g-fr-dup':{const n=G.frames.length;if(!n)break;const k=pv.i%n;
    if(act==='g-fr-dup'){const f=G.frames[k];G.frames.splice(k+1,0,{...f,key:uid()});pv.playing=false;prepPreview(k+1);break;}
    const j=act==='g-fr-left'?k-1:k+1;if(j<0||j>=n)break;const[m]=G.frames.splice(k,1);G.frames.splice(j,0,m);pv.playing=false;prepPreview(j);break;}
