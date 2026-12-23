@@ -1553,6 +1553,20 @@ body.home-on .app{visibility:hidden}
 .hgrid.list .wnew{flex-direction:row;min-height:0;padding:14px;border:0;border-bottom:1px solid var(--line);justify-content:flex-start}
 .hgrid.list .wnew .plus{width:30px;height:30px}
 .hempty{padding:60px 20px;text-align:center;color:var(--muted)}
+/* 홈 › 라이브러리 — 모든 작품의 그림을 한곳에서 */
+button.hlink{background:transparent;font:inherit;font-size:13px;font-weight:700;cursor:pointer}.hlibm{padding:0 10px}.hlibm svg{width:16px;height:16px}
+#home.libon .hbar .hsearch,#home.libon .hbar .hsel,#home.libon .hbar .hvw{display:none}
+.hlbar{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.hlbar select{height:34px;border-radius:999px;border:1px solid var(--line);background:var(--panel);padding:0 12px;font:inherit;font-size:13px;color:var(--ink);max-width:100%}
+.hlbar .sbtabs{margin:0}
+.hgrid.hlib{grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.hli{position:relative;border:1px solid var(--line);border-radius:10px;padding:0;background:var(--panel2);cursor:pointer;aspect-ratio:1;overflow:hidden;display:block}
+.hli:hover{border-color:var(--ink)}.hli img{width:100%;height:100%;object-fit:contain;display:block}
+.hli small{position:absolute;left:0;right:0;bottom:0;padding:14px 8px 5px;font-size:11px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.62));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .12s}
+.hli:hover small,.hli:focus-visible small{opacity:1}@media(hover:none){.hli small{opacity:1}}
+.hlview{width:min(760px,100%);display:flex;flex-direction:column;gap:12px}.hlview .pic{background:var(--panel2);border-radius:10px;display:flex;align-items:center;justify-content:center;min-height:200px}.hlview .pic img{max-width:100%;max-height:62vh;display:block;border-radius:6px}
+.hlview a.btn{text-decoration:none;color:var(--ink)}.hlview .foot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.hlview .foot span{flex:1;min-width:120px;font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:760px){.hgrid.hlib{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}}
 #hMenu{position:fixed;z-index:97}
 #hMenu .tbmi.danger b{color:var(--ink)}
 #hMenu{padding:4px;border-radius:10px}
@@ -1968,6 +1982,7 @@ body.reader .coach{display:none}
   <button class="hnav" data-h="nav" data-v="all"><i data-ic="book"></i>모든 작품<small id="hNAll"></small></button>
   <button class="hnav" data-h="nav" data-v="star"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>즐겨찾기<small id="hNStar"></small></button>
   <a class="hnav" href="/notes"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg>아이디어 노트</a>
+  <button class="hnav" data-h="nav" data-v="lib"><i data-ic="images"></i>라이브러리</button>
   <div class="hsub">상태</div>
   <div id="hSts"></div>
   <div class="hsub">즐겨찾기</div>
@@ -1975,7 +1990,7 @@ body.reader .coach{display:none}
   <div class="hgo"><div class="hsub">바로웹툰</div><a class="hnav" href="/read"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재관 둘러보기</a><a class="hnav" href="/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>소개 · 요금제</a></div>
  </aside>
  <main class="hmain">
-  <div class="hhead"><a class="hbrand hmob" href="/" title="바로웹툰 소개 · 요금제" aria-label="바로웹툰 소개 · 요금제" style="padding:0"><i class="mark" data-ic="logo"></i></a><h1 id="hTitle">모든 작품</h1><span style="flex:1"></span><a class="hlink hmob" href="/notes" title="아이디어 노트"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg><span class="hlt">노트</span></a><a class="hlink hmob" href="/read" title="연재관 둘러보기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재</a><span class="acctslot"></span></div>
+  <div class="hhead"><a class="hbrand hmob" href="/" title="바로웹툰 소개 · 요금제" aria-label="바로웹툰 소개 · 요금제" style="padding:0"><i class="mark" data-ic="logo"></i></a><h1 id="hTitle">모든 작품</h1><span style="flex:1"></span><a class="hlink hmob" href="/notes" title="아이디어 노트"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></svg><span class="hlt">노트</span></a><button type="button" class="hlink hmob hlibm" data-h="nav" data-v="lib" title="라이브러리 · 지금까지 만든 그림" aria-label="라이브러리"><i data-ic="images"></i></button><a class="hlink hmob" href="/read" title="연재관 둘러보기"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v13a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v13a3 3 0 0 1 3-3h7z"/></svg>연재</a><span class="acctslot"></span></div>
   <div class="hbar"><span class="cnt" id="hCnt"></span><span style="flex:1"></span>
    <label class="hsearch"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" id="hQ" placeholder="작품 검색" aria-label="작품 검색"></label>
    <select class="hsel" id="hSort" aria-label="정렬"><option value="upd">최근 수정순</option><option value="new">만든 날짜순</option><option value="name">이름순</option></select>
@@ -3534,6 +3549,7 @@ function libOpen(target){LIBT=target||null;LIBSEL=[];LIBMENU=null;let m=$('#mLib
   const d=t.closest('[data-libdel]');if(d){ev.stopPropagation();const L=libList(),i=L.findIndex(x=>x.k===d.dataset.libdel);if(i>=0){L.splice(i,1);LIBSEL=LIBSEL.filter(k=>k!==d.dataset.libdel);save();libRender();toast('라이브러리에서 뺐어요 · 컷에 들어간 그림은 그대로예요');}return;}
   if(t.closest('[data-libx]')){m.remove();return;}
   if(t.closest('[data-libup]')){$('#libIn').click();return;}
+  if(t.closest('[data-libother]')){let n=0;imgPickDlg({title:'다른 작품 그림 가져오기',sub:'누른 그림이 이 작품 라이브러리에 담겨요 · 여러 장을 이어서 골라도 돼요',other:true,onPick:(k,src)=>{if(libList().some(x=>x.k===k)){toast('이미 라이브러리에 있어요');return;}libAdd(k,src&&src.from==='ai'?'ai':'up',{name:(src&&src.name)||'',ep:null});n++;save();toast(`라이브러리에 담았어요 (${n}장)`);}}).then(()=>{if($('#mLib'))libRender();});return;}
   if(t.closest('[data-libai]')){const T=LIBT&&!LIBT.sbBulk&&!LIBT.selFill?LIBT:null;m.remove();aiImgOpen(T,{free:true});return;}
   if(t.closest('[data-liball]')){const ks=libShown().map(x=>x.k);LIBSEL=LIBSEL.length===ks.length?[]:ks;libRender();return;}
   if(t.closest('[data-libdl]')){if(LIBSEL.length)await libDownload([...LIBSEL]);return;}
@@ -3553,7 +3569,7 @@ function libShown(){if(LIBE!=='all'&&LIBE!=='etc'&&!S.episodes.some(e=>e.id===LI
 function libRender(){const m=$('#mLib');if(!m)return;const U=libUsed();const L=libList().filter(x=>urlOf(x.k)||blobs.has(x.k)),F=libShown(),na=L.filter(x=>x.from==='ai').length,nu=L.length-na,mu=libMulti();
  m.innerHTML=`<div class="sheet wide libsheet${LIBT?'':' browse'}" role="dialog" aria-modal="true" aria-labelledby="libT"><div class="libhead"><h3 id="libT">${LIBT?((LIBT.sbBulk||LIBT.selFill)?'이미지 한꺼번에 넣기':'이미지 넣기'):'이미지 라이브러리'}</h3><button class="btn icon ghost" data-libx aria-label="닫기">${ic('x',16)}</button></div>
   <p class="sub">${LIBT?`<b>${esc(libTargetLabel(LIBT))}</b>${(LIBT.sbBulk||LIBT.selFill)?'':' · 라이브러리에서 고르거나 내 컴퓨터에서 바로 골라요.'}`:'AI로 만든 그림과 올린 그림이 이 작품에 모여요. 이미지를 넣을 때마다 여기서 골라요.'}</p>
-  <div class="libbar"><div class="sbtabs">${[['all',`전체 ${L.length}`],['ai',`AI로 만든 ${na}`],['up',`올린 ${nu}`],['unused',`안 쓴 ${L.filter(x=>!U.has(x.k)).length}`],...(L.some(x=>x.pose)?[['pose',`포즈 ${L.filter(x=>x.pose).length}`]]:[])].map(([k,l])=>`<button data-libf="${k}" aria-selected="${LIBF===k}">${l}</button>`).join('')}</div><span class="libbtns"><button class="btn sm" data-libai>${ic('wand',14)}AI로 만들기</button><button class="btn sm pri" data-libup>${ic('imgplus',14)}내 컴퓨터에서 고르기</button></span></div>
+  <div class="libbar"><div class="sbtabs">${[['all',`전체 ${L.length}`],['ai',`AI로 만든 ${na}`],['up',`올린 ${nu}`],['unused',`안 쓴 ${L.filter(x=>!U.has(x.k)).length}`],...(L.some(x=>x.pose)?[['pose',`포즈 ${L.filter(x=>x.pose).length}`]]:[])].map(([k,l])=>`<button data-libf="${k}" aria-selected="${LIBF===k}">${l}</button>`).join('')}</div><span class="libbtns"><button class="btn sm" data-libai>${ic('wand',14)}AI로 만들기</button>${WI.length>1?`<button class="btn sm" data-libother title="다른 작품에서 만든 그림을 이 작품 라이브러리로 가져와요">${ic('images',14)}다른 작품에서</button>`:''}<button class="btn sm pri" data-libup>${ic('imgplus',14)}내 컴퓨터에서 고르기</button></span></div>
   ${libEpChips(libSrc(),LIBE,'data-libe')}
   <div class="libgrid">${F.length?F.map(x=>{const on=LIBSEL.indexOf(x.k);return `<div class="libi pick${on>=0?' on':''}${mu?' mu':''}" data-libk="${x.k}" role="button" tabindex="0" title="${esc(x.from==='ai'?`${x.model||'AI'}${x.sno!=null?` · S#${x.sno}`:''}`:(x.name||'올린 그림'))}"><img src="${urlOf(x.k)||''}" alt="" loading="lazy"><span class="libtag ${x.from}">${x.from==='ai'?'AI':'올림'}${x.sno!=null?` · S#${x.sno}`:''}</span>${LIBE==='all'?`<span class="libept${libEpOf(x)==='etc'?' etc':''}">${libEpLab(libEpOf(x))}${x.copy?' · 복제':''}</span>`:x.copy?'<span class="libept">복제</span>':''}${mu?`<span class="libck" data-libck role="checkbox" aria-checked="${on>=0}" aria-label="고르기" title="눌러서 고르기">${on>=0?on+1:''}</span>`:''}<button type="button" class="libzm" data-libzm="${x.k}" title="크게 보기" aria-label="크게 보기">${ic('expand',12)}</button><span class="libacts"><button class="libdl" data-libdl1="${x.k}" title="다운로드" aria-label="다운로드">${ic('dl',11)}</button><button class="libdel" data-libdel="${x.k}" title="라이브러리에서 빼기" aria-label="빼기">${ic('trash',11)}</button></span>${U.has(x.k)?'<span class="lpused">사용 중</span>':''}</div>`;}).join('')
    :LIBF==='ai'?`<button class="libempty" data-libai>${ic('wand',22)}<b>아직 AI로 만든 그림이 없어요</b><small>여기를 누르면 설명만 적고 AI로 바로 만들 수 있어요</small></button>`:`<button class="libempty" data-libup>${ic('imgplus',22)}<b>라이브러리가 비어 있어요</b><small>여기를 누르거나 이미지 파일을 이 창에 끌어다 놓으세요 · ZIP도 돼요</small></button>`}</div>
@@ -3780,18 +3796,18 @@ function projImgKeys(P){if(!P)return[];const fonts=new Set(((P.settings||{}).use
  (st.sbCharList||[]).forEach(c=>{(c.refs||[]).forEach(add);(c.vars||[]).forEach(v=>(v.refs||[]).forEach(add));});(st.sbSheet||[]).forEach(add);(st.sbStyleRefs||[]).forEach(add);(st.locs||[]).forEach(l=>(l.refs||[]).forEach(add));
  (st.lib||[]).slice().reverse().forEach(x=>add(x&&x.k));[...projKeys(P)].forEach(add);return out;}
 async function blobAny(k){if(blobs.has(k))return blobs.get(k);let b=null;try{b=await idb('blobs','readonly',s=>s.get(k));}catch(_){}if(!b&&window.__WB&&__WB.getBlob)b=await __WB.getBlob(k,db).catch(()=>null);return b||null;}
-function imgPickDlg({title,sub}){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=1400;document.body.appendChild(ov);let from='here',seq=0,tmp=[];
- const done=v=>{tmp.forEach(u=>URL.revokeObjectURL(u));ov.remove();res(v);};const works=WI.filter(w=>w.id!==WID);
+function imgPickDlg({title,sub,other,onPick}){return new Promise(res=>{const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=1400;document.body.appendChild(ov);let from='here',seq=0,tmp=[],PP=null;
+ const done=v=>{tmp.forEach(u=>URL.revokeObjectURL(u));ov.remove();res(v);};const works=WI.filter(w=>w.id!==WID);if(other&&works.length)from=works.slice().sort((a,b)=>b.updated-a.updated)[0].id;
  const draw=async()=>{const my=++seq;tmp.forEach(u=>URL.revokeObjectURL(u));tmp=[];
-  ov.innerHTML=`<div class="sheet imgpick" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p class="sub">${esc(sub||'')}</p><div class="ipfrom"><span>작품</span><select data-ipfrom aria-label="그림을 가져올 작품"><option value="here"${from==='here'?' selected':''}>지금 작품 · ${esc(S.settings.workTitle||'')}</option>${works.map(w=>`<option value="${w.id}"${from===w.id?' selected':''}>${esc(w.title||'제목 없음')}</option>`).join('')}</select><small>${from==='here'?'이 작품의 시트 · 배경 · 라이브러리 · AI 그림이에요':'다른 작품의 그림이에요 · 인물 · 그림체가 다를 수 있어요'}</small></div><div class="ipgrid"><p class="sub">그림을 모으는 중…</p></div><div class="foot"><button class="btn" data-ipx>닫기</button></div></div>`;
+  ov.innerHTML=`<div class="sheet imgpick" role="dialog" aria-modal="true" aria-label="${esc(title)}"><h3>${esc(title)}</h3><p class="sub">${esc(sub||'')}</p><div class="ipfrom"><span>작품</span><select data-ipfrom aria-label="그림을 가져올 작품">${other?'':`<option value="here"${from==='here'?' selected':''}>지금 작품 · ${esc(S.settings.workTitle||'')}</option>`}${works.map(w=>`<option value="${w.id}"${from===w.id?' selected':''}>${esc(w.title||'제목 없음')}</option>`).join('')}</select><small>${from==='here'?'이 작품의 시트 · 배경 · 라이브러리 · AI 그림이에요':'다른 작품의 그림이에요 · 인물 · 그림체가 다를 수 있어요'}</small></div><div class="ipgrid"><p class="sub">그림을 모으는 중…</p></div><div class="foot"><button class="btn" data-ipx>닫기</button></div></div>`;
   let P=S;if(from!=='here'){P=null;try{const raw=await idb('kv','readonly',s=>s.get('project:'+from));if(raw)P=JSON.parse(raw);}catch(_){}}
-  if(my!==seq)return;const ks=projImgKeys(P).slice(0,200),g=ov.querySelector('.ipgrid');
+  if(my!==seq)return;PP=P;const ks=projImgKeys(P).slice(0,200),g=ov.querySelector('.ipgrid');
   if(!ks.length){g.innerHTML=`<p class="sub">${P?'이 작품에는 그림이 없어요':'이 기기에 이 작품이 아직 없어요 · 작품 목록에서 한 번 열면 생겨요'}</p>`;return;}
   g.innerHTML=ks.map(k=>`<button type="button" data-ipk="${k}"><img alt=""></button>`).join('');const els=[...g.querySelectorAll('[data-ipk]')];let i=0;
   const run=async()=>{while(i<els.length&&my===seq){const el=els[i++],b=await blobAny(el.dataset.ipk);if(my!==seq)return;if(b&&/^image\//.test(b.type||'image/')){const u=URL.createObjectURL(b);tmp.push(u);el.firstChild.src=u;}else el.remove();}};
   run();run();run();run();};
  ov.addEventListener('change',ev=>{if(ev.target.hasAttribute('data-ipfrom')){from=ev.target.value;draw();}});
- ov.addEventListener('click',async ev=>{if(ev.target===ov||ev.target.closest('[data-ipx]')){done(null);return;}const b=ev.target.closest('[data-ipk]');if(!b)return;const k=b.dataset.ipk,bl=await blobAny(k);if(!bl){toast('그림을 불러오지 못했어요');return;}if(!blobs.has(k)){blobs.set(k,bl);putBlob(k,bl);}done(k);});
+ ov.addEventListener('click',async ev=>{if(ev.target===ov||ev.target.closest('[data-ipx]')){done(null);return;}const b=ev.target.closest('[data-ipk]');if(!b)return;const k=b.dataset.ipk,bl=await blobAny(k);if(!bl){toast('그림을 불러오지 못했어요');return;}if(!blobs.has(k)){blobs.set(k,bl);putBlob(k,bl);}if(onPick){onPick(k,PP&&((PP.settings||{}).lib||[]).find(x=>x.k===k));b.style.borderColor='var(--accent)';b.style.opacity='.55';return;}done(k);});
  ov.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();done(null);}});draw();});}
 /* full=true: 프롬프트에 외모가 안 적혀 있을 때만 인물 외모를 따로 붙여요(이미 적힌 프롬프트에 또 붙이면 중복) */
 function refGuide(R,chars,loc,full,vmap){vmap=vmap||{};return (full&&chars.length?`\nCharacters: ${chars.map(c=>{const v=vmap[c.id]||c;if(sheetFirst(c)&&!vmap[c.id])return `${c.name} — exactly as in their attached character sheet`;return `${c.name}${(v.look||c.look)?` — ${v.look||c.look}`:''}${(v.outfit||c.outfit)?`, outfit: ${v.outfit||c.outfit}`:''}`;}).join('; ')}`:'')+chars.filter(c=>vmap[c.id]).map(c=>{const v=vmap[c.id];return `\n${c.name} appears here in the alternate look 「${v.name}」: ${[v.look,v.outfit&&`outfit: ${v.outfit}`].filter(Boolean).join(', ')}${(v.refs||[])[0]?'':' — the attached sheet shows the usual look; keep the same face but change age, hair and outfit as described'}.`;}).join('')+(loc?`\nLocation: ${loc.name}${loc.desc?` — ${loc.desc}`:''}`:'')
@@ -9151,9 +9167,36 @@ function hListed(){
  const q=HV.q.trim().toLowerCase();if(q)L=L.filter(w=>w.title.toLowerCase().includes(q));
  L.sort(HV.sort==='name'?(a,b)=>a.title.localeCompare(b.title,'ko',{numeric:true}):HV.sort==='new'?(a,b)=>b.created-a.created:(a,b)=>b.updated-a.updated);return L;
 }
+/* 홈 › 라이브러리 — 이 기기에 있는 모든 작품의 그림(AI로 만든 것 · 올린 것 · 컷에 쓴 것)을 한곳에 모아 보여 줘요. 보기 전용 · AI를 쓰지 않아요 */
+const HL={list:null,work:'all',kind:'all',urls:[],io:null,seq:0};
+async function hLibScan(){const out=[],seen=new Set();
+ /* 같은 그림을 여러 작품이 쓰면 먼저 만든 작품 것으로 쳐요 */
+ for(const w of WI.slice().sort((a,b)=>(a.created||0)-(b.created||0))){let P=null;try{const raw=await idb('kv','readonly',s=>s.get('project:'+w.id));if(raw)P=JSON.parse(raw);}catch(_){}if(!P)continue;
+  const meta=new Map(((P.settings||{}).lib||[]).map(x=>[x.k,x]));projImgKeys(P).forEach(k=>{if(seen.has(k))return;seen.add(k);const m=meta.get(k)||{};out.push({k,wid:w.id,wt:w.title||'제목 없는 작품',from:m.from==='ai'||/^(ai_)/.test(k)?'ai':(m.from||'etc'),name:m.name||''});});}
+ const up=new Map(WI.map(w=>[w.id,w.updated||0]));return out.map((x,i)=>[x,i]).sort((a,b)=>(up.get(b[0].wid)-up.get(a[0].wid))||(a[1]-b[1])).map(x=>x[0]);}
+function hLibShown(){return (HL.list||[]).filter(x=>(HL.work==='all'||x.wid===HL.work)&&(HL.kind==='all'||(HL.kind==='ai'?x.from==='ai':x.from!=='ai')));}
+async function hLibRender(){const my=++HL.seq,g=$('#hList');g.classList.remove('list');g.classList.add('hlib');$('#hSort').value=HV.sort;
+ $('#hTitle').textContent='라이브러리';$('#hNAll').textContent=WI.length||'';$('#hNStar').textContent=WI.filter(w=>w.star).length||'';
+ $$('#home [data-ic]').forEach(e=>{if(!e.firstChild)e.innerHTML=ic(e.dataset.ic,16);});
+ if(!HL.list){$('#hCnt').textContent='그림을 모으는 중…';g.innerHTML='';HL.list=db?await hLibScan():[];if(my!==HL.seq||HV.nav!=='lib')return;}
+ if(HL.io){HL.io.disconnect();HL.io=null;}HL.urls.forEach(u=>URL.revokeObjectURL(u));HL.urls=[];
+ const A=HL.list,by=(HL.work==='all'?A:A.filter(x=>x.wid===HL.work)),L=hLibShown(),na=by.filter(x=>x.from==='ai').length;
+ const ws=WI.filter(w=>A.some(x=>x.wid===w.id));if(HL.work!=='all'&&!ws.some(w=>w.id===HL.work))HL.work='all';
+ $('#hCnt').textContent=`그림 ${L.length}장 · 작품 ${ws.length}개`;
+ const bar=`<div class="hlbar"><button class="btn sm hmob" data-h="nav" data-v="all">← 모든 작품</button><select data-hl="work" aria-label="작품 고르기"><option value="all">모든 작품 (${A.length})</option>${ws.map(w=>`<option value="${w.id}"${HL.work===w.id?' selected':''}>${esc(w.title||'제목 없는 작품')} (${A.filter(x=>x.wid===w.id).length})</option>`).join('')}</select><div class="sbtabs">${[['all',`전체 ${by.length}`],['ai',`AI로 만든 ${na}`],['up',`올린 · 그 밖 ${by.length-na}`]].map(([k,l])=>`<button data-hl="kind" data-v="${k}" aria-selected="${HL.kind===k}">${l}</button>`).join('')}</div></div>`;
+ if(!L.length){g.innerHTML=bar+`<div class="hempty" style="grid-column:1/-1">${A.length?'여기에 맞는 그림이 없어요.':'아직 그림이 없어요. 작품에서 그림을 만들거나 올리면 여기에 모여요.'}</div>`;return;}
+ g.innerHTML=bar+L.map((x,i)=>`<button type="button" class="hli" data-hl="view" data-i="${i}" title="${esc(x.wt)}${x.name?' · '+esc(x.name):''}"><img alt="" loading="lazy"><small>${esc(x.wt)}</small></button>`).join('');
+ const load=async el=>{const x=L[+el.dataset.i];if(!x||el.dataset.ok)return;el.dataset.ok='1';const b=await blobAny(x.k);if(my!==HL.seq)return;if(b&&/^image\//.test(b.type||'image/')){const u=URL.createObjectURL(b);HL.urls.push(u);el.firstChild.src=u;}else{el.remove();}};
+ if('IntersectionObserver' in window){HL.io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){HL.io&&HL.io.unobserve(e.target);load(e.target);}}),{root:$('.hmain'),rootMargin:'400px'});g.querySelectorAll('.hli').forEach(el=>HL.io.observe(el));}else g.querySelectorAll('.hli').forEach(load);}
+async function hLibView(i){const x=hLibShown()[i];if(!x)return;const b=await blobAny(x.k);if(!b){toast('그림을 불러오지 못했어요');return;}const u=URL.createObjectURL(b),ov=document.createElement('div');ov.className='modal';ov.style.zIndex=1400;
+ const ext=((b.type||'').split('/')[1]||'png').replace('jpeg','jpg'),fn=(x.name&&/\.[a-z0-9]{2,5}$/i.test(x.name)?x.name:`${x.wt}_${x.k.slice(-6)}.${ext}`).replace(/[\\/:*?"<>|]/g,'_');
+ ov.innerHTML=`<div class="sheet hlview" role="dialog" aria-modal="true" aria-label="그림 크게 보기"><div class="pic"><img src="${u}" alt=""></div><div class="foot"><span>${esc(x.wt)}${x.from==='ai'?' · AI로 만든 그림':''}</span><a class="btn" href="${u}" download="${esc(fn)}">${ic('dl',14)}저장</a><button class="btn" data-hv="open">이 작품 열기</button><button class="btn pri" data-hv="x">닫기</button></div></div>`;
+ const done=()=>{URL.revokeObjectURL(u);ov.remove();};ov.addEventListener('click',ev=>{if(ev.target===ov||ev.target.closest('[data-hv="x"]'))done();else if(ev.target.closest('[data-hv="open"]')){done();openWork(x.wid);}});
+ ov.tabIndex=-1;ov.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();done();}});document.body.appendChild(ov);ov.focus();}
 function renderHome(){
  const L=hListed(),star='<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="m12 3 2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>',starO=star.replace('fill="currentColor"','fill="none"');
  $$('#home [data-h=nav]').forEach(b=>b.setAttribute('aria-current',b.dataset.v===HV.nav));
+ $('#home').classList.toggle('libon',HV.nav==='lib');if(HV.nav==='lib'){hLibRender();return;}$('#hList').classList.remove('hlib');
  $$('#home [data-h=vw]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===HV.view));
  $('#hSort').value=HV.sort;$('#hTitle').textContent=HV.nav==='star'?'즐겨찾기':HV.nav.startsWith('st:')?wStL(HV.nav.slice(3)):'모든 작품';
  $('#hSts').innerHTML=WST.map(([k,l])=>{const n=WI.filter(w=>wSt(w)===k).length;return `<button class="hnav hst" data-h="nav" data-v="st:${k}" aria-current="${HV.nav==='st:'+k}"><span class="hdot st-${k}"></span>${l}<small>${n||''}</small></button>`;}).join('');
@@ -9184,10 +9227,11 @@ function hRename(id){const card=$(`#hList .wcard[data-id="${id}"]`);if(!card){re
  const fin=ok=>{if(done)return;done=true;if(ok)renameWork(id,inp.value);else renderHome();};
  inp.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Enter')fin(true);if(e.key==='Escape')fin(false);});inp.addEventListener('blur',()=>fin(true));inp.addEventListener('click',e=>e.stopPropagation());}
 $('#home').addEventListener('click',ev=>{
+ const hl=ev.target.closest('[data-hl]');if(hl){if(hl.dataset.hl==='kind'){HL.kind=hl.dataset.v;hLibRender();}else if(hl.dataset.hl==='view')hLibView(+hl.dataset.i);return;}
  const b=ev.target.closest('[data-h]');if(!b)return;const h=b.dataset.h,id=b.dataset.id;
  if(h==='open'){openWork(id);}
  else if(h==='new'){newWork();}
- else if(h==='nav'){HV.nav=b.dataset.v;renderHome();}
+ else if(h==='nav'){if(b.dataset.v==='lib')HL.list=null;HV.nav=b.dataset.v;renderHome();}
  else if(h==='vw'){HV.view=b.dataset.v;hvSave();renderHome();}
  else if(h==='star'){ev.stopPropagation();const w=WI.find(x=>x.id===id);w.star=!w.star;worksSave();renderHome();}
  else if(h==='more'){ev.stopPropagation();const m=$('#hMenu');if(!m.hidden&&m.dataset.for===id){m.hidden=true;return;}m.dataset.for=id;hMenuOpen(b);}
@@ -9198,6 +9242,7 @@ $('#hMenu').addEventListener('click',ev=>{const b=ev.target.closest('[data-h]');
  if(b.dataset.h==='del'){m.hidden=true;const w=WI.find(x=>x.id===id);confirmBox({title:'작품을 삭제할까요?',body:`「${esc(w?w.title:'')}」과 안에 있는 회차 · 컷 ${w&&w.cuts||0}개가 모두 지워져요.<br>지운 뒤에는 되돌릴 수 없어요.`,ok:'삭제'}).then(y=>{if(y)delWork(id);});return;}
  m.hidden=true;if(b.dataset.h==='ren')hRename(id);if(b.dataset.h==='dup')dupWork(id);});
 document.addEventListener('pointerdown',ev=>{const m=$('#hMenu');if(!m.hidden&&!ev.target.closest('#hMenu')&&!ev.target.closest('[data-h=more]'))m.hidden=true;},true);
+$('#home').addEventListener('change',ev=>{if(ev.target.matches('[data-hl=work]')){HL.work=ev.target.value;hLibRender();}});
 $('#hQ').addEventListener('input',e=>{HV.q=e.target.value;renderHome();});
 $('#hSort').addEventListener('change',e=>{HV.sort=e.target.value;hvSave();renderHome();});
 $('#wTitle').addEventListener('input',e=>{S.settings.workTitle=e.target.value;save();lpmSync();});

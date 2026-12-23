@@ -36,7 +36,7 @@ scripts/build-studio.mjs   편집기 → /studio 패치
 supabase/migrations/       DB 스키마 (0001 → 0002 → 0003 순서)
 docs/style-prompts.md      그림체 예시 이미지용 나노바나나 프롬프트
 ```
-- localStorage 키: `wca-theme`, `wcs-*` / 주요 함수: `plan*`(기획 패널), `balloonGeo`·`fitBalloon`(말풍선), `drawSb`(콘티), `paywall`·`aiTestReset`, `nameSwap`·`nameAsk`(인물 이름 한 번에 바꾸기), `pubSig`·`pubStale`(연재 뒤 고친 회차 표시 · `S.settings.pubs`)
+- localStorage 키: `wca-theme`, `wcs-*` / 주요 함수: `plan*`(기획 패널), `balloonGeo`·`fitBalloon`(말풍선), `drawSb`(콘티), `paywall`·`aiTestReset`, `nameSwap`·`nameAsk`(인물 이름 한 번에 바꾸기), `hLibRender`·`hLibScan`(홈 › 라이브러리 — 모든 작품 그림 모아 보기, 편집기 라이브러리의 「다른 작품에서」는 `imgPickDlg({other,onPick})`), `pubSig`·`pubStale`(연재 뒤 고친 회차 표시 · `S.settings.pubs`)
 
 ## 남은 작업 (다음 작업을 시작할 때 사용자에게 먼저 알려 주기)
 끝난 것 (2026-11-29 확인): Vercel `SUPABASE_SERVICE_ROLE_KEY` 들어감(AI 사용 기록이 쌓임) · 새 그림은 Cloudflare R2로 저장됨(Supabase `webtoon` 버킷 마지막 올림 11-26) · 「그림까지 한 번에 만들기」 실제 AI로 확인.
