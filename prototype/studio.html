@@ -2287,7 +2287,7 @@ dices:'<rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 
  down:'<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
  edit:'<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
  swap:'<path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/>',
- copy:'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+ forward:'<polyline points="15 17 20 12 15 7"/><path d="M4 18v-2a4 4 0 0 1 4-4h12"/>',copy:'<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
  dl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
  trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
  grip:'<circle cx="9" cy="12" r="1"/><circle cx="9" cy="5" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="19" r="1"/>',
@@ -5276,7 +5276,7 @@ function renderEps(){
  if(NAV!=='file'){box.innerHTML=navPanel(NAV);return;}
  const CV=coverEp();box.innerHTML=`<div class="sec" data-sk="eps-list"><h2>회차</h2><div class="ep cov${CV&&CV.id===S.cur?' on':''}" data-act="cover-go" role="button" tabindex="0" aria-label="표지 · 썸네일"><span class="n">${ic('book',16)}</span><span class="t">표지 · 썸네일</span><span class="c">${CV?CV.cuts.length:'만들기'}</span></div>`+S.episodes.filter(e=>e.kind!=='cover').map(e=>e.id===epEdit?
   `<div class="ep on edit" data-ep="${e.id}"><input class="epn" type="number" min="0" value="${esc(e.num)}" aria-label="회차 번호"><input class="ept" type="text" value="${esc(e.title)}" aria-label="회차 제목" placeholder="회차 제목">${e.cuts.length?'':`<div class="epx"><span>같이 만들기</span><label class="ck"><input type="checkbox" class="epx-o"> 오프닝 간지</label><label class="ck"><input type="checkbox" class="epx-e"> 엔딩 컷</label><label class="ck"><input type="checkbox" class="epx-t"> 회차 대표 이미지</label></div>`}<div class="row"><button class="btn sm" data-act="ep-cancel">취소</button><button class="btn sm pri" data-act="ep-ok" data-ep="${e.id}">저장</button></div></div>`:
-  `<div class="ep${e.id===S.cur?' on':''}" data-act="ep-go" data-ep="${e.id}" role="button" tabindex="0" aria-label="${esc(e.num)}화 ${esc(e.title)} — 두 번 눌러 이름 수정"><span class="n">${esc(e.num)}화</span><span class="t">${esc(e.title)}</span><span class="c">${e.cuts.length}</span><span class="epa"><button class="btn icon ghost sm" data-act="ep-ren" data-ep="${e.id}" aria-label="이름 수정" title="이름 수정">${ic('edit',14)}</button><button class="btn icon ghost sm" data-act="ep-rm" data-ep="${e.id}" aria-label="회차 삭제" title="회차 삭제">${ic('trash',14)}</button></span></div>`).join('')
+  `<div class="ep${e.id===S.cur?' on':''}" data-act="ep-go" data-ep="${e.id}" role="button" tabindex="0" aria-label="${esc(e.num)}화 ${esc(e.title)} — 두 번 눌러 이름 수정"><span class="n">${esc(e.num)}화</span><span class="t">${esc(e.title)}</span><span class="c">${e.cuts.length}</span><span class="epa"><button class="btn icon ghost sm" data-act="ep-ren" data-ep="${e.id}" aria-label="이름 수정" title="이름 수정">${ic('edit',14)}</button>${WI.length>1?`<button class="btn icon ghost sm" data-act="ep-send" data-ep="${e.id}" aria-label="다른 작품으로 보내기" title="다른 작품으로 보내기 — 이 회차를 다른 작품에 복사하거나 옮겨요">${ic('forward',14)}</button>`:''}<button class="btn icon ghost sm" data-act="ep-rm" data-ep="${e.id}" aria-label="회차 삭제" title="회차 삭제">${ic('trash',14)}</button></span></div>`).join('')
   +`<button class="btn sm" data-act="ep-add" style="margin-top:8px;width:100%">${ic('plus',14)}회차 추가</button></div><div class="sec" data-sk="eps-layers" id="lyrSec"></div>`;renderLayersPanel();
  $('#epSel').innerHTML=S.episodes.map(e=>`<option value="${e.id}"${e.id===S.cur?' selected':''}>${e.kind==='cover'?'표지 · 썸네일':`${esc(e.num)}화 · ${esc(e.title)}`}</option>`).join('')+(coverEp()?'':'<option value="__cover">표지 · 썸네일 만들기</option>')+'<option value="__add">＋ 회차 추가</option>';
  if(epEdit){const t=box.querySelector('.ep.edit .ept');if(t&&document.activeElement!==t&&!box.querySelector('.ep.edit input:focus')){t.focus();t.select();}}
@@ -5285,6 +5285,33 @@ function epCommit(){const row=$('#eps .ep.edit');if(!row){epEdit=null;return;}co
  const xo=row.querySelector('.epx-o')?.checked,xe=row.querySelector('.epx-e')?.checked,xt=row.querySelector('.epx-t')?.checked;
  epEdit=null;if(e&&(e.num!==num||e.title!==title))mutate(()=>{e.num=num;e.title=title;});else renderEps();
  if(e&&(xo||xe||xt)){if(xo)specAdd('opening',e.id);if(xe)specAdd('ending',e.id);if(xt){specAdd('thumb',e.id);switchEp(e.id);}toast('회차를 만들고 '+[xo&&'오프닝 간지',xe&&'엔딩 컷',xt&&'회차 대표 이미지'].filter(Boolean).join('·')+'를 넣었어요');}else toast('회차 이름을 바꿨어요');}
+/* 회차를 다른 작품으로 보내요 (복사 · 옮기기) — 그림은 같은 것을 같이 써서 용량이 늘지 않고, AI도 쓰지 않아요.
+   받는 작품의 인물 · 그림체 설정은 그대로 두고, 회차(컷 · 말풍선 · 이야기)만 맨 뒤에 붙여요 */
+function epSend(id){const e0=S.episodes.find(x=>x.id===id);if(!e0)return;const works=WI.filter(w=>w.id!==WID).sort((a,b)=>b.updated-a.updated);if(!works.length){toast('보낼 다른 작품이 없어요');return;}
+ const ov=document.createElement('div');ov.className='modal';ov.style.zIndex=1400;
+ ov.innerHTML=`<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="esT" style="width:min(440px,100%)"><h3 id="esT">다른 작품으로 보내기</h3><p class="sub">「${esc(e0.num)}화 · ${esc(e0.title)}」 컷 ${e0.cuts.length}개를 고른 작품의 맨 뒤 회차로 붙여요.</p>
+  <label for="esTo" style="display:block;font-size:12.5px;font-weight:700;margin:14px 0 6px">받을 작품</label><select id="esTo" style="width:100%;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font:inherit;padding:0 10px">${works.map(w=>`<option value="${w.id}">${esc(w.title||'제목 없는 작품')} · ${w.eps||0}화</option>`).join('')}</select>
+  <div class="seg" role="radiogroup" aria-label="보내는 방식" style="margin-top:12px"><button type="button" data-es="copy" aria-pressed="true">복사 (여기에도 남김)</button><button type="button" data-es="move" aria-pressed="false">옮기기 (여기서는 뺌)</button></div>
+  <p class="note" style="margin-top:10px">인물 · 그림체 설정은 받는 작품 것을 그대로 써요. 연재 기록은 따라가지 않아요.</p>
+  <div class="foot"><button class="btn" data-es="x">취소</button><button class="btn pri" data-es="go">보내기</button></div></div>`;
+ document.body.appendChild(ov);let mode='copy',busy=false;const done=()=>ov.remove();
+ ov.addEventListener('keydown',ev=>{if(ev.key==='Escape'){ev.stopPropagation();done();}});
+ ov.addEventListener('click',async ev=>{if(ev.target===ov){done();return;}const b=ev.target.closest('[data-es]');if(!b||busy)return;const a=b.dataset.es;
+  if(a==='x'){done();return;}
+  if(a==='copy'||a==='move'){mode=a;ov.querySelectorAll('.seg [data-es]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.es===mode));return;}
+  if(a==='go'){busy=true;const to=ov.querySelector('#esTo').value,w=WI.find(x=>x.id===to);
+   try{await persistNow();let P=null;const raw=await idb('kv','readonly',s=>s.get('project:'+to));if(raw)P=JSON.parse(raw);
+    if(!P||!Array.isArray(P.episodes)){toast('그 작품이 이 기기에 아직 없어요 · 한 번 열어 본 뒤 다시 보내 주세요');busy=false;return;}
+    const n=JSON.parse(JSON.stringify(e0));n.id=uid();(n.cuts||[]).forEach(c=>{c.id=uid();(c.items||[]).forEach(it=>{it.id=uid();});});delete n.kind;
+    n.num=P.episodes.filter(x=>x.kind!=='cover').reduce((m,x)=>Math.max(m,+x.num||0),0)+1;
+    /* 빈 「새 회차」 하나만 있는 작품이면 그 자리를 채워요 */const only=P.episodes.filter(x=>x.kind!=='cover');if(only.length===1&&!(only[0].cuts||[]).length&&!only[0].syn){n.num=only[0].num||1;P.episodes[P.episodes.indexOf(only[0])]=n;if(P.cur===only[0].id)P.cur=n.id;}else P.episodes.push(n);
+    await idb('kv','readwrite',s=>s.put(JSON.stringify(P),'project:'+to));
+    if(w){w.updated=Date.now();w.eps=P.episodes.filter(x=>x.kind!=='cover').length;w.cuts=P.episodes.reduce((a,x)=>a+(x.cuts||[]).length,0);await worksSave();}
+    try{if(TABG.ch)TABG.ch.postMessage({tab:TABG.id,wid:to,t:Date.now()});}catch(_){}
+    done();if(mode==='move'){epRemove(id);await persistNow();}
+    toast(`「${w?w.title||'제목 없는 작품':'다른 작품'}」 ${n.num}화로 ${mode==='move'?'옮겼어요':'복사했어요'}`);
+   }catch(x){busy=false;toast('보내지 못했어요 · 다시 해 주세요');}}});
+ ov.tabIndex=-1;ov.focus();}
 function epRemove(id){mutate(()=>{S.episodes=S.episodes.filter(x=>x.id!==id);if(!S.episodes.some(x=>x.kind!=='cover'))S.episodes.push({id:uid(),num:1,title:'새 회차',cuts:[]});if(!ep()){S.cur=(S.episodes.find(x=>x.kind!=='cover')||S.episodes[0]).id;activeCut=null;activeItem=null;selected.clear();}});toast('회차를 지웠어요 · Ctrl+Z로 되돌릴 수 있어요');}
 $('#eps').addEventListener('keydown',ev=>{if(!ev.target.closest('.ep.edit'))return;if(ev.key==='Enter'){ev.preventDefault();epCommit();}if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();epEdit=null;renderEps();}});
 $('#eps').addEventListener('dblclick',ev=>{const r=ev.target.closest('.ep[data-act=ep-go]');if(r){epEdit=r.dataset.ep;renderEps();}});
@@ -8721,6 +8748,7 @@ document.addEventListener('click',async ev=>{
   case'ep-add':addEp();break;
   case'ep-del':if(!arm(b,'회차와 컷 모두 삭제?'))break;epRemove(e.id);break;
   case'ep-rm':{const x=S.episodes.find(q=>q.id===b.dataset.ep);if(!arm(b,x&&x.cuts.length?`삭제? (${x.cuts.length}컷)`:'삭제?'))break;epRemove(b.dataset.ep);break;}
+  case'ep-send':epSend(b.dataset.ep);break;
   case'ep-ren':epEdit=b.dataset.ep;renderEps();break;
   case'ep-ok':epCommit();break;
   case'ep-cancel':epEdit=null;renderEps();break;
