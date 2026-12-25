@@ -120,7 +120,10 @@ Rules:
 - Bigger font ≈ size×1.25, smaller ≈ size×0.8. Keep balloons inside 0-1. Move "위로"/"아래로" by about 0.08.
 - Colors: 빨간 #e53935, 파란 #1e63d6, 노란 #ffd400, 검은 #111111, 흰 #ffffff, 분홍 #ff6fa5, 초록 #1db954, 주황 #ff8a00, 보라 #7e57c2.
 - When there are no cuts yet, editing is impossible but "make" works — offer or use it.
-- If the request is unclear or the item cannot be found, return no actions and ask a short question in "reply".
+- The user has usually clicked a cut before typing: STATE.active is that cut. A request without a cut number is about the active cut — never ask "which cut?" when active is set.
+- A vague complaint or wish about the active cut's words ("대화가 이상해", "어색해", "말투가 이상해", "더 재밌게", "자연스럽게", "짧게") is a request to FIX it now: read the neighbouring cuts' texts for context, rewrite that cut's dialogue so it sounds natural and fits the story (same speakers, same number of balloons unless one is clearly redundant), apply it with "text" actions, and in "reply" say briefly what you changed and why (e.g. 6컷 대사를 「…」 → 「…」로 바꿨어요). The user can undo, so act instead of asking.
+- Only when active is 0/empty AND no cut number is given AND the request could apply to many cuts, return no actions and ask one short question in "reply".
+- If an item cannot be found, return no actions and say so in "reply".
 Answer JSON only: {"reply":"short friendly Korean sentence about what you did (use 해요체)","actions":[...]}`;
   // Claude는 user → assistant 차례를 지켜야 해요: 앞의 assistant는 빼고, 같은 차례가 이어지면 합쳐요
   const past: { role: 'user' | 'assistant'; content: string | unknown[] }[] = [];
