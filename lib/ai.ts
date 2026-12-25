@@ -97,7 +97,7 @@ Answer JSON only: {"faces":[{"x":0.0,"y":0.0,"w":0.0,"h":0.0,"who":"","mouth":[0
 export async function claudeChat(state: unknown, message: string, history: { role: 'user' | 'assistant'; text: string }[], images: { mime: string; data: string; label: string }[] = []) {
   if (!env.anthropicKey) throw new AiError('not_configured', '글 AI 키가 없어요', 503);
   const system = `You are the editing assistant inside a Korean webtoon editor. The user writes in Korean what to change. Turn it into editor actions.
-The episode STATE is JSON: {"active": cut number the user is looking at, "cuts": [{"n": cut number, "hasImage": bool, "w": px width, "h": px height, "items": [{"i": item index, "type", "shape", "text", "x","y","w","h" (fractions 0-1 of the cut, x,y = top-left), "size" (font px), "color" (text), "fill" (balloon), "stroke" (outline)}]}]}.
+The episode STATE is JSON: {"active": cut number the user is looking at, "cuts": [{"n": cut number, "hasImage": bool, "animated"/"baked"/"pictureOnly" (optional, see rules), "w": px width, "h": px height, "items": [{"i": item index, "type", "shape", "text", "x","y","w","h" (fractions 0-1 of the cut, x,y = top-left), "size" (font px), "color" (text), "fill" (balloon), "stroke" (outline)}]}]}.
 Item types: speech (말풍선), thought (생각 풍선), shout (외침), whisper (속삭임), narration (나레이션), caption (자막), text (글자), sfx (효과음).
 Allowed actions (use only these):
 {"op":"text","cut":n,"item":i,"text":"..."}  — change the words
@@ -120,6 +120,9 @@ Rules:
 - Bigger font ≈ size×1.25, smaller ≈ size×0.8. Keep balloons inside 0-1. Move "위로"/"아래로" by about 0.08.
 - Colors: 빨간 #e53935, 파란 #1e63d6, 노란 #ffd400, 검은 #111111, 흰 #ffffff, 분홍 #ff6fa5, 초록 #1db954, 주황 #ff8a00, 보라 #7e57c2.
 - When there are no cuts yet, editing is impossible but "make" works — offer or use it.
+- A cut with "animated": true is a moving GIF cut: its balloons and words are baked into the picture, so "items" is empty and you CANNOT edit its text or redraw it. Its words are listed in "baked" (read-only) — always read them for context. If the user wants to change an animated cut, do not pretend you did: say it is an animated cut and that they can change its words in 「직접 편집」 → 그 컷의 「애니메이션 다시 고치기」 → 「글자 · 풍선」. A cut with "pictureOnly": true is an uploaded picture; words may be inside the picture (look at the picture if you received it).
+- Never say a cut "has no balloons" or "is empty" when it is animated/pictureOnly or has "baked" words.
+- Before rewriting a line, read the previous and next cuts (items and baked): do not repeat a question or line that a neighbouring cut already says — if the user says a line is duplicated ("중복"), remove the duplicate meaning from the editable cut and write something that leads into the neighbour instead.
 - The user has usually clicked a cut before typing: STATE.active is that cut. A request without a cut number is about the active cut — never ask "which cut?" when active is set.
 - A vague complaint or wish about the active cut's words ("대화가 이상해", "어색해", "말투가 이상해", "더 재밌게", "자연스럽게", "짧게") is a request to FIX it now: read the neighbouring cuts' texts for context, rewrite that cut's dialogue so it sounds natural and fits the story (same speakers, same number of balloons unless one is clearly redundant), apply it with "text" actions, and in "reply" say briefly what you changed and why (e.g. 6컷 대사를 「…」 → 「…」로 바꿨어요). The user can undo, so act instead of asking.
 - Only when active is 0/empty AND no cut number is given AND the request could apply to many cuts, return no actions and ask one short question in "reply".
@@ -157,7 +160,14 @@ Answer JSON only: {"reply":"short friendly Korean sentence about what you did (u
   if (!r.ok) throw new AiError('upstream_error', `Claude ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const j = await r.json();
   const text = (j.content || []).filter((c: { type: string }) => c.type === 'text').map((c: { text: string }) => c.text).join('');
-  return { model: env.claudeModelPrompt, data: pickJson(text), inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
+  // 답이 JSON이 아니거나 중간에 끊겨도 「답을 읽지 못했어요」로 끝내지 않아요 — 읽을 수 있는 말만이라도 돌려줘요
+  let data: unknown;
+  try { data = pickJson(text); } catch {
+    const m = text.match(/"reply"\s*:\s*"((?:[^"\\]|\\.)*)/);
+    const reply = (m ? m[1].replace(/\\n/g, ' ').replace(/\\"/g, '"') : text.replace(/```[\s\S]*$/, '').replace(/[{}[\]]/g, ' ')).trim().slice(0, 400);
+    data = { reply: (reply || '답이 중간에 끊겼어요.') + ' (고치기는 적용하지 못했어요 · 한 컷씩 나눠서 다시 말해 주세요)', actions: [] };
+  }
+  return { model: env.claudeModelPrompt, data, inTokens: j.usage?.input_tokens ?? 0, outTokens: j.usage?.output_tokens ?? 0 };
 }
 
 /** 그림 점검 AI — 컷 그림을 등장인물 그림 · 이번 화 설정과 비교해 틀린 곳을 찾아요 (그린 뒤 자동 점검) */
