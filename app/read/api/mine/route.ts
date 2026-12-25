@@ -10,7 +10,7 @@ export async function GET() {
     return ok({
       penName: list[0]?.author_name || me.profile.name || '',
       genres: GENRES, ages: AGES, days: DAYS,
-      series: list.map((s) => ({ id: s.id, title: s.title, desc: s.description || '', project: (s as { source_project?: string | null }).source_project || '', episodes: s.episodes, cover: img(s.thumb_path), hasCover: !!squareOf(s.thumb_path), eps: eps.filter((e) => e.series_id === s.id).map((e) => ({ no: e.no, title: e.title, note: e.author_note || '' })) })),
+      series: list.map((s) => ({ id: s.id, title: s.title, desc: s.description || '', project: (s as { source_project?: string | null }).source_project || '', episodes: s.episodes, cover: img(s.thumb_path), hasCover: !!squareOf(s.thumb_path), eps: eps.filter((e) => e.series_id === s.id).map((e) => ({ no: e.no, title: e.title, note: e.author_note || '', ai: !!e.ai })) })),
     });
   });
 }

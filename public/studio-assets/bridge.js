@@ -474,7 +474,7 @@
     };
     /* 이미 연재한 회차를 고친 뒤라면 — 그 작품 · 그 회차를 「바꿔 올리기」로 미리 골라 둬요 */
     try { var pb = (typeof pubMap === 'function' ? pubMap() : {})[e.id]; var ps = pb && series.filter(function (s) { return s.id === pb.sid; })[0]; var pe = ps && (ps.eps || []).filter(function (x) { return x.no === pb.no; })[0];
-      if (pe) { F.target = ps.id; if (typeof pubStale === 'function' && pubStale(e)) { F.rep = pe.no; F.epTitle = pe.title || F.epTitle; F.note = pe.note || ''; } } } catch (_) {}
+      if (pe) { F.target = ps.id; if (typeof pubStale === 'function' && pubStale(e)) { F.rep = pe.no; F.epTitle = pe.title || F.epTitle; F.note = pe.note || ''; if (!F.ai) F.ai = pe.ai ? 'yes' : 'no'; } } } catch (_) {}
     var tried = false;
     var m = document.createElement('div'); m.className = 'modal'; m.id = 'mPub';
     document.body.appendChild(m);
@@ -504,7 +504,8 @@
       if (!R && F.note.trim().length < 10) out.push(['note', '작가의 말 10자 이상']);
       if (!F.ai) out.push(['ai', 'AI 활용 표시']);
       if (!R && F.when === 'later' && !F.at) out.push(['at', '공개 일시']);
-      if (!F.agree.every(Boolean)) out.push(['agree', '확인 3가지']);
+      /* 이미 올린 회차를 고쳐 올릴 때는 처음 올릴 때 확인한 내용이 그대로 적용돼요 — 다시 묻지 않아요 */
+      if (!R && !F.agree.every(Boolean)) out.push(['agree', '확인 3가지']);
       return out;
     }
     function artBox(k) {
@@ -519,9 +520,9 @@
     function fld(key, label, inner, req) { return '<div class="pf" data-f="' + key + '"><span>' + label + (req === false ? '' : '<b>*</b>') + '</span><div>' + inner + '</div></div>'; }
     function render() {
       var miss = missing(), bad = {}; miss.forEach(function (x) { bad[x[0]] = 1; });
-      var sOpts = '<option value="new"' + (isNew() ? ' selected' : '') + '>＋ 새 작품으로 시작 (1화)</option>' + series.map(function (s) { return '<option value="' + escH(s.id) + '"' + (s.id === F.target ? ' selected' : '') + '>' + escH(s.title) + ' · ' + (s.episodes + 1) + '화로 이어서</option>'; }).join('');
-      var h = '<div class="sheet pubsheet" role="dialog" aria-modal="true" aria-labelledby="pubT"><h3 id="pubT">연재하기</h3>'
-        + '<p class="sub">' + escH(st.workTitle || '') + ' ' + (e.num ? e.num + '화' : '') + ' · 컷 ' + cuts.length + '개 · <b>*</b> 표시는 모두 채워야 올라가요. 독자가 처음 보는 정보라 꼼꼼히 적어 주세요.</p>'
+      var sOpts = '<option value="new"' + (isNew() ? ' selected' : '') + '>＋ 새 작품으로 시작 (1화)</option>' + series.map(function (s) { return '<option value="' + escH(s.id) + '"' + (s.id === F.target ? ' selected' : '') + '>' + escH(s.title) + (s.id === F.target && repEp() ? '' : ' · ' + (s.episodes + 1) + '화로 이어서') + '</option>'; }).join('');
+      var h = '<div class="sheet pubsheet" role="dialog" aria-modal="true" aria-labelledby="pubT"><h3 id="pubT">' + (repEp() ? '고친 내용 다시 올리기' : '연재하기') + '</h3>'
+        + '<p class="sub">' + escH(st.workTitle || '') + ' ' + (e.num ? e.num + '화' : '') + ' · 컷 ' + cuts.length + '개 · ' + (repEp() ? '처음 올린 내용이 그대로 들어 있어요. 바꿀 것만 고치고 아래 「그림 다시 올리기」를 누르면 돼요.' : '<b>*</b> 표시는 모두 채워야 올라가요. 독자가 처음 보는 정보라 꼼꼼히 적어 주세요.') + '</p>'
         + fld('target', '올릴 작품', '<select data-in="target">' + sOpts + '</select>');
       var R = repEp(), eps = (!isNew() && cur() && cur().eps) || [];
       if (eps.length) h += fld('rep', '올리는 방식', '<select data-in="rep"><option value="0"' + (R ? '' : ' selected') + '>새 회차로 올리기 · ' + (cur().episodes + 1) + '화</option>' + eps.map(function (x) { return '<option value="' + x.no + '"' + (R && R.no === x.no ? ' selected' : '') + '>' + x.no + '화 그림만 다시 올리기 · ' + escH(x.title) + '</option>'; }).join('') + '</select>' + (R ? '<div class="cnt ok">조회수 · 별점 · 댓글은 그대로 두고 ' + R.no + '화의 컷 그림만 지금 편집기 그림으로 바꿔요</div>' : ''), false);
@@ -547,7 +548,8 @@
       }
       if (!R) h += fld('when', '공개 시점', '<div class="pseg"><label><input type="radio" name="pWhen" data-in="when" value="now"' + (F.when === 'now' ? ' checked' : '') + '>지금 바로</label><label><input type="radio" name="pWhen" data-in="when" value="later"' + (F.when === 'later' ? ' checked' : '') + '>예약</label></div>' + (F.when === 'later' ? '<input type="datetime-local" data-in="at" value="' + escH(F.at) + '" style="margin-top:6px;max-width:260px">' : ''), false);
       h += fld('ai', 'AI 활용 표시', '<div class="pseg"><label><input type="radio" name="pAi" data-in="ai" value="yes"' + (F.ai === 'yes' ? ' checked' : '') + '>AI 그림 · 글을 썼어요</label><label><input type="radio" name="pAi" data-in="ai" value="no"' + (F.ai === 'no' ? ' checked' : '') + (hasAi ? ' disabled' : '') + '>직접 그렸어요</label></div>' + (hasAi ? '<small class="pnote">AI로 만든 그림이 들어 있어 「AI 활용」으로 표시돼요</small>' : ''));
-      h += '<h4>올리기 전 확인 <b style="color:var(--danger,#e5484d)">*</b></h4><div class="agree" data-f="agree">'
+      if (R) h += '<p class="pnote" style="margin:14px 0 0">처음 올릴 때 확인한 내용(쓸 권리 · 연령 표시 · <a href="/read/policy" target="_blank" style="text-decoration:underline">운영정책</a>)이 고친 그림에도 그대로 적용돼요.</p>';
+      else h += '<h4>올리기 전 확인 <b style="color:var(--danger,#e5484d)">*</b></h4><div class="agree" data-f="agree">'
         + ['제가 만들었거나 쓸 권리가 있는 그림과 글만 올려요.', '선정적 · 폭력적인 내용은 이용 연령에 맞게 표시했어요.', '운영정책을 어기면 신고를 받아 숨김 처리될 수 있다는 걸 알아요. <a href="/read/policy" target="_blank" style="text-decoration:underline">운영정책</a>'].map(function (t, i) { return '<label><input type="checkbox" data-in="agree" value="' + i + '"' + (F.agree[i] ? ' checked' : '') + '><span>' + t + '</span></label>'; }).join('') + '</div>';
       h += '<div class="pfoot"><div class="left">' + (miss.length ? '남은 항목 <b>' + miss.length + '개</b> · ' + miss.slice(0, 4).map(function (x) { return x[1]; }).join(' · ') + (miss.length > 4 ? ' …' : '') : '모두 채웠어요 · 올릴 준비 끝') + '</div>'
         + '<button class="btn" data-pa="cancel">취소</button><button class="btn pri" data-pa="go"' + (miss.length ? ' aria-disabled="true" style="opacity:.55"' : '') + '>' + (R ? '그림 다시 올리기' : F.when === 'later' ? '예약하기' : '연재하기') + '</button></div></div>';
@@ -735,7 +737,7 @@
       if (t.dataset && t.dataset.pa === 'cut') { if (t.value) fromCut(t.dataset.k, t.value); return; }
       if (!k) return;
       if (k === 'target') { F.target = t.value; F.rep = 0; F.recover = false; }
-      else if (k === 'rep') { F.rep = +t.value || 0; var R2 = repEp(); if (R2) { F.epTitle = R2.title || F.epTitle; F.note = R2.note || ''; F.when = 'now'; } }
+      else if (k === 'rep') { F.rep = +t.value || 0; var R2 = repEp(); if (R2) { F.epTitle = R2.title || F.epTitle; F.note = R2.note || ''; F.when = 'now'; if (!F.ai && R2.ai != null) F.ai = R2.ai ? 'yes' : 'no'; } }
       else if (k === 'recover') F.recover = t.checked;
       else if (k === 'genre') {
         var gs = Array.prototype.map.call(m.querySelectorAll('[data-in=genre]:checked'), function (x) { return x.value; });

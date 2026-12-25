@@ -240,11 +240,11 @@ export type PublishIn = {
   replaceNo?: number; // 이미 올린 회차의 그림만 다시 올리기
 };
 /** 내 작품들의 회차 (연재하기 팝업 — 그림만 다시 올릴 회차 고르기) */
-export async function myEpisodes(ids: string[]): Promise<Pick<Episode, 'series_id' | 'no' | 'title' | 'author_note'>[]> {
+export async function myEpisodes(ids: string[]): Promise<Pick<Episode, 'series_id' | 'no' | 'title' | 'author_note' | 'ai'>[]> {
   if (!ids.length) return [];
   if (!live()) return demo().episodes.filter((e) => ids.includes(e.series_id) && !e.deleted_at);
-  const { data } = await db().from('read_episodes').select('series_id,no,title,author_note').in('series_id', ids).is('deleted_at', null).order('no', { ascending: true });
-  return (data || []) as Pick<Episode, 'series_id' | 'no' | 'title' | 'author_note'>[];
+  const { data } = await db().from('read_episodes').select('series_id,no,title,author_note,ai').in('series_id', ids).is('deleted_at', null).order('no', { ascending: true });
+  return (data || []) as Pick<Episode, 'series_id' | 'no' | 'title' | 'author_note' | 'ai'>[];
 }
 export async function publish(uid: string, p: PublishIn): Promise<{ seriesId: string; no: number }> {
   const d = await getDraft(uid, p.draftId);
