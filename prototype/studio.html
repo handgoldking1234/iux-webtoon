@@ -68,6 +68,7 @@ figure[data-stuview]{cursor:zoom-in}
 .ezchadd{display:inline-flex;gap:6px;align-items:center}.ezchadd input{height:36px;width:150px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px}
 @media(max-width:480px){.ezchadd{width:100%}.ezchadd input{flex:1;width:auto;min-width:0}.ezchadd .btn{flex:none}}
 .eztt{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin:4px 0 8px}.eztt label{display:flex;flex-direction:column;gap:4px;font-size:12px;font-weight:600;min-width:0}.eztt input{height:38px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:10px;background:transparent;color:inherit;font:inherit;font-size:14px;font-weight:600;min-width:0}.eztt .btn{height:38px}
+.eztt.one{grid-template-columns:1fr auto}
 .ezttc{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;align-items:center}.ezttl{font-size:12px;font-weight:700;color:var(--muted,#888);min-width:30px}.ezttb{height:30px;padding:0 12px;border:1px solid var(--line,#ddd);border-radius:999px;background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}.ezttb:hover{border-color:var(--acc,#1db954);color:var(--acc,#1db954)}
 @media(max-width:560px){.eztt{grid-template-columns:1fr 1fr}.eztt .btn{grid-column:1/-1}}
 .studel{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:2px;border-radius:50%;color:var(--muted,#888);font-style:normal;cursor:pointer}.studel:hover{background:var(--soft,#eee);color:#e5484d}
@@ -7888,11 +7889,13 @@ async function stuLocDel(id){const L=stLocs(),l=L.find(x=>x.id===id);if(!l)retur
  mutate(()=>{const i=L.indexOf(l);if(i>=0)L.splice(i,1);});if(STU.loc===id)STU.loc=null;stuRender();toast(`「${l.name}」 배경을 지웠어요 · Ctrl+Z로 되돌릴 수 있어요`);}
 /** 간단히 ② — 작품 제목 · 회차 제목: 바로 고치기 + AI 추천 5개씩 */
 function ezTitleBox(e){const st=S.settings,wt=(st.workTitle||'').trim(),et=(e.title||'').trim(),R=EZ.trec;
+ /* 작품 제목은 아직 안 정했을 때(새 작품)만 — 이미 있는 작품의 다음 화에서는 회차 제목만 물어요 */
+ const needW=!wt||/^새 작품 \d+$/.test(wt)||EZ.wtShow===WID;if(needW)EZ.wtShow=WID;
  const chips=(L,k)=>L&&L.length?`<div class="ezttc"><span class="ezttl">${k==='w'?'작품':esc(String(e.num))+'화'}</span>${L.map(t=>`<button type="button" class="ezttb" data-ezt="${k}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`:'';
- return `<div class="eztt"><label><span>작품 제목</span><input id="ezWT" maxlength="40" value="${esc(/^새 작품 \d+$/.test(wt)?'':wt)}" placeholder="예) 우정 사진관"></label>
+ return `<div class="eztt${needW?'':' one'}">${needW?`<label><span>작품 제목</span><input id="ezWT" maxlength="40" value="${esc(/^새 작품 \d+$/.test(wt)?'':wt)}" placeholder="예) 우정 사진관"></label>`:''}
  <label><span>${esc(String(e.num))}화 제목</span><input id="ezET" maxlength="30" value="${esc(/^\d+화$|^새 회차$|^콘티$/.test(et)?'':et)}" placeholder="예) 네 컷의 약속"></label>
- <button type="button" class="btn sm" data-ezt="rec"${(e.syn||'').trim()?'':' disabled'} title="스토리를 보고 제목을 5개씩 추천해요 · 글 AI 1회">${EZ.tbusy?'<span class="pspin ezspin" aria-hidden="true"></span>추천 중':`${ic('wand',13)}제목 추천`}</button></div>
- ${R?`<p class="note" style="margin:6px 0 2px">마음에 드는 제목을 누르면 바로 들어가요</p>${chips(R.works,'w')}${chips(R.eps,'e')}`:''}`;}
+ <button type="button" class="btn sm" data-ezt="rec"${(e.syn||'').trim()?'':' disabled'} title="스토리를 보고 제목을 5개 추천해요 · 글 AI 1회">${EZ.tbusy?'<span class="pspin ezspin" aria-hidden="true"></span>추천 중':`${ic('wand',13)}제목 추천`}</button></div>
+ ${R?`<p class="note" style="margin:6px 0 2px">마음에 드는 제목을 누르면 바로 들어가요</p>${needW?chips(R.works,'w'):''}${chips(R.eps,'e')}`:''}`;}
 function ezTitleSet(k,v){const st=S.settings,e=ezEp();v=String(v||'').trim();
  if(k==='w'){st.workTitle=v.slice(0,40)||st.workTitle;const w=$('#wTitle');if(w)w.value=st.workTitle;if(typeof lpmSync==='function')lpmSync();}
  else{e.title=v.slice(0,30)||`${e.num}화`;if(typeof renderEps==='function')renderEps();try{renderInspector();}catch(_){}}save();}
