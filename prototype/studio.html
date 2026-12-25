@@ -451,6 +451,9 @@ body.ed-on{overflow:hidden}
 .pvstage{position:relative;line-height:0;display:inline-block;max-width:100%}
 .pvstage canvas{display:block;max-width:100%;max-height:min(52vh,460px);width:auto;height:auto}
 .frtools{margin:-2px 0 14px;align-items:center}
+.frdly{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}.frdly:focus-within{border-color:var(--ink)}
+.frdly input{width:58px;border:0;background:none;outline:0;font:inherit;font-weight:600;text-align:right;color:var(--ink);padding:0;-moz-appearance:textfield}.frdly input::-webkit-inner-spin-button{display:none}.frdly i{font-style:normal;font-weight:500;color:var(--muted)}
+.fr span.dly{left:4px;top:4px;bottom:auto;right:auto;background:#111;border-radius:999px;padding:3px 6px}
 .mpv{height:min(56vh,500px);overflow:auto;background:var(--panel2);border-radius:8px;padding:14px 10px;display:flex;flex-direction:column;align-items:center;gap:16px}
 .mpage{display:flex;flex-direction:column;align-items:center;gap:6px}
 .mpage canvas{width:140px;height:auto;display:block;box-shadow:0 0 0 1px var(--line),0 2px 8px rgba(0,0,0,.08);border-radius:2px}
@@ -2106,7 +2109,7 @@ body.reader .coach{display:none}
  <h3 id="gifT">GIF 만들기</h3>
  <p class="sub">체크한 컷이 회차 순서대로 프레임이 돼요. 이미지를 더 넣고, 순서를 바꾸고, 말풍선·텍스트를 올릴 수 있어요.</p>
  <div class="frames" id="gifFrames"></div>
- <div class="row frtools"><button class="btn sm" data-act="g-fr-add">＋ 이미지 추가</button><button class="btn sm" data-act="g-fr-lib" title="라이브러리의 그림(AI로 만든 그림 · 올린 그림)을 프레임으로 넣어요">＋ 라이브러리에서</button><button class="btn sm" data-act="g-fr-left">← 앞으로</button><button class="btn sm" data-act="g-fr-right">뒤로 →</button><button class="btn sm" data-act="g-fr-dup">프레임 복제</button><span class="note" style="margin:0 0 0 4px;align-self:center">선택한 프레임 기준</span></div>
+ <div class="row frtools"><button class="btn sm" data-act="g-fr-add">＋ 이미지 추가</button><button class="btn sm" data-act="g-fr-lib" title="라이브러리의 그림(AI로 만든 그림 · 올린 그림)을 프레임으로 넣어요">＋ 라이브러리에서</button><button class="btn sm" data-act="g-fr-left">← 앞으로</button><button class="btn sm" data-act="g-fr-right">뒤로 →</button><button class="btn sm" data-act="g-fr-dup">프레임 복제</button><span class="frdly" title="고른 프레임만 더 오래(또는 짧게) 보여 줘요 · 비워 두면 아래 「프레임 간격」을 따라요"><label for="gFrDelay">이 프레임 시간</label><input type="number" id="gFrDelay" min="20" max="10000" step="10" placeholder="기본" inputmode="numeric"><i>ms</i></span><button class="btn sm" data-act="g-fr-hold" title="마지막 프레임에서 1초 멈췄다가 다시 시작해요 — 반복이 덜 정신없어요">끝에서 1초 쉬기</button></div>
  <div class="gai"><div class="gaibox"><span class="gaiic" aria-hidden="true"><i data-ic="wand"></i></span><input id="gAiTx" maxlength="120" autocomplete="off" placeholder="AI에게 말해 보세요 — 무엇을 움직일까요? 예) 눈동자만 좌우로" aria-label="움직일 것"><select id="gAiN" aria-label="만들 프레임 수" title="만들 프레임 수 · 한 장에 그림 1장"><option value="1">1장</option><option value="2" selected>2장</option><option value="3">3장</option></select><button class="btn sm pri" data-act="g-ai">프레임 만들기</button></div><div class="gaiex"><button type="button" data-act="g-ai-ex">눈동자만 좌우로</button><button type="button" data-act="g-ai-ex">강아지 꼬리 흔들기</button><button type="button" data-act="g-ai-ex">눈 깜빡이기</button><button type="button" data-act="g-ai-ex">입을 벌렸다 닫기</button><small>선택한 프레임에서 그 부분만 바꾼 그림을 만들어요 · 한 장에 AI 그림 1장</small></div></div>
  <div class="gifgrid">
   <div>
@@ -8288,7 +8291,7 @@ async function buildGif(frs,o,onP){
  if(o.loop){g.u8(0x21);g.u8(0xff);g.u8(11);g.str('NETSCAPE2.0');g.u8(3);g.u8(1);g.u16(0);g.u8(0);}
  for(let i=0;i<frames.length;i++){if(cancelFlag)return null;onP(.45+i/frames.length*.55,`프레임 ${i+1}/${frames.length} 압축 중`);await sleep(0);
   const idx=mapFrame(frames[i],W,H,pal,o.dither,lut);
-  g.u8(0x21);g.u8(0xf9);g.u8(4);g.u8(0x04);g.u16(Math.max(2,Math.round(o.delay/10)));g.u8(0);g.u8(0);
+  g.u8(0x21);g.u8(0xf9);g.u8(4);g.u8(0x04);g.u16(Math.max(2,Math.round((+frs[i].delay||o.delay)/10)));g.u8(0);g.u8(0);
   g.u8(0x2c);g.u16(0);g.u16(0);g.u16(W);g.u16(H);g.u8(0);lzw(Math.max(2,bits),idx,g);}
  g.u8(0x3b);return new Blob([g.out()],{type:'image/gif'});
 }
@@ -8308,14 +8311,14 @@ function drawPv(){
  const n=pv.frames.length;if(!n)return;const k=pv.i%n;const cv=$('#gPv');const f=pv.frames[k];
  if(cv.width!==f.width||cv.height!==f.height){cv.width=f.width;cv.height=f.height;}
  const x=cv.getContext('2d');x.drawImage(f,0,0);drawGItems(x,cv.width,cv.height,G.frames[k]&&G.frames[k].key);
- $$('#gifFrames .fr[data-k]').forEach((e,j)=>e.classList.toggle('on',j===k));
+ $$('#gifFrames .fr[data-k]').forEach((e,j)=>e.classList.toggle('on',j===k));{const di=$('#gFrDelay');if(di&&document.activeElement!==di)di.value=(G.frames[k]&&G.frames[k].delay)||'';}
  const[W,H]=gSize();
- $('#gPvInfo').textContent=`${k+1} / ${G.frames.length}프레임 · ${(S.settings.gifDelay/1000).toFixed(2)}초 간격 · 저장 크기 ${W}×${H}`+(pv.playing?'':' · 멈춤(글자 편집 가능)');
+ $('#gPvInfo').textContent=`${k+1} / ${G.frames.length}프레임 · ${G.frames[k]&&G.frames[k].delay?`이 프레임 ${(G.frames[k].delay/1000).toFixed(2)}초`:`${(S.settings.gifDelay/1000).toFixed(2)}초 간격`} · 저장 크기 ${W}×${H}`+(pv.playing?'':' · 멈춤(글자 편집 가능)');
  renderGOv();
 }
 function startPv(){
  stopPv();updPlay();if(!pv.playing){drawPv();return;}
- const tick=()=>{drawPv();const n=pv.frames.length;if(n>1){if(!S.settings.gifLoop&&pv.i%n===n-1&&n===G.frames.length){pv.playing=false;updPlay();drawPv();return;}pv.i=(pv.i+1)%n;}pv.t=setTimeout(tick,S.settings.gifDelay);};
+ const tick=()=>{drawPv();const n=pv.frames.length;if(n>1){if(!S.settings.gifLoop&&pv.i%n===n-1&&n===G.frames.length){pv.playing=false;updPlay();drawPv();return;}const cur=G.frames[pv.i%Math.max(1,G.frames.length)];pv.i=(pv.i+1)%n;pv.t=setTimeout(tick,(cur&&+cur.delay)||S.settings.gifDelay);return;}pv.t=setTimeout(tick,S.settings.gifDelay);};
  tick();
 }
 function pausePv(){pv.playing=false;startPv();}
@@ -8351,7 +8354,7 @@ async function prepPreview(keep){
  const tok=++pv.tok;stopPv();pv.frames=[];pv.i=keep!=null?keep:0;showLive();
  const fr=G.frames,box=$('#gifFrames');
  $('#gBuild').disabled=fr.length<2;
- box.innerHTML=fr.map((f,k)=>`<div class="fr" data-act="gif-frame" data-k="${k}" role="button" tabindex="0" title="이 프레임 보기"><canvas width="136" height="192"></canvas><span>${k+1}</span><span class="src">${esc(f.label)}</span><button class="frx" data-act="gif-drop" data-k="${k}" aria-label="프레임에서 빼기" title="프레임에서 빼기">${ic('x',12)}</button></div>`).join('')
+ box.innerHTML=fr.map((f,k)=>`<div class="fr" data-act="gif-frame" data-k="${k}" role="button" tabindex="0" title="이 프레임 보기"><canvas width="136" height="192"></canvas><span>${k+1}</span><span class="src">${esc(f.label)}</span>${f.delay?`<span class="dly">${+(f.delay/1000).toFixed(2)}초</span>`:''}<button class="frx" data-act="gif-drop" data-k="${k}" aria-label="프레임에서 빼기" title="프레임에서 빼기">${ic('x',12)}</button></div>`).join('')
   +`<button class="fr add" data-act="g-fr-add" title="이미지 추가">${ic('imgplus',20)}<span>이미지<br>추가</span></button>`;
  const cv=$('#gPv');
  if(!fr.length){cv.getContext('2d').clearRect(0,0,cv.width,cv.height);$('#gPvInfo').textContent='';$('#gOut').innerHTML='<p class="note">편집 화면에서 컷을 체크하거나, 위 「이미지 추가」로 프레임을 넣어 주세요.</p>';renderGOv();return;}
@@ -8371,12 +8374,12 @@ async function prepPreview(keep){
 /* 움직이는 컷(GIF)을 다시 고쳐요 — 만들 때 남겨 둔 재료(프레임 · 말풍선 · 속도)가 있으면 그대로 펼치고,
    없으면(예전에 만든 것 · 올린 GIF) GIF를 프레임 그림으로 풀어서 열어요 */
 async function gifFramesOf(c){const b=await blobAny(c.blob);if(!b||!('ImageDecoder' in window))return null;
- try{const dec=new ImageDecoder({data:await b.arrayBuffer(),type:'image/gif'});await dec.tracks.ready;const n=Math.min(dec.tracks.selectedTrack.frameCount||0,24);if(n<1)return null;const out=[];let dur=0;
-  for(let i=0;i<n;i++){const r=await dec.decode({frameIndex:i}),f=r.image,cv=document.createElement('canvas');cv.width=f.displayWidth;cv.height=f.displayHeight;cv.getContext('2d').drawImage(f,0,0);dur+=(f.duration||0)/1000;f.close();
+ try{const dec=new ImageDecoder({data:await b.arrayBuffer(),type:'image/gif'});await dec.tracks.ready;const n=Math.min(dec.tracks.selectedTrack.frameCount||0,24);if(n<1)return null;const out=[],ds=[];let dur=0;
+  for(let i=0;i<n;i++){const r=await dec.decode({frameIndex:i}),f=r.image,cv=document.createElement('canvas');cv.width=f.displayWidth;cv.height=f.displayHeight;cv.getContext('2d').drawImage(f,0,0);const dm=Math.round((f.duration||0)/1000);dur+=dm;ds.push(dm);f.close();
    const pb=await new Promise(z=>cv.toBlob(z,'image/png')),k='gf_'+uid();blobs.set(k,pb);putBlob(k,pb);out.push({key:uid(),cut:await cutFromBlob(pb,`frame_${i+1}.png`,k),from:null,label:'프레임 '+(i+1)});}
-  dec.close&&dec.close();return{frames:out,delay:Math.round(dur/n)||0};}catch(_){return null;}}
+  dec.close&&dec.close();/* 가장 흔한 시간을 기본으로, 다른 프레임만 따로 */const cnt={};ds.forEach(d=>cnt[d]=(cnt[d]||0)+1);const base=+Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])[0]||Math.round(dur/n)||0;out.forEach((o,i)=>{if(ds[i]>=20&&ds[i]!==base)o.delay=ds[i];});return{frames:out,delay:base};}catch(_){return null;}}
 async function gifReopen(c){const s=S.settings,A=c.anim;let fr=null,items=[];
- if(A&&(A.frames||[]).length){fr=A.frames.map(f=>({key:uid(),cut:JSON.parse(JSON.stringify(f.cut)),from:null,label:f.label||'프레임'}));items=JSON.parse(JSON.stringify(A.items||[]));
+ if(A&&(A.frames||[]).length){fr=A.frames.map(f=>({key:uid(),cut:JSON.parse(JSON.stringify(f.cut)),from:null,label:f.label||'프레임',...(f.delay?{delay:f.delay}:{})}));items=JSON.parse(JSON.stringify(A.items||[]));
   for(const k of ['gifDelay','gifW','gifColors','gifDither','gifLoop'])if(A[k]!=null)s[k]=A[k];
   /* 재료 그림이 이 기기에 없으면 받아 와요 */const need=new Set();fr.forEach(f=>{const x=f.cut;if(x.blob)need.add(x.blob);if(x.sb&&x.sb.img)need.add(x.sb.img);(x.items||[]).forEach(it=>{if(it.blob)need.add(it.blob);(it.fills||[]).forEach(z=>z.img&&need.add(z.img));});});
   await Promise.all([...need].filter(k=>!blobs.has(k)).map(async k=>{const b=await blobAny(k);if(b)blobs.set(k,b);}));}
@@ -8573,6 +8576,7 @@ document.addEventListener('click',async ev=>{
   case'g-ai':gifAi();break;case'g-ai-ex':{const i=$('#gAiTx');if(i){i.value=b.textContent.trim();i.focus();}break;}
   case'g-fr-add':fileTarget='gif';$('#fileIn').click();break;case'g-fr-lib':libOpen({gif:true});break;
   case'cut-anim':{const c=cutById(cid);if(c)openGif(c);break;}
+  case'g-fr-hold':{const n=G.frames.length;if(!n)break;const on=G.frames[n-1].delay===1000;pv.playing=false;pv.i=n-1;gFrDly(n-1,on?0:1000);startPv();toast(on?'마지막 프레임을 기본 시간으로 돌렸어요':'마지막 프레임에서 1초 쉬어요 · 「이 프레임 시간」에서 바꿀 수 있어요');break;}
   case'g-fr-left':case'g-fr-right':case'g-fr-dup':{const n=G.frames.length;if(!n)break;const k=pv.i%n;
    if(act==='g-fr-dup'){const f=G.frames[k];G.frames.splice(k+1,0,{...f,key:uid()});pv.playing=false;prepPreview(k+1);break;}
    const j=act==='g-fr-left'?k-1:k+1;if(j<0||j>=n)break;const[m]=G.frames.splice(k,1);G.frames.splice(j,0,m);pv.playing=false;prepPreview(j);break;}
@@ -8588,7 +8592,7 @@ document.addEventListener('click',async ev=>{
   case'gif-frame':if(!$('#gPvImg').hidden)showLive();pv.playing=false;pv.i=+b.dataset.k;startPv();break;
   case'gif-drop':{const k=+b.dataset.k;const[f]=G.frames.splice(k,1);G.items=G.items.filter(i=>i.frame!==f.key);if(G.sel&&!G.items.find(i=>i.id===G.sel))G.sel=null;if(G.tab==='txt')renderGTxt();prepPreview(Math.max(0,Math.min(k,G.frames.length-1)));break;}
   case'gif-save':if(gifBlob){const f0=G.frames.find(f=>f.from);const i0=f0?e.cuts.findIndex(c=>c.id===f0.from):-1;saveFile(`${filePre()}_ep${pad(e.num,2)}_`+(i0>=0?`c${pad(i0+1,2)}_`:'')+'anim.gif',gifBlob);}break;
-  case'gif-insert':if(gifBlob){stopPv();const st=S.settings,strip=x=>{const y=JSON.parse(JSON.stringify(x));delete y.anim;return y;},anim={frames:G.frames.map(f=>({cut:strip(f.cut),label:f.label})),items:JSON.parse(JSON.stringify(G.items||[])),gifDelay:st.gifDelay,gifW:st.gifW,gifColors:st.gifColors,gifDither:st.gifDither,gifLoop:st.gifLoop};
+  case'gif-insert':if(gifBlob){stopPv();const st=S.settings,strip=x=>{const y=JSON.parse(JSON.stringify(x));delete y.anim;return y;},anim={frames:G.frames.map(f=>({cut:strip(f.cut),label:f.label,...(f.delay?{delay:f.delay}:{})})),items:JSON.parse(JSON.stringify(G.items||[])),gifDelay:st.gifDelay,gifW:st.gifW,gifColors:st.gifColors,gifDither:st.gifDither,gifLoop:st.gifLoop};
    const old=G.re&&e.cuts.find(c=>c.id===G.re);
    if(old){const n=await cutFromBlob(gifBlob,old.name||'anim.gif');baseCache.delete(old.id);sigs.delete(old.id);mutate(()=>{old.blob=n.blob;old.w=n.w;old.h=n.h;old.kind='gif';old.anim=anim;});renderStrip();$('#mGif').hidden=true;toast('움직이는 컷을 고친 내용으로 바꿨어요');break;}
    const idxs=G.frames.map(f=>e.cuts.findIndex(c=>c.id===f.from)).filter(i=>i>=0);const last=idxs.length?Math.max(...idxs):e.cuts.length-1;const n=await cutFromBlob(gifBlob,`anim_${pad(last+1,2)}.gif`);n.anim=anim;mutate(()=>e.cuts.splice(last+1,0,n));$('#mGif').hidden=true;toast('GIF를 컷으로 넣었어요 · 필름 버튼을 다시 누르면 고칠 수 있어요 · 쓰지 않을 원본 컷은 지워도 돼요');}break;
@@ -8765,7 +8769,9 @@ $('#insp').addEventListener('change',ev=>{if(ev.target.matches('[data-k],[data-a
 $('#epSel').addEventListener('change',ev=>{const v=ev.target.value;if(v==='__cover'){const x=document.createElement('button');x.dataset.act='cover-go';x.hidden=true;document.body.appendChild(x);x.click();x.remove();return;}if(v==='__add')addEp();else switchEp(v);});
 function addEp(){const n=Math.max(0,...S.episodes.map(e=>+e.num||0))+1;const e={id:uid(),num:n,title:'새 회차',cuts:[]};mutate(()=>S.episodes.push(e));switchEp(e.id);if(getComputedStyle($('#eps')).display!=='none'){epEdit=e.id;renderEps();return;}$('#insp').classList.add('open');setTimeout(()=>{const t=$('[data-ep=title]');if(t){t.focus();t.select();}},50);}
 /* GIF 모달 입력 */
+function gFrDly(k,v){const f=G.frames[k];if(!f)return;if(v)f.delay=clamp(Math.round(v),20,10000);else delete f.delay;const el=$$('#gifFrames .fr[data-k]')[k];if(el){const o=el.querySelector('.dly');if(o)o.remove();if(f.delay)el.querySelector('.src').insertAdjacentHTML('afterend',`<span class="dly">${+(f.delay/1000).toFixed(2)}초</span>`);}gInvalidate();drawPv();}
 $('#mGif').addEventListener('input',ev=>{const s=S.settings,t=ev.target;
+ if(t.id==='gFrDelay'){const n=G.frames.length;if(n)gFrDly(pv.i%n,+t.value||0);return;}
  if(t.closest('#gTxtPane')){const it=G.items.find(i=>i.id===G.sel);if(!it)return;
   {const r=applyFxInput(it,t);if(r){gInvalidate();drawPv();if(r===2)renderGTxt();return;}}
   const sib=t.closest('.rng')&&t.closest('.rng').querySelector(t.type==='range'?'input.rnum':'input[type=range]');if(sib&&(t.type==='range'||t.type==='number')){if(t.type==='number'&&t.value==='')return;sib.value=t.value;}
