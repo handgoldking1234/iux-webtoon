@@ -43,7 +43,7 @@
 .nt-ai{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
 .nt-ai input{flex:1;min-width:200px}
 .nt-ai small{color:var(--faint);font-size:12px}
-.nt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--ctl);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none;box-sizing:border-box}
+.nt-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:38px;padding:0 14px;border-radius:8px;border:1px solid var(--ctl);background:var(--panel);color:var(--ink);font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;text-decoration:none;box-sizing:border-box}
 .nt-btn:hover:not(:disabled){border-color:var(--ink2)}
 .nt-btn:disabled{opacity:.45;cursor:default}
 .nt-btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -66,10 +66,10 @@
 /* 목록 위 막대 — 제목 · 찾기 · 정렬 · 보기 방식 */
 .nt-bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .nt-bar h2{margin:0;font-size:16px}.nt-bar h2 i{font-style:normal;color:var(--faint);font-size:13px;font-weight:600;margin-left:4px}
-.nt-page .nt-search{width:200px;height:36px;padding:0 14px;border-radius:999px}
+.nt-page .nt-search{width:200px;height:36px;padding:0 14px;border-radius:8px}
 .nt-page .nt-bar select{height:36px;padding:0 10px;font-size:13px}
-.nt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:999px;background:var(--soft)}
-.nt-seg button{border:0;background:transparent;height:30px;min-width:34px;padding:0 10px;border-radius:999px;font:inherit;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.nt-seg{display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--soft)}
+.nt-seg button{border:0;background:transparent;height:30px;min-width:34px;padding:0 10px;border-radius:8px;font:inherit;font-size:13px;font-weight:600;color:var(--mute);cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .nt-seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.14)}
 .nt-empty{text-align:center;color:var(--mute);padding:40px 10px;display:flex;align-items:center;justify-content:center;gap:8px}
 
@@ -152,7 +152,7 @@
  .nt-side{display:none}
  .nt-chips-m{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
  .nt-chips-m::-webkit-scrollbar{display:none}
- .nt-chips-m button{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+ .nt-chips-m button{flex:none;display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink2);font:inherit;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
  .nt-chips-m button[aria-pressed=true]{background:var(--inv);color:var(--invInk);border-color:var(--inv)}
  .nt-chips-m i{font-style:normal;opacity:.6;font-size:11.5px}
  .nt-bar h2{width:100%}.nt-page .nt-search{flex:1;width:auto}
@@ -220,13 +220,13 @@
 .nt-grid .nt-x{-webkit-line-clamp:6}
 @media(hover:hover){.nt-item .nt-acts{opacity:0;transition:opacity .12s}.nt-item:hover .nt-acts,.nt-item:focus-within .nt-acts{opacity:1}.nt-item .nt-star:not(.on){opacity:0;transition:opacity .12s}.nt-item:hover .nt-star,.nt-item:focus-within .nt-star{opacity:1}}
 /* 목록 위 막대 — 높이를 맞춰요 */
-.nt-bar{min-height:36px}.nt-page .nt-bar select{border-radius:999px;padding:0 12px}
+.nt-bar{min-height:36px}.nt-page .nt-bar select{border-radius:8px;padding:0 12px}
 .nt-main>.nt-info{max-width:none}
 .nt-t em{font-style:normal;font-weight:600;color:var(--faint)}
 @media(max-width:760px){.nt-page .nt-newbox textarea{min-height:92px}.nt-bar>.nt-sp{display:none}.nt-page .nt-search{min-width:0}}
 
 /* 새 아이디어 — 한 줄 막대 (적으면 따라 커져요). 안내는 칸을 눌렀을 때만 */
-.nt-newbox{display:flex;align-items:flex-end;gap:6px;padding:5px 6px 5px 8px;border-radius:24px}
+.nt-newbox{display:flex;align-items:flex-end;gap:6px;padding:5px 6px 5px 8px;border-radius:12px}
 .nt-page .nt-newbox textarea{flex:1;min-width:0;min-height:38px;height:38px;max-height:160px;padding:8px;line-height:22px}
 .nt-newbox .nt-btn{flex:none;min-width:76px}
 .nt-newhint{display:none;margin:6px 14px 0;color:var(--faint);font-size:12px}
