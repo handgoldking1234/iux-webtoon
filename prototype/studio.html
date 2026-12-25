@@ -4894,10 +4894,11 @@ function miniDraw(){const m=miniEl(),tg=$('#miniT'),st=$('#stage'),e=ep();if(!st
  MINI.sc=Math.max(Math.min(W/cw,maxH/total),.035);
  m.style.top=top+'px';m.style.right=right+'px';m.style.width=W+'px';m.style.maxHeight=maxH+'px';
  const B=$('#miniB');B.style.height=Math.round(total*MINI.sc)+'px';
- const kids=[];e.cuts.forEach((c,i)=>{const el=cardEls.get(c.id);if(!el||!el.isConnected)return;const r=el.getBoundingClientRect(),cv=el.querySelector('canvas');
-  const cr=cv&&cv.width?cv.getBoundingClientRect():r;const d=document.createElement('canvas');d.className='minic'+(c.id===activeCut?' on':'');const h=Math.max(3,Math.round(cr.height*MINI.sc));
+ const kids=[];e.cuts.forEach((c,i)=>{const el=cardEls.get(c.id);if(!el||!el.isConnected)return;const r=el.getBoundingClientRect();let cv=el.querySelector('canvas');
+  /* 움직이는 컷(GIF)은 캔버스가 아니라 그림으로 보여 줘서, 그 그림을 써요 */if(!(cv&&cv.width)&&c.kind==='gif'){const im=[...el.querySelectorAll('img')].find(x=>x.naturalWidth)||el.querySelector('img');if(im&&im.complete&&im.naturalWidth)cv=im;else if(im&&!im.dataset.mm){im.dataset.mm='1';im.addEventListener('load',miniSoon,{once:true});}}
+  const has=!!(cv&&(cv.naturalWidth||cv.width)),cr=has?cv.getBoundingClientRect():r;const d=document.createElement('canvas');d.className='minic'+(c.id===activeCut?' on':'');const h=Math.max(3,Math.round(cr.height*MINI.sc));
   d.width=W*2;d.height=h*2;d.style.top=Math.round((cr.top-sr.top+st.scrollTop)*MINI.sc)+'px';d.style.height=h+'px';d.title=(i+1)+'컷';
-  try{const x=d.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,d.width,d.height);if(cv&&cv.width)x.drawImage(cv,0,0,d.width,d.height);}catch(_){}
+  try{const x=d.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,d.width,d.height);if(has)x.drawImage(cv,0,0,d.width,d.height);}catch(_){}
   kids.push(d);});
  B.replaceChildren(...kids);miniView();}
 function schedule(id){pending.add(id);miniSoon();if(!rafId)rafId=requestAnimationFrame(flush);}
