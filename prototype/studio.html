@@ -7151,7 +7151,7 @@ function mkSpecCut(key,e){const P=SPEC[key],W=P.w,H=P.h,c=blankCut();Object.assi
   c.items.push(specText(`${e?e.num:1}화`,W,30,{font:'myeongjo',y:.75,h:.07,color:'#c9b38a',outline:'none'}),specText(e?e.title:'회차 제목',W,52,{font:'myeongjo',y:.82,h:.11,outline:'none'}),specText(work,W,20,{font:'sans',y:.93,h:.05,color:'#9a9a9a',outline:'none'}));}
  else if(key==='ending'){c.items.push(specText('— 다음 화에 계속 —',W,40,{font:'myeongjo',y:.36,h:.14,outline:'none'}),specText(work+(e?` · ${e.num}화`:''),W,20,{font:'sans',y:.56,h:.07,color:'#9a9a9a',outline:'none'}));}
  else{const fr=lyFrames([[0,0,1,1]],W,H,0,false)[0];fr.label='그림';c.items.push(fr);
-  if(P.title)c.items.push(specText(key==='share'?(et||work):work,W,P.title,{y:key==='poster'?.78:.7,h:key==='poster'?.16:.24}));}
+  /* 표지 · 썸네일에는 제목 글자를 자동으로 넣지 않아요 (2026-12-26) — 필요하면 아래 도구 막대에서 글자를 직접 넣어요 */}
  return c;}
 function specAdd(key,epId){const P=SPEC[key];const e=epId?S.episodes.find(x=>x.id===epId):null;
  if(P.grp==='ms'){if(!e)return;const c=mkSpecCut(key,e);mutate(()=>{if(key==='opening')e.cuts.unshift(c);else e.cuts.push(c);});if(S.cur!==e.id)switchEp(e.id);setActive(c.id,null);setTimeout(()=>{const el=cardEls.get(c.id);if(el)el.scrollIntoView({block:'center',behavior:'smooth'});},60);toast(`${P.label}을 넣었어요 · 그림 칸에 이미지를 넣고 글자를 고쳐 보세요`);return;}
