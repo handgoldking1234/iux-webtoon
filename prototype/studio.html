@@ -2246,7 +2246,7 @@ body.reader .coach{display:none}
 <input type="file" id="sbIn" accept="image/*" class="fpick">
 <input type="file" id="sbBulkIn" accept="image/*" multiple class="fpick"><input type="file" id="sbcImgIn" accept="image/*" class="fpick"><input type="file" id="scImgIn" accept="image/*" class="fpick"><input type="file" id="libIn" accept="image/*,.zip" multiple class="fpick">
 <div class="modal" id="mSb" hidden><div class="sheet wide" role="dialog" aria-labelledby="sbT">
- <h3 id="sbT">콘티 만들기</h3>
+ <div class="imphd"><h3 id="sbT">콘티 만들기</h3><button class="btn icon ghost" data-act="modal-close" aria-label="닫기" title="닫기"><i data-ic="x"></i></button></div>
  <p class="sub">장면과 대사를 적으면 빈 콘티 컷과 말풍선이 만들어져요. 그림은 그다음에 넣어요.</p>
  <div class="gifgrid">
   <div>
@@ -2271,7 +2271,7 @@ body.reader .coach{display:none}
    <p class="note" id="sbInfo" style="font-weight:700;color:var(--ink)"></p>
   </div>
  </div>
- <div class="foot"><button class="btn" data-act="modal-close">닫기</button><button class="btn pri" data-act="sb-apply" id="sbApply">콘티 만들기</button></div>
+ <div class="foot"><button class="btn pri" data-act="sb-apply" id="sbApply">콘티 만들기</button></div>
 </div></div>
 <div class="modal" id="mSbSet" hidden><div class="sheet wide sbsset" role="dialog" aria-labelledby="sbsT">
  <h3 id="sbsT">그림체 · 인물 설정</h3>
