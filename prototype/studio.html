@@ -1187,7 +1187,7 @@ body:has(.modal:not([hidden]),#ed:not([hidden])) .coach{display:none}
 .lpanel .libeps{margin:-6px 0 8px}
 .libept{position:absolute;left:6px;bottom:6px;font-size:10px;font-weight:800;padding:1px 6px;border-radius:5px;background:var(--accent);color:#fff;pointer-events:none}.libept.etc{background:rgba(0,0,0,.55)}
 .libmw{position:relative;display:inline-flex;gap:6px}.libmenu{position:absolute;bottom:calc(100% + 6px);left:0;z-index:5;min-width:200px;max-height:280px;overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.18);padding:6px;display:flex;flex-direction:column}.libmenu b{font-size:11.5px;color:var(--muted);padding:4px 8px 6px}.libmenu button{display:block;text-align:left;border:0;background:none;padding:8px;border-radius:7px;font-family:inherit;font-size:13px;font-weight:600;color:var(--ink);cursor:pointer}.libmenu button:hover{background:var(--hover)}.libmenu small{font-weight:400;color:var(--muted)}.libfoot .note{flex:1}
-.nvlib{white-space:nowrap;letter-spacing:-.04em;font-size:10.5px!important}
+.nvlib{white-space:nowrap;letter-spacing:-.06em;font-size:9.5px!important}
 .lptabs{width:100%;box-sizing:border-box;display:flex}.sbtabs.lptabs{margin-bottom:14px!important;width:100%!important;display:flex!important}.sbtabs.lptabs button{flex:1 1 0}.lptabs button{flex:1;padding:0 6px;font-size:12px}
 .lpup{width:100%;margin-bottom:12px}.lpups{display:flex;gap:6px}.lpups .lpup{flex:1;min-width:0;width:auto;padding-left:6px;padding-right:6px}.sbup{margin-top:8px}.sbmini{display:flex;gap:4px;margin:-2px 0 4px}.sbmini .btn{flex:1;font-size:11.5px;color:var(--muted)}.lphint{display:flex;gap:6px;align-items:flex-start;margin:0 0 14px;line-height:1.5}.lphint svg{flex:none;margin-top:2px}.lphint b{color:var(--ink)}
 .lpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
@@ -8748,7 +8748,7 @@ document.addEventListener('click',async ev=>{
  const act=b.dataset.act,card=b.closest('.cut'),cid=b.dataset.id||card?.dataset.id,e=ep();
  if(/(font|sfx)-pick$/.test(act)){openPick(b,act);return;}
  {const m=act.match(/^(e-|g-)?(align|dist|rot90|mir|lockr|msel-del|msel-clear)$/);if(m){selAct(m[1]||'',m[2],b);return;}}
- if(act.startsWith('sb-')||act.startsWith('fr-')||act.startsWith('sbc-')||act.startsWith('plan-')||act.startsWith('wk-')||act==='go-plan'||act==='sel-up'){sbAct(act,b);return;}
+ if(act.startsWith('sb-')||act.startsWith('fr-')||act.startsWith('sbc-')||act.startsWith('plan-')||act.startsWith('wk-')||act==='ver-open'||act==='go-plan'||act==='sel-up'){sbAct(act,b);return;}
  if(act==='blank-ly'||act==='blank-draw'){const cc=cutById(b.dataset.cid);if(!cc)return;if(activeCut!==cc.id||activeItem)setActive(cc.id,null);if(act==='blank-ly'){const nb=cardEls.get(cc.id)?.querySelector(`[data-act=blank-ly]`)||b;openLy(nb);}else edOpen(cc);return;}
  if(act==='ly-open'){openLy(b.closest('.tbmenu')?($('[data-menu=add]')||b):b);return;}
  if(act==='link-tog'){const k=b.dataset.k;S.settings[k]=!S.settings[k];save();renderInspector();toast(S.settings[k]?'링크했어요 · 위·아래를 한꺼번에 고쳐요':'링크를 풀었어요 · 따로따로 고쳐요');return;}
