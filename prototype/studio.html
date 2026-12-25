@@ -4084,13 +4084,19 @@ const STORY_CRAFT=`Story craft (apply all of it; never mention these rules in th
 - Any twist must be planted earlier (plant → payoff) and should change the meaning of an earlier moment, not come from nowhere.
 - Humor comes from character and situation, not random jokes. Give each character a distinct voice and a small contradiction.
 - One memorable visual image or object the reader will remember.`;
+/* 웹툰을 만들다 AI가 추천한 이야기를 아이디어 노트에도 담아 둬요 — 고르지 않은 것도 나중에 꺼내 쓸 수 있게.
+   노트와 같은 브라우저 저장 칸('wcs-ideas')에 넣어 두면, 로그인한 계정은 노트를 열 때 계정으로 옮겨져요 */
+function ideaNoteAdd(items){try{const K='wcs-ideas';let L=[];try{L=JSON.parse(localStorage.getItem(K)||'[]');}catch(_){}if(!Array.isArray(L))L=[];
+ const key=x=>((x.title||'')+'|'+((x.body&&x.body.line)||x.line||'')).replace(/\s+/g,''),have=new Set(L.map(key)),now=Date.now();let top=L.reduce((m,x)=>Math.min(m,+x.sort||0),0),n=0;
+ for(const it of items.slice().reverse()){if(!it||!(it.line||'').trim()||have.has(key(it)))continue;have.add(key(it));top--;n++;L.unshift({id:now.toString(36)+Math.random().toString(36).slice(2,8),title:String(it.title||'').slice(0,120),body:{line:String(it.line).slice(0,2000),genre:String(it.genre||'').slice(0,30),at:now,src:'studio'},star:false,grp:'',sort:top,created_at:new Date(now).toISOString()});}
+ if(n)localStorage.setItem(K,JSON.stringify(L));return n;}catch(_){return 0;}}
 async function ezRecommend(){if(!ezOk())return;const hint=(plan().idea||'').trim();EZ.busy=true;ezProg('스토리를 추천하는 중','서로 다른 이야기 3개를 떠올리는 중',15);
  try{const r=await SM.json(`You are a Korean webtoon story planner. Suggest 3 clearly different story ideas for a vertical-scroll webtoon, in Korean.${hint?` Take this note from the creator as inspiration: <<<${hint.slice(0,600)}>>>`:''} Vary the genre and the mood between the three.
 ${STORY_CRAFT}
 Work silently: brainstorm at least 8 premises, throw away the most predictable ones, and keep the 3 a webtoon editor would actually greenlight — each must have a clear irony or dilemma built into the premise, and must be drawable with few characters and locations.
 Answer JSON only: {"ideas":[{"title":"(제목 2-12자, 궁금해지는 제목)","genre":"(장르 1-2개, · 로 구분)","story":"(3줄: 구체적인 주인공과 그가 원하는 것 / 이 이야기만의 규칙이나 사건과 그 대가 / 주인공이 맞닥뜨리는 선택이나 딜레마. 줄바꿈으로 구분)"}]}`,{cache:false});
   const L=((r&&r.ideas)||[]).filter(x=>x&&x.story).slice(0,3).map(x=>({title:String(x.title||'').trim().slice(0,30),genre:String(x.genre||'').trim().slice(0,30),story:String(x.story).trim().slice(0,400)}));
-  if(!L.length)throw{code:'invalid_json'};EZ.recs=L;txtAiUse(1);ezProgEnd();}catch(x){ezErr(x);}
+  if(!L.length)throw{code:'invalid_json'};EZ.recs=L;txtAiUse(1);ezProgEnd();const nn=ideaNoteAdd(L.map(x=>({title:x.title,line:x.story,genre:x.genre})));if(nn)toast(`추천받은 이야기 ${nn}개를 아이디어 노트에도 담았어요`);}catch(x){ezErr(x);}
  EZ.busy=false;ezRender();}
 async function ezWrite(){const e=ezEp(),P=plan(),st=S.settings;if(!(P.idea||'').trim()){toast('이야기를 한두 줄 적거나 추천을 받아 주세요');const t=$('#ezIdea');if(t)t.focus();return;}
  if((e.syn||'').trim()&&!(await confirmBox({title:`${e.num}화 스토리를 다시 쓸까요?`,body:'지금 스토리는 「이전 버전」에 남겨 둬요.',ok:'다시 쓰기',danger:false})))return;
