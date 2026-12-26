@@ -2117,12 +2117,12 @@ body.reader .coach{display:none}
   <nav id="nav" aria-label="패널">
    <button class="nvlogo" data-act="go-home" title="홈 · 작품 목록으로" aria-label="홈 · 작품 목록으로"><i class="lg" data-ic="logo"></i><svg class="hm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></svg></button>
    <button class="nvb nvaiv" data-act="aiv" data-v="1" title="AI로 만들기 — 말로 만들고 고치는 단순한 화면으로 바꿔요"><span class="nvi"><i data-ic="msg"></i></span>AI 화면</button>
+   <button class="nvb" data-nav="ai" title="작품 · 스토리 · 컷 · 그림 · 대사를 한곳에서 만들어요"><span class="nvi"><i data-ic="wand"></i></span>제작</button>
+   <button class="nvb" id="aiChatNav" title="AI 채팅 — 말로 만들고 고치기 (베타)"><span class="nvi"><i data-ic="msg"></i><em class="nvbeta">BETA</em></span>AI 채팅</button>
+   <span class="nvsep" aria-hidden="true"></span>
    <button class="nvb" data-nav="file" title="회차 · 레이어"><span class="nvi"><i data-ic="files"></i></span>회차</button>
    <button class="nvb" data-nav="assets" title="말풍선 · 글자 스타일 · 색 · 글꼴"><span class="nvi"><i data-ic="droplet"></i></span>스타일</button>
    <button class="nvb nvlib" data-nav="lib" title="라이브러리 — AI로 만든 그림 · 올린 그림"><span class="nvi"><i data-ic="images"></i></span>라이브러리</button>
-   <span class="nvsep" aria-hidden="true"></span>
-   <button class="nvb" data-nav="ai" title="작품 · 스토리 · 컷 · 그림 · 대사를 한곳에서 만들어요"><span class="nvi"><i data-ic="wand"></i></span>제작</button>
-   <button class="nvb" id="aiChatNav" title="AI 채팅 — 말로 만들고 고치기 (베타)"><span class="nvi"><i data-ic="msg"></i><em class="nvbeta">BETA</em></span>AI 채팅</button>
   <span class="nvgrow" aria-hidden="true"></span>
    <button class="nvb nvver" data-act="ver-open" title="버전 기록 — 몇 분 전 상태로 되돌리기"><span class="nvi"><i data-ic="history"></i></span>기록</button>
    <button class="nvb nvth" data-act="theme" title="밝게 · 어둡게 바꾸기" aria-label="밝게 · 어둡게 바꾸기"><span class="nvi" id="nvThI"></span><span id="nvThL">어둡게</span></button>
@@ -2245,7 +2245,7 @@ body.reader .coach{display:none}
 </div>
 
 <input type="file" id="sbIn" accept="image/*" class="fpick">
-<input type="file" id="sbBulkIn" accept="image/*" multiple class="fpick"><input type="file" id="sbcImgIn" accept="image/*" class="fpick"><input type="file" id="scImgIn" accept="image/*" class="fpick"><input type="file" id="libIn" accept="image/*,.zip" multiple class="fpick">
+<input type="file" id="sbBulkIn" accept="image/*" multiple class="fpick"><input type="file" id="sbcImgIn" accept="image/*" multiple class="fpick"><input type="file" id="scImgIn" accept="image/*" class="fpick"><input type="file" id="libIn" accept="image/*,.zip" multiple class="fpick">
 <div class="modal" id="mSb" hidden><div class="sheet wide" role="dialog" aria-labelledby="sbT">
  <div class="imphd"><h3 id="sbT">콘티 만들기</h3><button class="btn icon ghost" data-act="modal-close" aria-label="닫기" title="닫기"><i data-ic="x"></i></button></div>
  <p class="sub">장면과 대사를 적으면 빈 콘티 컷과 말풍선이 만들어져요. 그림은 그다음에 넣어요.</p>
@@ -3382,6 +3382,12 @@ let SBTAB='all',SBC={pre:'',list:[]},SBIMGI=-1;
 /* 콘티가 들어갈 컷에 이미 있는 그림 — 콘티 창에서도 같이 보여 줘요 (고른 컷 → i번째 컷, 이 회차 → 같은 S# 번호 컷) */
 function sbcExist(i,no){try{const e=ep();if(!e||e.kind==='cover')return null;const x=SBo.where==='sel'?selCuts()[i]:SBo.where==='here'?e.cuts.find(c=>c.sb&&c.sb.no===no):null;if(!x)return null;const k=(x.sb&&x.sb.img)||x.blob||null;return k&&blobs.has(k)?k:null;}catch(_){return null;}}
 function sbcSetImg(i,f){const c=SBC.list[i];if(!c||!f)return;const k='sb_'+uid();blobs.set(k,f);putBlob(k,f);c.img=k;sbCutsRender();}
+/* 그림 여러 장: 첫 장은 고른 컷에, 나머지는 그 아래 그림 없는 컷에 차례로 — 모자라면 맨 아래에 컷을 만들어요 */
+function sbcSetImgs(i,files){const F=[...files].filter(f=>/^image\//.test(f.type)||/\.(jpe?g|png|webp|gif)$/i.test(f.name||'')).sort((a,b)=>(a.name||'').localeCompare(b.name||'',undefined,{numeric:true}));if(!F.length||!SBC.list[i])return;
+ if(F.length===1){sbcSetImg(i,F[0]);return;}
+ const put=(c,f)=>{const k='sb_'+uid();blobs.set(k,f);putBlob(k,f);c.img=k;};let made=0,j=i;put(SBC.list[i],F[0]);
+ for(const f of F.slice(1)){j++;while(j<SBC.list.length&&(SBC.list[j].img||sbcExist(j,SBC.list[j].no)))j++;if(j>=SBC.list.length){SBC.list.push({no:Math.max(0,...SBC.list.map(c=>c.no))+1,scene:'',body:''});j=SBC.list.length-1;made++;}put(SBC.list[j],f);}
+ sbCutsRender();sbcSync();toast(`그림 ${F.length}장을 컷마다 한 장씩 넣었어요`+(made?` · 컷 ${made}개를 새로 만들었어요`:''));}
 const SBHEAD=/^#\s*(\d+)(?:\s*[—–\-:.]\s*|\s+|$)(.*)$/;
 function sbSplit(txt){const out={pre:[],list:[]};let cur=null;
  txt.split(/\r?\n/).forEach(raw=>{const l=raw.trim().replace(/^[-•*·]\s+/,'').replace(/\*\*/g,'').trim();const m=l.match(SBHEAD);
@@ -3393,7 +3399,7 @@ function sbcRenum(){const st=SBC.list.length?Math.max(1,Math.min(...SBC.list.map
 function sbCutsRender(){const box=$('#sbCuts'),N=SBC.list.length,ins=i=>`<div class="sbcins"><button class="btn sm" data-act="sbc-ins" data-i="${i}">${ic('plus',13)}여기에 컷 추가</button></div>`;
  box.innerHTML=SBC.list.map((c,i)=>(i?ins(i):'')+`<div class="sbc" data-i="${i}"><div class="sbch"><b>S#${c.no}</b><input data-sbc="scene" value="${esc(c.scene)}" placeholder="장면 — 예: 암실, 유리건판에 번호를 적는 사진사" aria-label="S#${c.no} 장면">
   <span class="sbca"><button class="btn icon ghost sm" data-act="sbc-up" data-i="${i}" ${i?'':'disabled'} aria-label="위로" title="위로">${ic('up',14)}</button><button class="btn icon ghost sm" data-act="sbc-down" data-i="${i}" ${i<N-1?'':'disabled'} aria-label="아래로" title="아래로">${ic('down',14)}</button><button class="btn icon ghost sm" data-act="sbc-dup" data-i="${i}" aria-label="복제" title="복제 — 바로 아래에">${ic('copy',14)}</button><button class="btn icon ghost sm" data-act="sbc-del" data-i="${i}" aria-label="삭제" title="삭제">${ic('trash',14)}</button></span></div>
-  <div class="sbcb"><button class="sbcimg${c.img||sbcExist(i,c.no)?' on':''}" data-act="sbc-img" data-i="${i}" title="${c.img||sbcExist(i,c.no)?'이미지 바꾸기 · 파일을 끌어다 놓아도 돼요':'이 컷 이미지 넣기 · 파일을 끌어다 놓아도 돼요'}" aria-label="S#${c.no} 이미지">${c.img?`<img src="${urlOf(c.img)||''}" alt=""><i data-act="sbc-img-x" data-i="${i}" title="이미지 빼기">${ic('x',11)}</i>`:sbcExist(i,c.no)?`<img src="${urlOf(sbcExist(i,c.no))||''}" alt=""><small class="sbcnow">지금 그림</small>`:ic('imgplus',16)+'<small>이미지</small>'}</button>
+  <div class="sbcb"><button class="sbcimg${c.img||sbcExist(i,c.no)?' on':''}" data-act="sbc-img" data-i="${i}" title="${c.img||sbcExist(i,c.no)?'이미지 바꾸기 · 파일을 끌어다 놓아도 돼요':'이 컷 이미지 넣기 · 여러 장을 고르면 아래 컷에 차례로 들어가요'}" aria-label="S#${c.no} 이미지">${c.img?`<img src="${urlOf(c.img)||''}" alt=""><i data-act="sbc-img-x" data-i="${i}" title="이미지 빼기">${ic('x',11)}</i>`:sbcExist(i,c.no)?`<img src="${urlOf(sbcExist(i,c.no))||''}" alt=""><small class="sbcnow">지금 그림</small>`:ic('imgplus',16)+'<small>이미지</small>'}</button>
   <textarea data-sbc="body" rows="${Math.max(2,c.body.split('\n').length)}" placeholder="사진사: …백일곱.&#10;(그림 속 글씨: 百七) · 비우면 그림만" aria-label="S#${c.no} 대사 · 메모">${esc(c.body)}</textarea></div></div>`).join('')+
   `<button class="btn sm sbcadd" data-act="sbc-add">${ic('plus',14)}맨 아래에 컷 추가</button>`;const nn=$('#sbcN');if(nn)nn.textContent=`${N}컷`;const ab=$('#sbcAddTop');if(ab&&!ab.querySelector('svg'))ab.innerHTML=ic('plus',15);}
 function sbTab(v){if(v===SBTAB)return;SBTAB=v;$$('#mSb [data-act=sb-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));
@@ -4557,10 +4563,10 @@ async function sbAct(act,b){
  }
 }
 $('#sbCuts').addEventListener('input',ev=>{const t=ev.target,k=t.dataset.sbc;if(!k)return;const c=SBC.list[+t.closest('.sbc').dataset.i];if(!c)return;c[k]=t.value;if(k==='body'){t.rows=Math.max(2,t.value.split('\n').length);}sbcSync();});
-$('#sbcImgIn').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';if(f&&SBIMGI>=0)sbcSetImg(SBIMGI,f);});
+$('#sbcImgIn').addEventListener('change',ev=>{const fs=[...ev.target.files];ev.target.value='';if(fs.length&&SBIMGI>=0)sbcSetImgs(SBIMGI,fs);});
 $('#sbCuts').addEventListener('dragover',ev=>{const c=ev.target.closest('.sbc');if(c){ev.preventDefault();c.classList.add('drop');}});
 $('#sbCuts').addEventListener('dragleave',ev=>{const c=ev.target.closest('.sbc');if(c)c.classList.remove('drop');});
-$('#sbCuts').addEventListener('drop',ev=>{const c=ev.target.closest('.sbc');if(!c)return;ev.preventDefault();ev.stopPropagation();c.classList.remove('drop');const f=[...ev.dataTransfer.files].find(x=>/^image\//.test(x.type));if(f)sbcSetImg(+c.dataset.i,f);});
+$('#sbCuts').addEventListener('drop',ev=>{const c=ev.target.closest('.sbc');if(!c)return;ev.preventDefault();ev.stopPropagation();c.classList.remove('drop');const fs=[...ev.dataTransfer.files].filter(x=>/^image\//.test(x.type));if(fs.length)sbcSetImgs(+c.dataset.i,fs);});
 $('#sbCuts').addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target.dataset.sbc==='scene'){ev.preventDefault();ev.target.closest('.sbc').querySelector('textarea')?.focus();}});
 $('#sbTx').addEventListener('input',()=>{clearTimeout(window.__sbT);window.__sbT=setTimeout(sbSummary,200);});
 $('#sbIn').addEventListener('change',ev=>{const f=ev.target.files[0];ev.target.value='';const c=cutById(sbTarget);sbTarget=null;if(f&&c)sbSetImg(c,f);});
