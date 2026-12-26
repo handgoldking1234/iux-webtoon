@@ -5389,7 +5389,7 @@ function epRemove(id){mutate(()=>{S.episodes=S.episodes.filter(x=>x.id!==id);if(
 $('#eps').addEventListener('keydown',ev=>{if(!ev.target.closest('.ep.edit'))return;if(ev.key==='Enter'){ev.preventDefault();epCommit();}if(ev.key==='Escape'){ev.preventDefault();ev.stopPropagation();epEdit=null;renderEps();}});
 $('#eps').addEventListener('dblclick',ev=>{const r=ev.target.closest('.ep[data-act=ep-go]');if(r){epEdit=r.dataset.ep;renderEps();}});
 /* 주소에 지금 연 작품 · 회차를 적어 둬요 — 새로 고침 · 즐겨찾기 · 다른 기기에서 같은 화면이 열려요 (만든 계정만 열 수 있어요) */
-function urlSync(){try{if(location.protocol==='file:')return;const u=new URL(location.href),home=!$('#home').hidden;if(WID&&!home){u.searchParams.set('w',WID);const e=ep();if(e&&e.kind!=='cover'&&e.num!=null)u.searchParams.set('ep',e.num);else u.searchParams.delete('ep');}else{u.searchParams.delete('w');u.searchParams.delete('ep');}if(u.href!==location.href)history.replaceState(null,'',u);}catch(_){}}
+function urlSync(){try{if(location.protocol==='file:')return;const u=new URL(location.href),home=!$('#home').hidden;if(WID&&!home){u.searchParams.set('w',WID);const e=ep();if(e&&e.kind!=='cover'&&e.num!=null)u.searchParams.set('ep',e.num);else u.searchParams.delete('ep');}else{u.searchParams.delete('w');u.searchParams.delete('ep');}if(u.href!==location.href)history.replaceState(history.state,'',u);}catch(_){}}
 /* 아이디어 노트(/notes)에서 「이 아이디어로 웹툰 만들기」 — 새 작품을 만들고 기획 · 인물 · 스토리를 채운 채 화 만들기를 열어요 */
 async function ideaImport(){let d=null;try{d=JSON.parse(localStorage.getItem('wcs-idea-handoff')||'null');localStorage.removeItem('wcs-idea-handoff');}catch(_){}
  try{history.replaceState(null,'',location.pathname);}catch(_){}
@@ -8629,6 +8629,21 @@ function popsClose(){for(const f of [()=>qpClose(),()=>closeCp(),()=>closePop(),
 /* 화면이 바뀌는 순간(작품 목록 · 이미지 편집 · 큰 창이 열리고 닫힐 때)을 지켜보다가 닫아요 */
 addEventListener('DOMContentLoaded',()=>{try{const mo=new MutationObserver(L=>{if(L.some(m=>m.target.matches&&m.target.matches('.modal,#home,#ed')))popsClose();});mo.observe(document.body,{attributes:true,attributeFilter:['hidden'],subtree:true});/* 그때그때 만들어 붙이는 큰 창(기획 등)도 */new MutationObserver(L=>{if(L.some(m=>[...m.addedNodes,...m.removedNodes].some(n=>n.nodeType===1&&n.classList.contains('modal'))))popsClose();}).observe(document.body,{childList:true});}catch(_){}});
 addEventListener('popstate',()=>popsClose());addEventListener('pagehide',()=>popsClose());
+/* ---------- 브라우저 뒤로가기: 창 닫기 → 작품 목록 → (그다음에만) 이전 사이트 ----------
+   화면이 한 겹 깊어질 때마다(작품 열기 · 창 열기) 방문 기록을 한 칸 쌓아 두고, 뒤로가기는 한 겹만 돌아가요 */
+const BNAV={d:(history.state&&history.state.wbd)||0,skip:0};
+function navVis(m){return m.isConnected&&!m.hidden&&getComputedStyle(m).display!=='none';}
+function navTop(){const L=$$('.modal').filter(navVis);return L[L.length-1]||null;}
+function navWant(){let h=null;try{h=$('#home');}catch(_){}return (typeof WID!=='undefined'&&WID&&h&&h.hidden?1:0)+(navTop()?1:0);}
+function navSync(){if(BNAV.skip)return;let w=0;try{w=navWant();}catch(_){return;}
+ if(w>BNAV.d){while(BNAV.d<w){BNAV.d++;try{history.pushState({wbd:BNAV.d},'');}catch(_){return;}}}
+ else if(w<BNAV.d){const n=BNAV.d-w;BNAV.d=w;BNAV.skip++;try{history.go(-n);}catch(_){BNAV.skip=0;}setTimeout(()=>{BNAV.skip=0;},1200);}}
+function navCloseTop(t){t.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+ setTimeout(()=>{if(!navVis(t))return;const x=t.querySelector('[data-act="modal-close"]');if(x)x.click();if(navVis(t)){if(t.id==='mEasy'&&typeof ezClose==='function')ezClose();else t.hidden=true;}},40);}
+addEventListener('popstate',()=>{if(BNAV.skip){BNAV.skip--;return;}const d=(history.state&&history.state.wbd)||0;if(d>=BNAV.d){BNAV.d=d;return;}BNAV.d=d;
+ const t=navTop();if(t){if(t.id==='mProg'){toast('만드는 중이에요 · 끝난 뒤에 돌아갈 수 있어요');return;}navCloseTop(t);return;}
+ try{if(WID&&$('#home').hidden)goHome();}catch(_){}});
+setInterval(navSync,250);
 function closeModals(){$$('.modal').forEach(m=>{if(m.id!=='mProg')m.hidden=true;});cancelFlag=true;stopPv();}
 document.addEventListener('keydown',ev=>{if(ev.key==='Enter'&&ev.target&&ev.target.id==='gAiTx'&&!ev.isComposing){ev.preventDefault();ev.stopPropagation();gifAi();}},true);
 /* AI가 만든 프레임을 원래 그림에 맞춰요 — 비율이 달라 늘어나거나, 통째로 조금 밀리고 커져서 화면이 흔들리는 것을 막아요.
