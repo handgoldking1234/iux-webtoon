@@ -20,7 +20,9 @@ P('제목', /<title>[^<]*<\/title>/, '<title>웹툰 만들기 · 바로웹툰</t
 
 // 1) 저장소: 회원마다 브라우저 DB를 따로 + 시작할 때 클라우드와 맞추기
 P('IDB 이름', "indexedDB.open('webtoon-cut-studio',1)", "indexedDB.open('webtoon-cut-studio'+(window.__WB?__WB.dbSuffix:''),1)");
-P('시작 동기화', "try{db=await idbOpen();const w=await idb('kv','readonly',s=>s.get('works'));", "try{db=await idbOpen();if(window.__WB)await __WB.sync(db);const w=await idb('kv','readonly',s=>s.get('works'));");
+// 이 브라우저에 작품 목록이 있으면 첫 화면을 먼저 띄우고, 클라우드 맞추기는 뒤에서 해요 (처음 쓰는 기기만 기다림)
+P('시작 동기화', "try{db=await idbOpen();const w=await idb('kv','readonly',s=>s.get('works'));", "try{db=await idbOpen();let w=await idb('kv','readonly',s=>s.get('works'));if(window.__WB){let has=false;try{has=(JSON.parse(w||'[]')||[]).length>0;}catch(_){}if(has)window.__bootSync=__WB.sync(db);else{await __WB.sync(db);w=await idb('kv','readonly',s=>s.get('works'));}}");
+P('시작 동기화 뒤 목록 새로 고침', "renderHome();\n await urlOpen();", "renderHome();\n if(window.__bootSync){const H=$('#home');H.classList.add('syncing');H.inert=true;try{await window.__bootSync;const w2=await idb('kv','readonly',s=>s.get('works'));if(w2)WI=JSON.parse(w2)||WI;}catch(_){}H.inert=false;H.classList.remove('syncing');window.__bootSync=null;if(!H.hidden&&!WID)renderHome();}\n await urlOpen();");
 P('그림 올리기', "function putBlob(k,b){if(db)idb('blobs','readwrite',s=>s.put(b,k)).catch(()=>{});}", "function putBlob(k,b){if(db)idb('blobs','readwrite',s=>s.put(b,k)).catch(()=>{});if(window.__WB)__WB.putBlob(k,b);}");
 // 그림 받아오기: 편집기 원본(applyProject)이 이 기기에 없는 그림을 __WB.getBlob으로 6장씩 나란히 받아요
 P('작품 목록 저장', "const worksSave=()=>db?", "const worksSave=()=>(window.__WB&&__WB.pushWorks(WI,db),0)||db?");
